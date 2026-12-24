@@ -1,53 +1,53 @@
 # Solução de problemas
 
-## Build da ISO
+## Gerar a ISO
 
-| Sintoma | Causa provável | Solução |
-|---------|----------------|---------|
-| Falha ao baixar debootstrap/keyring | Espelho Devuan fora ou bloqueado | Tente `DEVUAN_MIRROR=http://deb.devuan.org/merged` de novo |
-| `debootstrap` reclama da chave | `gpgv` ausente no host | Instale `gpgv` |
-| `dpkg -i` dos pacotes locais falha | Conflito de arquivo com pacote da lista | Veja o log da etapa 02; o dono do arquivo deve virar `dpkg-divert` ou sair da lista |
-| Aborta com "systemd foi instalado" | Algum pacote puxou systemd | Remova o pacote de `config/packages.list` |
-| `grub-mkrescue: unknown mode '-rock'` | Opção `-rock` repassada ao xorriso | Já corrigido em `03-build-iso.sh` (grub-mkrescue já usa Rock Ridge) |
-| ISO não dá boot em UEFI | Falta `grub-efi-amd64-bin`/`mtools` no host | Instale os pacotes e rode de novo |
-| ISO > 2050 MB | Docs/locales não limpos ou pacote grande novo | Veja o log da etapa 03 e rode `make clean` |
-| Build falha com "target is busy" no umount | Processo usando arquivo no chroot | O trap usa `umount -l`; rode `make clean` e tente de novo |
-| Build travado com mount preso | Execução interrompida | `make clean` desmonta `/proc`, `/sys`, `/dev`, `/dev/pts`, `/run` e limpa `/tmp/kurani-build` |
+| Problema | Motivo provável | O que fazer |
+|----------|-----------------|-------------|
+| Não baixa o debootstrap ou o keyring | O espelho do Devuan está fora do ar ou bloqueado | Tente de novo com `DEVUAN_MIRROR=http://deb.devuan.org/merged` |
+| O debootstrap reclama da chave | Falta `gpgv` no computador | Instale `gpgv` |
+| `dpkg -i` dos pacotes locais falha | Algum arquivo entra em conflito com outro pacote | Veja o log da etapa 02. O arquivo deve usar `dpkg-divert` ou sair da lista de pacotes |
+| O build para com "systemd foi instalado" | Algum pacote puxou o systemd | Tire esse pacote de `config/packages.list` |
+| `grub-mkrescue: unknown mode '-rock'` | A opção `-rock` foi passada ao xorriso | Já corrigido em `03-build-iso.sh` |
+| A ISO não inicia em UEFI | Falta `grub-efi-amd64-bin` ou `mtools` | Instale os dois e gere de novo |
+| A ISO passa de 2050 MB | Docs ou idiomas não foram limpos, ou entrou um pacote grande | Veja o log da etapa 03 e rode `make clean` |
+| Erro "target is busy" ao desmontar | Algum processo está usando o chroot | Rode `make clean` e tente de novo |
+| O build ficou preso em um ponto de montagem | Uma execução anterior foi interrompida | `make clean` desmonta tudo e apaga `/tmp/kurani-build` |
 
-## Sistema live
+## Sistema ao vivo
 
-| Sintoma | Causa provável | Solução |
-|---------|----------------|---------|
-| Sem rede no live | `network-manager` parado | `sudo /etc/init.d/network-manager start` |
-| Login gráfico não aparece | Serviço `sddm` parado | `sudo /etc/init.d/sddm start`; veja `tail -f /var/log/syslog` |
-| Autologin não entra no Plasma | Sessão Wayland em vez de X11 | Ajuste `Session=` em `/etc/sddm.conf.d/10-kurani.conf` |
-| Desktop não abre a Central Kurani | `.desktop` sem execução | `chmod +x ~/Desktop/central-kurani.desktop` |
-| zram não está ativo | Serviço parado ou kernel sem zram | `sudo /etc/init.d/zramswap start`; `kurani-doctor --text` |
-| Dúvida sobre comandos/serviços | — | Abra `kurani-help` ou `kurani-doctor` |
+| Problema | Motivo provável | O que fazer |
+|----------|-----------------|-------------|
+| Sem internet | O `network-manager` está parado | `/etc/init.d/network-manager start` |
+| A tela de login não aparece | O `sddm` está parado | `/etc/init.d/sddm start` e veja `tail -f /var/log/syslog` |
+| O login automático não entra no Plasma | A sessão está em Wayland em vez de X11 | Ajuste `Session=` em `/etc/sddm.conf.d/10-kurani.conf` |
+| A Central Kurani não abre pelo atalho | O arquivo `.desktop` está sem permissão de execução | `chmod +x ~/Desktop/central-kurani.desktop` |
+| O zram não está ativo | O serviço está parado ou o kernel não tem zram | `/etc/init.d/zramswap start` e rode `kurani-doctor --text` |
+| Dúvida sobre algum comando ou serviço | | Abra `kurani-help` ou `kurani-doctor` |
 
 ## Instalação no disco
 
-| Sintoma | Causa provável | Solução |
-|---------|----------------|---------|
-| Instalador aborta em "disco em uso" | Tentou instalar no próprio pendrive live | Escolha outro disco (`lsblk`) |
-| GRUB UEFI não instalado | Sem partição EFI ou firmware legado | O instalador tenta UEFI e BIOS; verifique `/sys/firmware/efi` |
-| Sistema instalado pede senha do usuário `kurani` | Normal | A senha foi definida durante a instalação |
+| Problema | Motivo provável | O que fazer |
+|----------|-----------------|-------------|
+| O instalador recusa o disco | Você escolheu o próprio pendrive do sistema ao vivo | Escolha outro disco com `lsblk` |
+| O GRUB não foi instalado em UEFI | Falta a partição EFI ou o computador está em modo BIOS | Confira `/sys/firmware/efi` |
+| O sistema pede a senha do usuário `kurani` | É o normal | A senha foi definida na instalação |
 
-## Repositório APT e CI
+## Repositório e GitHub Actions
 
-| Sintoma | Causa provável | Solução |
-|---------|----------------|---------|
-| `The following signatures couldn't be verified ... NO_PUBKEY` no rebuild upstream | Chave do Devuan não aplicada à lista `deb-src` | Já corrigido: `rebuild-upstream.sh` usa `[signed-by=config/devuan-archive-keyring.gpg]` |
-| `is not signed` no `apt update` do CI | `deb-src` sem `signed-by` ou keyring ausente | Verifique `config/devuan-archive-keyring.gpg` e o `SRC_LIST` gerado |
-| `GPG error` ao assinar/publicar | Secret `KURANI_GPG_PRIVATE_KEY` ausente ou chave diferente de `repo/kurani-archive-keyring.gpg` | Configure o secret com a chave privada correspondente à pública versionada |
-| Workflow `publish` falha em "assinatura inválida" | Chave privada não confere com a pública | Rotacione a chave (veja [ci-cd.md](ci-cd.md)) |
-| `apt update` do usuário reclama de assinatura | Chave pública não instalada em `/usr/share/keyrings/` | Baixe `kurani-archive-keyring.gpg` ou instale `kurani-archive-keyring` |
-| `kurani-apt-guard` bloqueou uma instalação | Proteção contra systemd/snap ou remoção da base | Leia a mensagem; se for intencional, use `sudo KURANI_ALLOW_BREAK=1 apt ...` |
-| `apt install` puxa versão do repositório Kurani em vez da base | Pin de origem 600 (`99-kurani-repo`) | Intencional para pacotes do Kurani e rebuilds `+kuraniN` |
-| Rebuild upstream demora/falha em `build-dep` | Dependência grande ou fonte indisponível | Veja `$KURANI_WORK/upstream/<pkg>/build.log` |
-| `make verify` falha em "sem nenhum +kuraniN" | Repositório local sem rebuild upstream | Rode `make upstream-rebuild PKG=nano` e use `--pool-extra upstream-pool` |
+| Problema | Motivo provável | O que fazer |
+|----------|-----------------|-------------|
+| `NO_PUBKEY` ao recompilar um pacote | A chave do Devuan não foi aplicada na lista de fontes | Já corrigido. O `rebuild-upstream.sh` usa a chave em `config/devuan-archive-keyring.gpg` |
+| `is not signed` no `apt update` do CI | Fonte sem `signed-by` ou sem keyring | Confira `config/devuan-archive-keyring.gpg` e a lista gerada |
+| `GPG error` ao assinar ou publicar | Falta o segredo `KURANI_GPG_PRIVATE_KEY` ou a chave é outra | Coloque a chave privada que combina com `repo/kurani-archive-keyring.gpg` |
+| O job de publicação diz "assinatura inválida" | A chave privada não é a mesma da pública | Troque a chave conforme [ci-cd.md](ci-cd.md) |
+| `apt update` reclama da assinatura | A chave pública não está em `/usr/share/keyrings/` | Baixe `kurani-archive-keyring.gpg` ou instale o pacote `kurani-archive-keyring` |
+| O `kurani-apt-guard` bloqueou uma instalação | A proteção impediu instalar systemd ou snap, ou remover a base | Leia a mensagem. Se for de propósito, use `KURANI_ALLOW_BREAK=1 apt ...` |
+| O apt puxa a versão do repositório Kurani em vez da base | O pin de origem 600 faz isso de propósito | É o comportamento esperado para pacotes do Kurani e versões `+kuraniN` |
+| A recompilação demora ou falha no `build-dep` | Dependência grande ou fonte indisponível | Veja `$KURANI_WORK/upstream/<pacote>/build.log` |
+| `make verify` diz que não há nenhum `+kuraniN` | O repositório local ainda não tem uma versão recompilada | Rode `make upstream-rebuild PKG=nano` e use `--pool-extra upstream-pool` |
 
-## Verificações úteis
+## Comandos úteis
 
 ```bash
 make verify

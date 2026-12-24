@@ -1,23 +1,22 @@
 # Versões do Kurani
 
-A versão atual é a **Kurani 13.4.1 - Araçá** (a base 1.0 foi a fase de
-desenvolvimento interno do `kurani-next`).
+A versão atual é a **Kurani 13.4.1 - Araçá**.
 
-| Versão | Nome | Status | Destaques |
-| --- | --- | --- | --- |
-| **13.4.1** | **Araçá** | **Atual** | KDE Plasma vanilla (Breeze) só com a logo no menu Iniciar; wallpapers da comunidade como pacote extra `kurani-wallpapers`; base Devuan Excalibur (Debian 13) com microcódigo, SOF e impressão; Calamares via sudo |
+| Versão | Nome | Status | Novidades |
+|--------|------|--------|-----------|
+| 13.4.1 | Araçá | Atual | KDE Plasma nos padrões do Breeze, com a logo do Kurani no menu Iniciar. Wallpapers da comunidade em pacote opcional. Base Devuan Excalibur (Debian 13) com microcódigo de CPU, áudio SOF e impressão. Instalador Calamares. Ajustes para PCs antigos e notebooks atuais. |
 
 ## Onde a versão aparece
 
-- `os-release` / `lsb-release` / `issue` / `issue.net` / `motd`: `Kurani 13.4.1 - Araçá`;
-- pacotes `.deb` do repositório: `Version: 13.4.1`;
-- instalador Calamares: branding `Kurani 13.4.1 - Araçá` e `show.qml`;
-- Central Kurani, Ajuda, boas-vindas e Calamares;
+- `/etc/os-release`, `/etc/lsb-release`, `/etc/issue`, `/etc/issue.net` e `/etc/motd`;
+- pacotes do repositório: `Version: 13.4.1`;
+- instalador Calamares;
+- Central Kurani, Ajuda e tela de boas-vindas;
 - `/etc/.disk/info` da ISO.
 
-## Como preparar a próxima versão
+## Como lançar a próxima versão
 
-1. Atualizar `VERSION`: `KURANI_VERSION`, `KURANI_CODENAME` e `KURANI_RELEASE_NAME`.
-2. Atualizar a marca em `packaging/kurani-base-config/{etc/{os-release,lsb-release,issue,issue.net,motd},usr/lib/os-release}`, `packaging/kurani-calamares/etc/calamares/branding/kurani/branding.desc` e `Version:` nos `packaging/*/DEBIAN/control`.
-3. Atualizar `APP_VERSION`/`RELEASE` em `central-kurani`, `kurani-help` e `kurani-welcome`, e `scripts/03-build-iso.sh` (`.disk/info`).
-4. Atualizar `scripts/verify-repo.sh` e a documentação.
+1. Atualize `VERSION` com `KURANI_VERSION`, `KURANI_CODENAME` e `KURANI_RELEASE_NAME`.
+2. Atualize a marca em `packaging/kurani-base-config`, no branding do Calamares e no campo `Version:` dos arquivos `packaging/*/DEBIAN/control`.
+3. Atualize `APP_VERSION` e `RELEASE` em `central-kurani`, `kurani-help` e `kurani-welcome`, e também `scripts/03-build-iso.sh`.
+4. Rode `scripts/verify-repo.sh` e atualize a documentação.

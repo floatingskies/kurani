@@ -1,129 +1,105 @@
-# Arquitetura e pacotes
+# Estrutura do projeto
 
-## Estrutura do repositório
+## Pastas do repositório
 
 ```text
-.
-├── .github/workflows/
-│   ├── build-iso.yml                   # verify, build da ISO, smoke em QEMU, release
-│   └── build-repo.yml                  # verify, rebuild upstream, publica APT assinado no Pages
-├── config/
-│   ├── packages.list                   # lista enxuta de pacotes APT (sem systemd/snap/PIM)
-│   ├── sources.list                    # Devuan Excalibur + updates + security + non-free-firmware
-│   ├── excalibur-backports.list        # backports (equivalente Devuan do trixie-backports)
-│   ├── apt-preferences                 # pinning 100 do backports
-│   └── devuan-archive-keyring.gpg      # chave do arquivo Devuan (usada com signed-by nos scripts)
-├── packaging/
-│   ├── kurani-base-config/             # branding, sysctl, zram SysVinit, skel, logos
-│   ├── kurani-magic/                   # Central Kurani, doctor, services, help, welcome, install
-│   ├── kurani-archive-keyring/         # chave pública do repositório APT
-│   ├── kurani-repo/                    # fonte APT assinada + pin 600
-│   └── kurani-apt-guard/               # hook APT anti-quebras
-├── repo/
-│   ├── kurani-archive-keyring.gpg      # chave pública (privada no secret do GitHub)
-│   └── kurani.list                     # linha APT para usuários
-├── upstream/
-│   ├── rebuild.conf                    # pacote|patches|descrição
-│   └── patches/nano/kurani-usability.patch
-├── scripts/
-│   ├── 01-debootstrap.sh               # baixa debootstrap Devuan, minbase, fontes APT
-│   ├── 02-chroot-setup.sh              # pacotes APT, .deb locais via dpkg, locales, update-rc.d, limpeza
-│   ├── 03-build-iso.sh                 # limpeza final, SquashFS zstd, manifest, policy, ISO híbrida, SHA256SUMS
-│   ├── make-local-pkgs.sh              # constrói os .deb locais a partir de packaging/
-│   ├── build.sh                        # orquestrador (root, trap de umount seguro)
-│   ├── verify-repo.sh                  # lint, empacotamento, políticas, dry-run, ISO e repo APT
-│   ├── smoke-iso.sh                    # boot da ISO em QEMU até o marcador SysVinit
-│   ├── build-repo.sh                   # monta e assina o repositório APT
-│   └── rebuild-upstream.sh             # recompila upstream com patches (+kuraniN)
-├── docs/                               # esta documentação
-├── Makefile
-└── README.md
+.github/workflows/   build-iso.yml e build-repo.yml
+config/              listas de pacotes, fontes do Devuan, backports, pinning e chave do Devuan
+packaging/           pacotes .deb locais e metapacotes
+repo/                chave pública e linha do repositório para os usuários
+upstream/            rebuild.conf e patches dos programas recompilados
+scripts/             build da ISO, pacotes locais, repositório, verificação e teste em QEMU
+docs/                esta documentação
+Makefile             atalhos para build, teste e limpeza
+README.md
 ```
 
 ## Pacotes `.deb` locais
 
-Construídos por `scripts/make-local-pkgs.sh` com `dpkg-deb --root-owner-group`, permissões canônicas e `Installed-Size` calculado. São instalados no chroot com `dpkg -i` e publicados no repositório APT.
+São gerados por `scripts/make-local-pkgs.sh` com `dpkg-deb`. O build instala esses pacotes dentro do sistema com `dpkg -i` e eles também são publicados no repositório.
 
 ### `kurani-base-config`
 
-- `DEBIAN/control`, `conffiles`, `preinst`, `postinst`, `postrm`.
-- `/etc/os-release`, `/usr/lib/os-release`, `/etc/issue`, `/etc/issue.net`, `/etc/motd` e `/etc/lsb-release`: **conflito inevitável** com `base-files`. O `preinst` usa `dpkg-divert --package kurani-base-config --divert <arquivo>.debian --rename`; o `postrm` remove o divert e restaura os originais. Nada é sobrescrito em silêncio.
-- `/etc/default/grub.d/99-kurani-branding.cfg`: `GRUB_DISTRIBUTOR="Kurani"` (o `postinst` roda `update-grub`).
-- `/etc/default/zramswap`, `/etc/init.d/zramswap`, `/etc/init.d/kurani-bootcheck`: zram e marcador de boot; `postinst` habilita com `update-rc.d`.
-- `/etc/sysctl.d/99-kurani.conf`, `/etc/sudoers.d/kurani-live` (0440), `/etc/live/config.conf.d/10-kurani.conf`, `/etc/sddm.conf.d/10-kurani.conf`, `/etc/xdg/baloofilerc`, `/etc/flatpak/remotes.d/flathub.flatpakrepo`.
-- `/etc/skel/`: `.config/kwinrc`, layout do Plasma, autostart das boas-vindas e ícones da Área de Trabalho.
-- `/usr/share/pixmaps/`, `/usr/share/icons/hicolor/{256x256,512x512}/apps/` e `usr/share/icons/Kurani/` (só a logo no menu Iniciar). Wallpapers ficam no pacote opcional `kurani-wallpapers`.
+- Arquivos de identidade: `/etc/os-release`, `/usr/lib/os-release`, `/etc/issue`, `/etc/issue.net`, `/etc/motd` e `/etc/lsb-release`. Como o `base-files` é dono desses caminhos, o pacote usa `dpkg-divert` e guarda os originais como `*.debian`.
+- `/etc/default/grub.d/99-kurani-branding.cfg`: nome Kurani no GRUB, sem tema visual, e os parâmetros `nowatchdog zswap.enabled=0`.
+- `/etc/default/zramswap`, `/etc/init.d/zramswap` e `/etc/init.d/kurani-bootcheck`.
+- `/etc/sysctl.d/99-kurani.conf` e `/etc/sysctl.d/99-kurani-gaming.conf`.
+- `/etc/sudoers.d/kurani-live`, `/etc/live/config.conf.d/10-kurani.conf`, `/etc/sddm.conf.d/10-kurani.conf` e `/etc/flatpak/remotes.d/flathub.flatpakrepo`.
+- Arquivos em `/etc/skel`: atalhos da Área de Trabalho e autostart das boas-vindas.
+- Ícones e logos em `/usr/share/icons` e `/usr/share/pixmaps`.
 
 ### `kurani-magic`
 
-- `/usr/local/bin/`: `central-kurani` (Python 3 + PyQt6/Qt6), `kurani-magic-cmd`, `kurani-services`, `kurani-doctor`, `kurani-rescue`, `kurani-help`, `kurani-welcome`, `kurani-install`.
-- `/usr/share/applications/*.desktop`.
-- Depende de `kdialog`, `konsole`, `bash`, `python3`, `python3-pyqt6`, `coreutils`, `apt`; recomenda `polkitd`. `python3-pyqt6` também está em `config/packages.list`.
+- Programas em `/usr/local/bin`: `central-kurani`, `kurani-magic-cmd`, `kurani-services`, `kurani-doctor`, `kurani-rescue`, `kurani-help`, `kurani-welcome`, `kurani-install` e `kurani-desktop-sync`.
+- Atalhos em `/usr/share/applications`.
+- Depende de `kdialog`, `konsole`, `bash`, `python3`, `python3-pyqt6`, `coreutils` e `apt`. Recomenda `polkitd`.
 
 ### `kurani-calamares`
 
-- Depende de `calamares`, `bash`, `rsync`; conflita/substitui `calamares-settings-debian`.
-- `/etc/calamares/settings.conf` + módulos (`welcome`, `partition`, `unpackfs`, `mount`, `machineid`, `fstab`, `displaymanager`, `bootloader`, `users`, `packages`, `finished`, `shellprocess@kurani-postinstall`) + branding em `/etc/calamares/branding/kurani/`.
-- `/usr/lib/kurani/calamares-postinstall.sh`: limpeza pós-instalação para SysVinit (remove resíduos do live, autologin, sudoers do live, reativa serviços com `update-rc.d`, regenera o GRUB).
+- Depende de `calamares`, `bash` e `rsync`, e substitui `calamares-settings-debian`.
+- Configuração em `/etc/calamares`: módulos do instalador e branding em `/etc/calamares/branding/kurani`.
+- `/usr/lib/kurani/calamares-postinstall.sh`: limpeza e ajustes depois da instalação, para SysVinit.
 
 ### Metapacotes
 
-- `kurani-desktop`, `kurani-devel`, `kurani-design`, `kurani-rescue`: só declaram `Depends`; publicados no repositório APT.
+`kurani-desktop`, `kurani-extras`, `kurani-gaming`, `kurani-devel`, `kurani-design` e `kurani-rescue`. Eles só declaram dependências e ficam no repositório.
 
 ### `kurani-archive-keyring`
 
-- Instala `/usr/share/keyrings/kurani-archive-keyring.gpg` (chave pública do repositório).
+Instala a chave pública do repositório em `/usr/share/keyrings/kurani-archive-keyring.gpg`.
 
 ### `kurani-repo`
 
-- `/etc/apt/sources.list.d/kurani.list` com `signed-by=/usr/share/keyrings/kurani-archive-keyring.gpg`.
-- `/etc/apt/preferences.d/99-kurani-repo`: `Pin: origin floatingskies.github.io`, `Pin-Priority: 600`.
+Instala `/etc/apt/sources.list.d/kurani.list` com `signed-by` e o pin de prioridade 600 para os pacotes do repositório Kurani em `/etc/apt/preferences.d/99-kurani-repo`.
 
 ### `kurani-apt-guard`
 
-- `/etc/apt/apt.conf.d/99kurani-guard` (`DPkg::Pre-Install-Pkgs`).
-- `/usr/lib/kurani/apt-guard`: bloqueia instalar/atualizar `systemd`, `systemd-sysv`, `systemd-resolved`, `libpam-systemd`, `snapd`, `kde-full`; bloqueia remover/purgar `sysvinit-core`, `initscripts`, `sysv-rc`, `eudev`, `elogind`, `libpam-elogind`, `live-config-sysvinit`, `kurani-base-config`, `kurani-magic`, `kurani-archive-keyring`. Override consciente: `KURANI_ALLOW_BREAK=1`.
+Instala um hook do APT em `/etc/apt/apt.conf.d/99kurani-guard` e o programa `/usr/lib/kurani/apt-guard`.
 
-## Por que não há `overlay/` copiado por cima
+Ele bloqueia instalar `systemd`, `systemd-sysv`, `systemd-resolved`, `libpam-systemd`, `snapd` e `kde-full`. Também bloqueia remover `sysvinit-core`, `initscripts`, `sysv-rc`, `eudev`, `elogind`, `libpam-elogind`, `live-config-sysvinit`, `kurani-base-config`, `kurani-magic` e `kurani-archive-keyring`.
 
-Antigamente um `overlay/` era copiado direto para o chroot. Isso sobrescreve arquivos de pacotes sem registro no dpkg (o erro clássico de derivadas). Hoje:
+Para liberar de propósito, use `KURANI_ALLOW_BREAK=1`.
 
-- todas as customizações pertencem a um pacote;
-- o build só copia fontes APT na etapa 01 e instala `.deb` na etapa 02;
-- `verify-repo.sh` falha se algum script voltar a copiar `overlay/` para o chroot.
+## Tudo vai em pacote
 
-## Contrato Debian/Devuan
+Antes, um diretório `overlay/` era copiado por cima do sistema em construção. Isso sobrescreve arquivos sem registro no dpkg e causa problemas em atualizações. Hoje isso não existe mais:
 
-- Fontes: apenas `http://deb.devuan.org/merged` (`excalibur`, `excalibur-updates`, `excalibur-security`, `excalibur-backports`). Sem `testing`, `sid`, `unstable` ou mistura com Debian puro.
-- Backports: `Pin: release n=excalibur-backports`, `Pin-Priority: 100`.
-- `deb-src` só em lista temporária nos scripts (rebuild upstream), com `signed-by` da chave Devuan versionada em `config/`.
-- Sem `curl | sh`, sem `apt-mark hold`, sem `trusted=yes` / `AllowInsecure`.
-- `verify-repo.sh` valida todos esses pontos no CI.
+- toda mudança pertence a um pacote;
+- o build só instala pacotes `.deb`;
+- o `verify-repo.sh` falha se alguém voltar a copiar `overlay/` para dentro do sistema.
+
+## Regras com as fontes do sistema
+
+- Fontes apenas de `http://deb.devuan.org/merged`: `excalibur`, `excalibur-updates`, `excalibur-security` e `excalibur-backports`.
+- Sem testing, sid ou mistura com Debian puro.
+- Backports com `Pin-Priority: 100`.
+- Fontes de código (`deb-src`) só aparecem em lista temporária durante a recompilação, com `signed-by` da chave em `config/`.
+- Sem `curl | sh`, sem `apt-mark hold` e sem `trusted=yes`.
+- Tudo isso é conferido pelo `verify-repo.sh`.
 
 ## Limpeza da imagem
 
-Antes do `mksquashfs` (etapas 02 e 03):
+Antes de gerar o SquashFS:
 
-- `apt autoremove --purge`, `apt clean`, listas e caches do APT;
-- `/usr/share/doc`: mantém apenas `copyright`;
-- remove `man`, `info`, `groff`, `lintian`, completions;
-- locales de mensagens: só `pt_BR`, `pt`, `en`, `en_US`, `C`;
-- limpa `/tmp`, `/var/tmp`, logs, `machine-id`, `resolv.conf`.
+- `apt autoremove --purge`, `apt clean`, listas e cache do APT;
+- de `/usr/share/doc`, só fica o arquivo `copyright`;
+- remove manuais, `info`, `groff`, `lintian` e completions;
+- ficam só os idiomas `pt_BR`, `pt`, `en`, `en_US` e `C`;
+- limpa temporários, logs, `machine-id` e `resolv.conf`.
 
-## Artefatos gerados
+## Arquivos gerados
 
-| Artefato | Onde | Conteúdo |
-|----------|------|----------|
-| `kurani-amd64.iso` | `dist/` | ISO híbrida BIOS+UEFI |
-| `SHA256SUMS` | `dist/` | ISO + `packages.manifest` + `backports.policy` |
-| `packages.manifest` | `dist/` e `/.disk/` na ISO | pacotes instalados, versões, arquitetura |
-| `backports.policy` | `dist/` e `/.disk/` na ISO | fontes, pinning 100 e regras |
-| repositório APT | branch `gh-pages` | `debian/dists/excalibur`, `debian/pool/main`, chave, `kurani.list`, `index.html` |
+| Arquivo | Onde | O que é |
+|---------|------|---------|
+| `kurani-amd64.iso` | `dist/` | ISO que inicia em BIOS e UEFI |
+| `SHA256SUMS` | `dist/` | Somas da ISO, do manifesto e da política do backports |
+| `packages.manifest` | `dist/` e `/.disk/` na ISO | Pacotes instalados com versão e arquitetura |
+| `backports.policy` | `dist/` e `/.disk/` na ISO | Fontes e regras de prioridade |
+| repositório APT | branch `gh-pages` | Pacotes, índices assinados, chave e página inicial |
 
-## Identidade visual
+## Identidade
 
-- Marca principal ("K"): ícone `kurani-logo` (pixmaps + hicolor 256/512) e `distributor-logo.png`.
-- Tux + Kurani: ícone `kurani-tux` (instalador e boas-vindas).
-- Assinatura "Kurani": `kurani-wordmark.png`.
-- Wallpaper padrão: `/usr/share/backgrounds/kurani/gato-preto-1.jpeg`.
-- 19 wallpapers extras do Unsplash (1920x1080, crédito no nome) no pacote opcional `kurani-wallpapers`.
+- O logo principal é o ícone `kurani-logo` e o `distributor-logo`.
+- O Tux com o Kurani é o ícone `kurani-tux`, usado no instalador e nas boas-vindas.
+- O papel de parede padrão fica em `/usr/share/backgrounds/kurani/`.
+- Os wallpapers extras da comunidade ficam no pacote opcional `kurani-wallpapers`, com créditos no nome de cada arquivo.

@@ -1,115 +1,117 @@
-# Build da ISO e testes
+# Gerar a ISO e testar
 
-## Requisitos
+## O que precisa no computador
 
-- Debian/Ubuntu (ou derivado) em `amd64`, com acesso root.
-- Pacotes do host:
+- Debian, Ubuntu ou derivado, em `amd64`, com acesso root.
+- Cerca de 10 GB livres em `/tmp` e internet para acessar `deb.devuan.org`.
+- Pacotes do sistema:
 
 ```bash
 sudo apt-get install -y ca-certificates curl wget xz-utils gpgv dpkg-dev \
     xorriso squashfs-tools zstd mtools dosfstools \
     grub-pc-bin grub-efi-amd64-bin grub-common fdisk parted
-# Smoke test em QEMU (opcional): qemu-system-x86
+# Opcional, para testar o boot em QEMU:
+sudo apt-get install -y qemu-system-x86
 ```
 
-- ~10 GB livres em `/tmp` e internet para `deb.devuan.org`.
-
-O `debootstrap` do Devuan e o `devuan-keyring` são baixados e extraídos automaticamente pela etapa 01 em `/tmp/kurani-build/`. A chave do Devuan é copiada temporariamente para `/usr/share/keyrings` e removida ao final da etapa.
+O build baixa o `debootstrap` do Devuan e o `devuan-keyring` sozinho, na etapa 01, dentro de `/tmp/kurani-build/`.
 
 ## Comandos
 
 ```bash
-sudo make build          # verify + build completo + check-size
+sudo make build          # verifica, gera a ISO e confere o tamanho
 sudo bash scripts/build.sh
-make verify              # verify-repo.sh (lint, .deb, políticas, dry-run, ISO se existir)
-make check-size          # limite de 2050 MB + sha256sum -c SHA256SUMS
-make smoke-iso           # boot em QEMU até KURANI_BOOT_OK (SysVinit)
-make clean               # desmonta o chroot e apaga temporários/artefatos
+make verify              # lint, pacotes, políticas e testes rápidos
+make check-size          # tamanho máximo e SHA256SUMS
+make smoke-iso           # inicia a ISO em QEMU até aparecer KURANI_BOOT_OK
+make clean               # desmonta e apaga temporários e arquivos gerados
 ```
 
-### Variáveis
+## Variáveis
 
-| Variável | Padrão | Descrição |
-|----------|--------|-----------|
-| `KURANI_WORK` | `/tmp/kurani-build` | Diretório de trabalho (chroot, logs, `pkgs/`) |
-| `KURANI_DIST` | `./dist` | Diretório de saída dos artefatos |
-| `KURANI_MAX_ISO_MB` | `2050` | Limite rígido de tamanho da ISO (MB decimal); o ISO padrão fica em torno de 1,0–1,1 GB (900+ MB). Extras pesados (LibreOffice Fresh, GIMP, dev) ficam no metapacote `kurani-extras` |
-| `KURANI_SQUASH_COMP` | `zstd` | `zstd` ou `xz` (com BCJ x86) |
-| `KURANI_ZSTD_LEVEL` | `19` | Nível de compressão zstd |
-| `KURANI_SQUASH_BLOCK` | `1M` | Bloco do SquashFS |
-| `KURANI_ISO_NAME` | `kurani-amd64.iso` | Nome da ISO |
-| `DEVUAN_MIRROR` | `http://deb.devuan.org/merged` | Espelho Devuan |
-| `DEVUAN_SUITE` | `excalibur` | Suíte Devuan |
+| Variável | Padrão | Para que serve |
+|----------|--------|----------------|
+| `KURANI_WORK` | `/tmp/kurani-build` | Pasta de trabalho, com o sistema em construção e os logs |
+| `KURANI_DIST` | `./dist` | Onde os arquivos finais são gravados |
+| `KURANI_MAX_ISO_MB` | `2050` | Tamanho máximo da ISO em MB |
+| `KURANI_SQUASH_COMP` | `zstd` | Compressão do SquashFS: `zstd` ou `xz` |
+| `KURANI_ZSTD_LEVEL` | `19` | Nível de compressão do zstd |
+| `KURANI_SQUASH_BLOCK` | `1M` | Tamanho do bloco do SquashFS |
+| `KURANI_ISO_NAME` | `kurani-amd64.iso` | Nome do arquivo da ISO |
+| `DEVUAN_MIRROR` | `http://deb.devuan.org/merged` | Espelho do Devuan |
+| `DEVUAN_SUITE` | `excalibur` | Versão do Devuan |
 
-## Etapas
+A ISO padrão fica perto de 1 GB. Programas pesados como LibreOffice, GIMP e ferramentas de desenvolvimento ficam no pacote `kurani-extras`.
+
+## Etapas do build
 
 ### `scripts/01-debootstrap.sh`
 
-1. Descobre e baixa `debootstrap` e `devuan-keyring` no índice do Excalibur, extrai em `$KURANI_WORK`.
-2. Executa `debootstrap --variant=minbase --arch=amd64 --components=main excalibur` (o script do Devuan inclui `devuan-keyring` e `sysvinit-core`).
-3. Instala `config/sources.list`, `config/excalibur-backports.list` e `config/apt-preferences`.
+1. Baixa o `debootstrap` e o `devuan-keyring` do Excalibur e extrai em `$KURANI_WORK`.
+2. Cria o sistema mínimo com `debootstrap --variant=minbase --arch=amd64 --components=main excalibur`.
+3. Copia para dentro dele as fontes do Devuan, o backports e o pinning.
 
 ### `scripts/02-chroot-setup.sh`
 
-1. Monta `/proc`, `/sys`, `/dev`, `/dev/pts`, `/run` com *trap* que desmonta em ordem inversa (`/dev/pts` antes de `/dev`), com `umount` e `umount -l`.
-2. Instala os pacotes de `config/packages.list` com `--no-install-recommends` (Plasma 6, Calamares, recuperação, `fastfetch`, kernel LTS). LibreOffice Fresh, GIMP, Inkscape e o toolchain de desenvolvimento **não** entram no ISO padrão: ficam no metapacote `kurani-extras` do repositório APT.
-3. Sobe o **kernel atual** pelo backports (`-t excalibur-backports`) mantendo o **kernel LTS** da base (valida >= 2 kernels em `/boot`).
-4. Constrói os `.deb` locais (`make-local-pkgs.sh`) e instala `kurani-base-config`, `kurani-magic` e `kurani-calamares` com `dpkg -i` (glob expandido dentro do chroot), valida `dpkg --audit` e os pacotes `kurani-*`.
-5. Verifica o init: aborta se `systemd` existir ou faltar `sysvinit-core`/`live-config-sysvinit`.
-6. Locales apenas `pt_BR.UTF-8` e `en_US.UTF-8`; teclado `br`.
-7. `update-rc.d`: `network-manager`, `sddm`, `zramswap`, `kurani-bootcheck`, `live-config`, `cron`; remove `networking`.
-8. Limpeza (APT, docs, man, locales extras, `machine-id`).
+1. Monta `/proc`, `/sys`, `/dev`, `/dev/pts` e `/run`. Se algo falhar, desmonta tudo na ordem inversa.
+2. Instala os pacotes de `config/packages.list` com `--no-install-recommends`.
+3. Instala o kernel atual vem do backports e mantém o kernel LTS 6.12 da base. O script confere que existem pelo menos dois kernels em `/boot`.
+4. Gera os `.deb` locais, instala `kurani-base-config`, `kurani-magic` e `kurani-calamares`, e confere com `dpkg --audit`.
+5. Para se o systemd estiver instalado ou se faltar `sysvinit-core` ou `live-config-sysvinit`.
+6. Configura os idiomas `pt_BR.UTF-8` e `en_US.UTF-8` e o teclado `br`.
+7. Ativa no boot `network-manager`, `sddm`, `zramswap`, `kurani-bootcheck`, `live-config` e `cron`, e remove `networking`.
+8. Faz a limpeza final.
 
 ### `scripts/03-build-iso.sh`
 
-1. Recusa rodar com mount ativo no chroot; limpeza final.
-2. Gera `packages.manifest` e `backports.policy` (em `dist/` e `/.disk/`).
-3. SquashFS com `-comp zstd -Xcompression-level 19`.
-4. Kernel/initrd para `/live`; `grub.cfg` com Live normal, `nomodeset` e diagnóstico serial (`console=ttyS0`).
-5. ISO híbrida com `grub-mkrescue` + `xorriso` (`-volid KURANI_NEXT`; não passar `-rock`, já embutido).
-6. `SHA256SUMS` (ISO + manifest + policy) e verificação de `KURANI_MAX_ISO_MB`.
+1. Recusa rodar se ainda houver montagem ativa no sistema em construção. Faz a limpeza final.
+2. Gera `packages.manifest` e `backports.policy`.
+3. Cria o SquashFS com `zstd -19`.
+4. Copia kernel e initrd para `/live` e escreve o `grub.cfg` com a entrada normal, `nomodeset` e diagnóstico pelo console serial.
+5. Gera a ISO que inicia em BIOS e UEFI com `grub-mkrescue` e `xorriso`, com o volume `KURANI_NEXT`.
+6. Gera `SHA256SUMS` e confere o tamanho máximo.
 
 ### `scripts/build.sh`
 
-`set -Eeuo pipefail`; traps em `EXIT`, `INT`, `TERM` e `ERR`; desmontagem segura com até 3 tentativas e `umount -l`; log de cada etapa em `$KURANI_WORK/logs/`.
+Roda as três etapas em sequência. Se algo falhar ou for interrompido, desmonta tudo com segurança, tenta até três vezes e usa `umount -l` se precisar. Cada etapa grava um log em `$KURANI_WORK/logs/`.
 
-## Validação (`scripts/verify-repo.sh`)
+## Verificação
 
 ```bash
-bash scripts/verify-repo.sh                 # tudo (inclui smoke da ISO se existir)
+bash scripts/verify-repo.sh                 # tudo, incluindo a ISO se existir
 bash scripts/verify-repo.sh --no-iso
 bash scripts/verify-repo.sh --iso dist/kurani-amd64.iso
 bash scripts/verify-repo.sh --no-iso --repo public
 ```
 
-Seções:
+O que ele confere:
 
-1. **Lint:** `bash -n`, `sh -n` (init scripts e maintainer scripts), `shellcheck` (falha em erros), YAML dos workflows.
-2. **Empacotamento:** `DEBIAN/control` (campos e nome), `conffiles` existentes, permissões (executáveis, ícones da Área de Trabalho, maintainer scripts), builds reais com `dpkg-deb` e inspeção (world-writable, caminhos permitidos, executáveis, metadados).
-3. **Políticas:** sem `testing/sid`/Debian puro, fontes Excalibur corretas, backports pin 100, sem `trusted=yes`/insecure, sem `curl | sh`, sem `apt-mark hold`, sem `systemctl`, pacotes proibidos fora (`systemd*`, `snapd`, `flatpak`, PIM), `os-release` com `ID=kurani`/`INIT=sysvinit`, `dpkg-divert` presente, sem cópia de `overlay/`, assets visuais presentes (logos no pacote base; wallpapers no extra `kurani-wallpapers`).
-4. **Dry-run/smoke local:** `central-kurani --dry-run` (todas as ações, sem `systemctl`), `kurani-magic-cmd --dry-run` (não executa), `kurani-doctor --text`, `init.d/zramswap status`.
-5. **ISO:** tamanho <= 2050 MB, ISO híbrida BIOS+UEFI (`xorriso -report_el_torito`), kernel/initrd/squashfs/grub.cfg/manifest/policy, `boot=live` + `username=kurani`, `sha256sum -c SHA256SUMS`.
-6. **Repositório APT (`--repo`):** `Release`/`InRelease`/`Release.gpg`, assinatura verificável com `repo/kurani-archive-keyring.gpg`, `Packages(.gz)`, pacotes obrigatórios (inclui `kurani-extras` e rebuild `+kuraniN`, como `fastfetch`), caminhos de `.deb`.
+1. **Sintaxe:** `bash -n`, `sh -n`, shellcheck e o YAML dos workflows.
+2. **Pacotes:** campos do `DEBIAN/control`, `conffiles`, permissões e a geração real dos `.deb` com `dpkg-deb`.
+3. **Regras:** fontes corretas, backports em 100, sem fontes inseguras, sem `curl | sh`, sem `apt-mark hold`, sem `systemctl`, pacotes proibidos fora da lista, `os-release` correto, `dpkg-divert` presente, sem cópia de `overlay/`, arquivos visuais presentes e versão correta.
+4. **Testes sem interface:** `central-kurani --dry-run`, `kurani-magic-cmd --dry-run`, `kurani-doctor --text` e `zramswap status`.
+5. **ISO:** tamanho, inicialização em BIOS e UEFI, kernel, initrd, SquashFS, `grub.cfg`, manifesto, política e `sha256sum -c`.
+6. **Repositório:** assinatura, índices e pacotes obrigatórios.
 
-## Smoke de boot em QEMU (`scripts/smoke-iso.sh`)
+## Teste de boot em QEMU
 
-Extrai kernel e initrd da ISO, boota com `boot=live components username=kurani console=ttyS0,115200n8 nosplash` e espera o serviço SysVinit `kurani-bootcheck` gravar `KURANI_BOOT_OK init=init ...` no serial. Falha em `Kernel panic`, `KURANI_FAIL` ou timeout. Usa KVM quando `/dev/kvm` está disponível.
+O `scripts/smoke-iso.sh` extrai o kernel e o initrd da ISO, inicia em QEMU com `console=ttyS0` e espera o serviço `kurani-bootcheck` escrever `KURANI_BOOT_OK`. Falha se aparecer `Kernel panic` ou se passar do tempo.
 
 ```bash
 bash scripts/smoke-iso.sh dist/kurani-amd64.iso 300
 ```
 
-## Verificação manual
+## Teste manual
 
 ```bash
 sha256sum -c dist/SHA256SUMS
 qemu-system-x86_64 -m 2048 -enable-kvm -cdrom dist/kurani-amd64.iso -boot d
-# no sistema live:
-ps -p 1 -o comm=          # deve mostrar "init"
+# Dentro do sistema ao vivo:
+ps -p 1 -o comm=          # deve mostrar init
 kurani-doctor --text
 ```
 
-Gravar em pendrive:
+Para gravar em um pendrive:
 
 ```bash
 sudo dd if=dist/kurani-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
