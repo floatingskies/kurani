@@ -504,9 +504,13 @@ done
 grep -q 'GRUB_DISTRIBUTOR="Kurani"' packaging/kurani-base-config/etc/default/grub.d/99-kurani-branding.cfg \
     && ok "GRUB usa o nome Kurani" || fail "GRUB_DISTRIBUTOR não é Kurani"
 [ -s packaging/kurani-base-config/boot/grub/themes/kurani/theme.txt ] \
-    && [ -s packaging/kurani-base-config/boot/grub/themes/kurani/background.jpg ] \
+    && grep -q 'desktop-color: "#0b1a26"' packaging/kurani-base-config/boot/grub/themes/kurani/theme.txt \
+    && grep -q 'item_font = "DejaVu Sans Regular 18"' packaging/kurani-base-config/boot/grub/themes/kurani/theme.txt \
+    && grep -q 'item_color = "#e8f0f7"' packaging/kurani-base-config/boot/grub/themes/kurani/theme.txt \
+    && ! grep -q 'desktop-image' packaging/kurani-base-config/boot/grub/themes/kurani/theme.txt \
+    && [ ! -e packaging/kurani-base-config/boot/grub/themes/kurani/background.jpg ] \
     && grep -q 'GRUB_THEME="/boot/grub/themes/kurani/theme.txt"' packaging/kurani-base-config/etc/default/grub.d/99-kurani-branding.cfg \
-    && ok "GRUB com tema visual Kurani" || fail "tema do GRUB ausente ou GRUB_THEME não configurado"
+    && ok "GRUB com tema visual Kurani legível (fundo escuro liso, fonte 18, texto claro)" || fail "tema do GRUB ausente, sem contraste ou GRUB_THEME não configurado"
 PALETAS="GatoPreto Aqua CatppuccinMocha CatppuccinLatte TokyoNight TokyoNightDay"
 for f in etc/skel/.config/kdeglobals usr/share/sddm/themes/breeze/theme.conf.user etc/skel/.local/share/konsole/Kurani.profile etc/skel/.config/kscreenlockerrc usr/share/konsole/Kurani.profile; do
     [ -s "packaging/kurani-base-config/$f" ] && ok "polimento visual: $f" || fail "polimento visual ausente: $f"
@@ -584,8 +588,9 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && grep -q 'QWidget#mainApp' "$BE/stylesheet.qss" \
     && grep -q 'QWidget#sidebarApp' "$BE/stylesheet.qss" \
     && grep -q 'Kurani 2.0 (Gato Preto)' "$BE/branding.desc" \
-    && grep -q 'show.qml' "$BE/branding.desc" && grep -q 'Kurani 2.0 (Gato Preto)' "$BE/show.qml" \
+    && grep -q 'show.qml' "$BE/branding.desc" \
     && grep -q 'Obrigado por escolher o Kurani' "$BE/show.qml" \
+    && ! grep -q 'Kurani 2.0 (Gato Preto)' "$BE/show.qml" \
     && ! grep -q 'kurani-banner' "$BE/show.qml" && [ ! -e "$BE/kurani-banner.jpg" ] \
     && python3 - "$BE" <<'PYB'
 import re, sys

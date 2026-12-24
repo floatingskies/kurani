@@ -1,20 +1,40 @@
 # Kurani (kurani-next) - Tema do GRUB
-title-text: "Kurani GNU/Linux 1.0"
-desktop-image: "background.jpg"
-desktop-color: "#0d2638"
-terminal-font: "DejaVu Sans Mono Regular 12"
+# Fundo escuro liso e texto claro: leitura fácil em qualquer tela,
+# mesmo com a pintura desfocada de monitores baratos ou VMs.
+desktop-color: "#0b1a26"
+terminal-font: "DejaVu Sans Mono Regular 14"
+
++ label {
+    left = 0
+    top = 10%
+    width = 100%
+    align = "center"
+    color = "#ffffff"
+    font = "DejaVu Sans Bold 24"
+    text = "Kurani GNU/Linux 2.0 (Gato Preto)"
+}
+
++ label {
+    left = 0
+    top = 18%
+    width = 100%
+    align = "center"
+    color = "#9fc9e6"
+    font = "DejaVu Sans Regular 12"
+    text = "Sistema leve, brasileiro e sem systemd"
+}
 
 + boot_menu {
-    left = 15%
-    top = 30%
-    width = 70%
-    height = 52%
-    item_font = "DejaVu Sans Regular 14"
-    item_color = "#d8e8f4"
-    selected_item_color = "#ffffff"
-    item_height = 34
-    item_spacing = 6
-    item_padding = 6
+    left = 22%
+    top = 28%
+    width = 56%
+    height = 50%
+    item_font = "DejaVu Sans Regular 18"
+    item_color = "#e8f0f7"
+    selected_item_color = "#ffe08a"
+    item_height = 42
+    item_spacing = 10
+    item_padding = 8
     icon_width = 0
     icon_height = 0
     scrollbar = false
@@ -25,7 +45,7 @@ terminal-font: "DejaVu Sans Mono Regular 12"
     top = 88%
     width = 100%
     align = "center"
-    color = "#8fc3e0"
-    font = "DejaVu Sans Regular 10"
+    color = "#b8d4e8"
+    font = "DejaVu Sans Regular 12"
     text = "Use as setas para escolher e Enter para iniciar"
 }
