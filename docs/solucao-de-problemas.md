@@ -26,6 +26,20 @@ Com a raiz em Btrfs (`@` e `@home`), o Kurani já configura o **Timeshift** para
 | Notificações, OSD, bloqueio ou energia falhando | `elogind`, D-Bus ou `pam_elogind` ausente/parado | `/etc/init.d/elogind start`, `/etc/init.d/dbus start`, confira `loginctl` e rode `kurani-doctor --text` |
 | Atalho "Instalar Kurani" aparece no sistema instalado | Um upgrade restaurou o arquivo do menu | O `kurani-desktop-sync` roda no login e oculta o item; para aplicar agora rode `kurani-desktop-sync` |
 
+## Wi-Fi Broadcom
+
+| Problema | Motivo provável | O que fazer |
+|----------|-----------------|-------------|
+| Wi-Fi Broadcom não funciona ou o DKMS falha no Debian 13 | O pacote `broadcom-sta-dkms` do repositório base está quebrado no Debian 13 | Use Central > Hardware > **Wi-Fi Broadcom**: ela baixa e instala `broadcom-sta-dkms_6.30.223.271-33_amd64.deb` do pool oficial (`http://ftp.de.debian.org/debian/pool/non-free/b/broadcom-sta/`), instala os headers/DKMS e regenera o initramfs; depois reinicie. Se a placa for antiga, a ação usa `firmware-b43-installer` como alternativa |
+
+Comando manual (como root):
+
+```bash
+curl -fsSL "http://ftp.de.debian.org/debian/pool/non-free/b/broadcom-sta/broadcom-sta-dkms_6.30.223.271-33_amd64.deb" -o /tmp/broadcom-sta-dkms.deb
+apt-get update && apt-get install -y firmware-brcm80211 dkms /tmp/broadcom-sta-dkms.deb
+update-initramfs -u
+```
+
 ## Wallpaper do Plasma no SDDM
 
 O comando `kurani-wallpaper-sync` lê o papel de parede atual do Plasma e grava `/usr/share/sddm/themes/breeze/theme.conf.user`, mantendo a logo do Kurani. Também está na Central > Comunidade > Wallpaper do Plasma no SDDM. O novo fundo só aparece na próxima tela de login, porque o SDDM não é reiniciado durante a sessão. Para testar sem alterar nada, use `kurani-wallpaper-sync --dry-run`. Para escolher uma imagem específica, use `kurani-wallpaper-sync --file ~/Imagens/wallpaper.jpg` (JPG, JPEG ou PNG).

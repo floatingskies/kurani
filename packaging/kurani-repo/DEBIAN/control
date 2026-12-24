@@ -6,7 +6,12 @@ Installed-Size: 1
 Depends: kurani-archive-keyring, apt
 Section: admin
 Priority: optional
-Description: Official Kurani APT repository (GitHub Pages)
+Description: Official Kurani APT repository and editors upstreams
  Adds /etc/apt/sources.list.d/kurani.list pointing to the signed Kurani
  repository on GitHub Pages and pins its origin above the base archives,
- so local and rebuilt packages are installed as updates.
+ so local and rebuilt packages are installed as updates. Also adds the
+ official VSCodium (repo.vscodium.dev) and Microsoft VS Code
+ (packages.microsoft.com/repos/code) APT sources with their signing keys in
+ /usr/share/keyrings, so codium, code, kurani-vscodium and kurani-vscode are
+ installed from the upstream repositories without hosting their large .deb
+ files in the Kurani repository.

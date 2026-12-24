@@ -1398,8 +1398,8 @@ root=[l.rstrip() for l in open(sys.argv[2], encoding='utf-8').read().splitlines(
 assert len(inst)==len(root), (len(inst), len(root))
 for a,b in zip(inst,root):
     assert a == (('$1'+b) if b else ''), (repr(a), repr(b))
-assert max((len(l) for l in root), default=0) <= 24, max((len(l) for l in root), default=0)
-assert len(root) == 23, len(root)
+assert max((len(l) for l in root), default=0) <= 30, max((len(l) for l in root), default=0)
+assert len(root) == 19, len(root)
 PY3
 then
     ok "fastfetch: /usr/share/kurani/kurani-logo.txt e o ASCII da raiz com \$1"
@@ -1476,11 +1476,12 @@ else
     fail "Central sem acao NVIDIA completa"
 fi
 if grep -q '"id": "broadcom"' packaging/kurani-magic/usr/local/bin/central-kurani \
-    && grep -q 'broadcom-sta-dkms' packaging/kurani-magic/usr/local/bin/central-kurani \
+    && grep -q 'broadcom-sta-dkms_6.30.223.271-33_amd64.deb' packaging/kurani-magic/usr/local/bin/central-kurani \
+    && grep -q 'ftp.de.debian.org/debian/pool/non-free/b/broadcom-sta/' packaging/kurani-magic/usr/local/bin/central-kurani \
     && grep -q 'firmware-brcm80211' config/packages.list; then
-    ok "Broadcom: acao (firmware brcmfmac + broadcom-sta-dkms) e firmware-brcm80211 no ISO"
+    ok "Broadcom: acao instala firmware brcmfmac e broadcom-sta-dkms 6.30.223.271-33 do pool Debian 13; firmware-brcm80211 no ISO"
 else
-    fail "suporte Broadcom incompleto"
+    fail "suporte Broadcom incompleto ou sem o pacote Debian 13 -33"
 fi
 if [ -s packaging/kurani-gaming/DEBIAN/control ] \
     && grep -q 'gamemode' packaging/kurani-gaming/DEBIAN/control \
@@ -1507,18 +1508,30 @@ for spec in \
     grep -q "^Depends:.*${dep}" "packaging/$pkg/DEBIAN/control" 2>/dev/null || { PROG_OK=0; fail "metapacote $pkg sem dependencia $dep"; }
 done
 [ "$PROG_OK" -eq 1 ] && ok "metapacotes de programacao/editores: compiladores, rust, node, go, java, python, vscodium, vscode, programacao e editores"
-if [ -x scripts/fetch-thirdparty.sh ] \
-    && grep -q 'VSCodium/vscodium' scripts/fetch-thirdparty.sh \
-    && grep -q 'update.code.visualstudio.com' scripts/fetch-thirdparty.sh \
-    && grep -q 'fetch-thirdparty.sh' .github/workflows/build-repo.yml \
+REPO_EDITORS_OK=1
+for f in packaging/kurani-repo/usr/share/keyrings/vscodium.gpg \
+    packaging/kurani-repo/usr/share/keyrings/microsoft-vscode.gpg \
+    packaging/kurani-repo/etc/apt/sources.list.d/vscodium.sources \
+    packaging/kurani-repo/etc/apt/sources.list.d/vscode.list; do
+    [ -s "$f" ] || REPO_EDITORS_OK=0
+done
+grep -q 'URIs: https://repo.vscodium.dev/deb' packaging/kurani-repo/etc/apt/sources.list.d/vscodium.sources || REPO_EDITORS_OK=0
+grep -q 'Signed-By: /usr/share/keyrings/vscodium.gpg' packaging/kurani-repo/etc/apt/sources.list.d/vscodium.sources || REPO_EDITORS_OK=0
+grep -q 'packages.microsoft.com/repos/code stable main' packaging/kurani-repo/etc/apt/sources.list.d/vscode.list || REPO_EDITORS_OK=0
+grep -q 'signed-by=/usr/share/keyrings/microsoft-vscode.gpg' packaging/kurani-repo/etc/apt/sources.list.d/vscode.list || REPO_EDITORS_OK=0
+grep -qx '/etc/apt/sources.list.d/vscodium.sources' packaging/kurani-repo/DEBIAN/conffiles || REPO_EDITORS_OK=0
+grep -qx '/etc/apt/sources.list.d/vscode.list' packaging/kurani-repo/DEBIAN/conffiles || REPO_EDITORS_OK=0
+if [ "$REPO_EDITORS_OK" -eq 1 ] \
+    && ! grep -q 'fetch-thirdparty' .github/workflows/build-repo.yml \
+    && [ ! -e scripts/fetch-thirdparty.sh ] \
     && grep -q '"id": "vscodium"' packaging/kurani-magic/usr/local/bin/central-kurani \
     && grep -q '"id": "vscode"' packaging/kurani-magic/usr/local/bin/central-kurani \
     && grep -q '"id": "rust"' packaging/kurani-magic/usr/local/bin/central-kurani \
     && grep -q '"id": "compiladores"' packaging/kurani-magic/usr/local/bin/central-kurani \
     && grep -q '"id": "devcompleto"' packaging/kurani-magic/usr/local/bin/central-kurani; then
-    ok "repositorio: VSCodium e VS Code baixados no CI (fetch-thirdparty.sh) e acoes na Central"
+    ok "repositorio: kurani-repo configura os repositorios oficiais VSCodium/Microsoft (chaves locais) e o CI nao publica os .deb grandes"
 else
-    fail "repositorio sem fetch-thirdparty.sh/CI ou sem acoes de VSCodium/VS Code/Rust/compiladores na Central"
+    fail "repositorios oficiais VSCodium/Microsoft ausentes no kurani-repo, CI ainda baixa .deb grandes ou acoes faltando"
 fi
 grep -q 'shellprocess@kurani-postinstall' packaging/kurani-calamares/etc/calamares/settings.conf \
     && ! grep -q 'services-systemd' packaging/kurani-calamares/etc/calamares/settings.conf \

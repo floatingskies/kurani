@@ -19,7 +19,6 @@ on:
       - "kurani-logo.txt"
       - "scripts/make-local-pkgs.sh"
       - "scripts/build-repo.sh"
-      - "scripts/fetch-thirdparty.sh"
       - "scripts/rebuild-upstream.sh"
       - "scripts/verify-repo.sh"
       - ".github/workflows/build-repo.yml"
@@ -98,9 +97,9 @@ jobs:
           name: upstream-debs
           path: upstream-pool
 
-      - name: Baixar pacotes oficiais de terceiros (VSCodium e VS Code)
-        run: bash scripts/fetch-thirdparty.sh upstream-pool
-
+      # VSCodium e VS Code nao entram no pool do Kurani: o pacote kurani-repo
+      # configura os repositorios oficiais deles (os .deb passam de 100 MB e o
+      # GitHub bloqueia arquivos grandes no gh-pages).
       - name: Importar chave de assinatura (secret KURANI_GPG_PRIVATE_KEY)
         env:
           KURANI_GPG_PRIVATE_KEY: ${{ secrets.KURANI_GPG_PRIVATE_KEY }}

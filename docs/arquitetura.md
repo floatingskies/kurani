@@ -64,7 +64,7 @@ São gerados por `scripts/make-local-pkgs.sh` com `dpkg-deb`. O build instala es
 
 `kurani-desktop`, `kurani-extras`, `kurani-gaming`, `kurani-devel`, `kurani-design`, `kurani-rescue`, `kurani-trabalho`, `kurani-financas`, `kurani-cidadao`, `kurani-compiladores`, `kurani-rust`, `kurani-node`, `kurani-go`, `kurani-java`, `kurani-python`, `kurani-vscodium`, `kurani-vscode`, `kurani-programacao` e `kurani-editores`. Eles só declaram dependências e ficam no repositório; `kurani-desktop` também depende de `kurani-brasil`, da Loja Discover (`plasma-discover`), de `packagekit-tools`, de `kde-config-updates` e dos ícones do AppStream.
 
-O `scripts/fetch-thirdparty.sh` baixa os `.deb` oficiais do VSCodium (`codium`) e do VS Code (`code`) para o pool do repositório no CI; os metapacotes `kurani-vscodium` e `kurani-vscode` dependem deles.
+O pacote `kurani-repo` adiciona também os repositórios oficiais do VSCodium (`https://repo.vscodium.dev/deb`, chave `/usr/share/keyrings/vscodium.gpg`) e do VS Code (`https://packages.microsoft.com/repos/code`, chave `/usr/share/keyrings/microsoft-vscode.gpg`). Assim `codium`, `code` e os metapacotes `kurani-vscodium`/`kurani-vscode` instalam direto do upstream, com atualizações pelo APT, sem os `.deb` grandes no `gh-pages` do Kurani.
 
 O desktop usa somente a sessão X11 (`plasmax11.desktop`) com `kwin-x11`. O `kurani-base-config` desvia e remove `/usr/share/wayland-sessions/plasma.desktop`, então o SDDM não oferece a sessão Wayland.
 
@@ -98,7 +98,7 @@ Antes, um diretório `overlay/` era copiado por cima do sistema em construção.
 
 ## Regras com as fontes do sistema
 
-- Fontes apenas de `http://deb.devuan.org/merged`: `excalibur`, `excalibur-updates`, `excalibur-security` e `excalibur-backports`.
+- Fontes principais apenas de `http://deb.devuan.org/merged`: `excalibur`, `excalibur-updates`, `excalibur-security` e `excalibur-backports`. O `kurani-repo` adiciona os repositórios oficiais do VSCodium e do VS Code, assinados com chaves locais em `/usr/share/keyrings`.
 - Sem testing, sid ou mistura com Debian puro.
 - Backports com `Pin-Priority: 100`.
 - Fontes de código (`deb-src`) só aparecem em lista temporária durante a recompilação, com `signed-by` da chave em `config/`.

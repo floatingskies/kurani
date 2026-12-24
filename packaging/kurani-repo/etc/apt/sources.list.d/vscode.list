@@ -1,0 +1,3 @@
+# Visual Studio Code: repositorio oficial da Microsoft, chave em
+# /usr/share/keyrings/microsoft-vscode.gpg. O code e instalado direto daqui.
+deb [arch=amd64,arm64,armhf signed-by=/usr/share/keyrings/microsoft-vscode.gpg] https://packages.microsoft.com/repos/code stable main

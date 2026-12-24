@@ -70,7 +70,7 @@ Alguns comandos que a Central usa:
 | Ação | O que é executado |
 |------|-------------------|
 | Driver NVIDIA | `apt-get install -y -t excalibur-backports nvidia-driver nvidia-settings nvidia-vulkan-icd firmware-nvidia-gsp firmware-misc-nonfree` |
-| Wi-Fi Broadcom | `firmware-brcm80211` e `broadcom-sta-dkms` (driver wl); se falhar, `firmware-b43-installer` |
+| Wi-Fi Broadcom | `firmware-brcm80211` e `broadcom-sta-dkms` 6.30.223.271-33 do pool oficial do Debian 13; se falhar, `firmware-b43-installer` |
 | Firmwares extras | `firmware-linux`, `firmware-linux-nonfree`, `firmware-misc-nonfree`, `firmware-iwlwifi`, `firmware-realtek`, `firmware-atheros` |
 | Codecs | `ffmpeg`, `vlc` e plugins do GStreamer |
 | zram | reescreve `/etc/default/zramswap`, ativa com `update-rc.d` e reinicia o serviço |
@@ -98,8 +98,8 @@ Alguns comandos que a Central usa:
 | Go | `apt-get install -y kurani-go` (golang-go) |
 | Java | `apt-get install -y kurani-java` (JDK 21) |
 | Python | `apt-get install -y kurani-python` (python3-full, dev, pip, venv, tk, ipython3) |
-| VSCodium | `apt-get install -y kurani-vscodium` (pacote codium, do repositório) |
-| VS Code | `apt-get install -y kurani-vscode` (pacote code oficial, do repositório) |
+| VSCodium | `apt-get install -y kurani-vscodium` (instala o `codium` do repositório oficial `repo.vscodium.dev`, configurado pelo `kurani-repo`) |
+| VS Code | `apt-get install -y kurani-vscode` (instala o `code` do repositório oficial da Microsoft, configurado pelo `kurani-repo`) |
 | Programação completa | `apt-get install -y kurani-programacao` (todas as linguagens e compiladores) |
 | Editores | `apt-get install -y kurani-editores` (Neovim, micro, Vim, Kate) |
 | Design | `apt-get install -y kurani-design` |
@@ -194,6 +194,8 @@ A Central Kurani tem a ação **Loja de aplicativos (Discover)** e a ação **At
 
 O Flatpak não vem ativado. Quando você escolhe **Flatpak + Flathub** na Central, o pacote `plasma-discover-backend-flatpak` também é instalado e a aba Flatpak aparece na Loja.
 
+VSCodium (`codium`) e VS Code (`code`) não ficam no pool do repositório Kurani: os `.deb` passam de 100 MB e o GitHub bloqueia arquivos assim. O pacote `kurani-repo` adiciona os repositórios oficiais `repo.vscodium.dev` e `packages.microsoft.com/repos/code`, com as chaves em `/usr/share/keyrings`; assim `kurani-vscodium`, `kurani-vscode`, `codium` e `code` instalam direto do upstream, com atualizações normais pelo APT.
+
 O backend de firmware (`fwupd`) não é instalado, porque o pacote do Devuan depende de um componente do systemd (`systemd-sysusers`). O backend Snap também fica de fora, porque o Kurani não usa snap.
 
 ## Programas extras: `kurani-extras`
@@ -216,7 +218,7 @@ Todos são instalados pela Central, categoria Brasil, ou com `apt install`.
 ## Drivers
 
 - **NVIDIA:** a Central instala o driver proprietário do backports com `nvidia-settings`, Vulkan e firmware GSP. Se o backports falhar, usa a base.
-- **Wi-Fi Broadcom:** `firmware-brcm80211` já vem na ISO para o Wi-Fi funcionar no sistema ao vivo. A Central instala o driver `wl` (`broadcom-sta-dkms`) e, se falhar, o `firmware-b43-installer` para placas antigas.
+- **Wi-Fi Broadcom:** `firmware-brcm80211` já vem na ISO para o Wi-Fi funcionar no sistema ao vivo. A Central instala `firmware-brcm80211`, `dkms` e o `broadcom-sta-dkms` **6.30.223.271-33** baixado do pool oficial do Debian 13 (`http://ftp.de.debian.org/debian/pool/non-free/b/broadcom-sta/broadcom-sta-dkms_6.30.223.271-33_amd64.deb`), porque o DKMS do repositório base está quebrado no Debian 13. Se falhar, usa o `firmware-b43-installer` para placas antigas.
 - **Firmwares extras:** a Central instala os firmwares de Wi-Fi e placas de vídeo mais comuns.
 
 ## Jogos: `kurani-gaming`
@@ -290,8 +292,8 @@ Os pacotes do repositório:
 - `kurani-go`: golang-go;
 - `kurani-java`: default-jdk (JDK 21);
 - `kurani-python`: python3-full, python3-dev, pip, venv, Tkinter e IPython;
-- `kurani-vscodium`: VSCodium (pacote `codium`, licença MIT), com Git;
-- `kurani-vscode`: Visual Studio Code oficial (pacote `code`), com Git;
+- `kurani-vscodium`: VSCodium (pacote `codium`, licença MIT), com Git, vindo do repositório oficial do VSCodium configurado pelo `kurani-repo`;
+- `kurani-vscode`: Visual Studio Code oficial (pacote `code`), com Git, vindo do repositório oficial da Microsoft configurado pelo `kurani-repo`;
 - `kurani-programacao`: junta kurani-devel, compiladores, Rust, Node.js, Go, Python e Java;
 - `kurani-editores`: Neovim, micro, Vim, source-highlight e Kate;
 - `kurani-design`: GIMP, Inkscape, Krita, Blender, Kdenlive e OBS Studio;

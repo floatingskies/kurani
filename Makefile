@@ -8,7 +8,7 @@ MAX_ISO_MB  ?= 2050
 ISO_NAME    ?= kurani-amd64.iso
 ISO_FILE    := $(DIST_DIR)/$(ISO_NAME)
 
-.PHONY: all build clean check-size verify shellcheck smoke-iso repo thirdparty upstream-rebuild help
+.PHONY: all build clean check-size verify shellcheck smoke-iso repo upstream-rebuild help
 
 all: build
 
@@ -51,10 +51,6 @@ smoke-iso:
 ## repo: gera o repositório APT (mini-PPA) local em repo-out/ (opcional: GPG_KEY=...)
 repo: verify
 	bash scripts/build-repo.sh --out repo-out $(if $(GPG_KEY),--gpg-key $(GPG_KEY),)
-
-## thirdparty: baixa VSCodium e VS Code oficiais para upstream-pool/ (usado no repo)
-thirdparty:
-	bash scripts/fetch-thirdparty.sh upstream-pool
 
 ## upstream-rebuild: recompila um pacote upstream com patches (ex.: make upstream-rebuild PKG=nano)
 upstream-rebuild:

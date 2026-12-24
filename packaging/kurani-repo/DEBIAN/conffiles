@@ -1,2 +1,4 @@
 /etc/apt/sources.list.d/kurani.list
+/etc/apt/sources.list.d/vscodium.sources
+/etc/apt/sources.list.d/vscode.list
 /etc/apt/preferences.d/99-kurani-repo

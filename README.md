@@ -29,7 +29,7 @@ Pela Central Kurani, com um clique, você instala o que quiser sem deixar o sist
 - Para pagar contas e cuidar do dinheiro: HomeBank, GnuCash, KMyMoney, Calc e Java para o IRPF (pacote `kurani-financas`).
 - Para documentos e benefícios: app Serviços do Brasil, Chromium e Java (pacote `kurani-cidadao`).
 - Programas de escritório, imagem, vídeo e desenvolvimento (pacote `kurani-extras`).
-- Programação: VSCodium (`kurani-vscodium`), Visual Studio Code (`kurani-vscode`), compiladores GCC/Clang (`kurani-compiladores`), Rust (`kurani-rust`), Node.js com TypeScript (`kurani-node`), Go (`kurani-go`), Java (`kurani-java`), Python completo (`kurani-python`), editores (`kurani-editores`) e o conjunto completo (`kurani-programacao`).
+- Programação: VSCodium (`kurani-vscodium`), Visual Studio Code (`kurani-vscode`), compiladores GCC/Clang (`kurani-compiladores`), Rust (`kurani-rust`), Node.js com TypeScript (`kurani-node`), Go (`kurani-go`), Java (`kurani-java`), Python completo (`kurani-python`), editores (`kurani-editores`) e o conjunto completo (`kurani-programacao`). O VSCodium e o VS Code vêm dos repositórios oficiais configurados pelo `kurani-repo`, sem os `.deb` grandes no repositório do Kurani.
 - Recursos para jogos (pacote `kurani-gaming`).
 - Flatpak e Flathub, com a aba Flatpak dentro da Loja (Discover) quando você quiser.
 - Driver NVIDIA e Wi-Fi Broadcom.

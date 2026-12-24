@@ -204,12 +204,12 @@ ACTIONS = [
     {
         "id": "broadcom",
         "title": "Wi-Fi Broadcom (firmware / wl)",
-        "desc": "Suporte a Wi-Fi Broadcom: firmware-brcm80211 (brcmfmac) e broadcom-sta-dkms (driver wl proprietário, via dkms; usa os headers do kernel), com firmware-b43-installer como alternativa para placas BCM43xx antigas.",
+        "desc": "Suporte a Wi-Fi Broadcom: firmware-brcm80211 (brcmfmac) e o broadcom-sta-dkms 6.30.223.271-33 do Debian 13 (baixado do pool non-free oficial; o DKMS do repositório base está quebrado no Debian 13), com firmware-b43-installer como alternativa para placas antigas.",
         "cat": "hardware",
         "icon": "network-wireless",
         "badge": "Hardware",
         "pkgs": ["firmware-brcm80211", "broadcom-sta-dkms"],
-        "cmd": "apt-get update && apt-get install -y firmware-brcm80211 && (apt-get install -y -t excalibur-backports broadcom-sta-dkms || apt-get install -y broadcom-sta-dkms || apt-get install -y firmware-b43-installer) && update-initramfs -u",
+        "cmd": "apt-get update && apt-get install -y firmware-brcm80211 dkms && broadcom_deb=\"$(mktemp /tmp/broadcom-sta-dkms-XXXXXX.deb)\" && if curl -fsSL \"http://ftp.de.debian.org/debian/pool/non-free/b/broadcom-sta/broadcom-sta-dkms_6.30.223.271-33_amd64.deb\" -o \"$broadcom_deb\" && apt-get install -y \"$broadcom_deb\" && update-initramfs -u; then rm -f \"$broadcom_deb\"; else rm -f \"$broadcom_deb\"; apt-get install -y firmware-b43-installer; fi",
     },
     {
         "id": "lts",
@@ -346,7 +346,7 @@ ACTIONS = [
     {
         "id": "vscodium",
         "title": "VSCodium (VS Code livre)",
-        "desc": "Editor livre baseado no VS Code, sem telemetria da Microsoft, com Git e extensoes do catalogo Open VSX. Instala o pacote codium do repositorio Kurani.",
+        "desc": "Editor livre baseado no VS Code, sem telemetria da Microsoft, com Git e extensoes do catalogo Open VSX. Instala o pacote codium do repositorio oficial do VSCodium (repo.vscodium.dev), configurado pelo kurani-repo.",
         "cat": "apps",
         "icon": "accessories-text-editor",
         "badge": "Editor",
@@ -356,7 +356,7 @@ ACTIONS = [
     {
         "id": "vscode",
         "title": "Visual Studio Code",
-        "desc": "Editor oficial da Microsoft (pacote code), com Git. O uso segue a licenca e os termos da Microsoft para o VS Code.",
+        "desc": "Editor oficial da Microsoft (pacote code), com Git. Instala do repositorio oficial da Microsoft (packages.microsoft.com/repos/code), configurado pelo kurani-repo. O uso segue a licenca e os termos da Microsoft para o VS Code.",
         "cat": "apps",
         "icon": "accessories-text-editor",
         "badge": "Editor",

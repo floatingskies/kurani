@@ -15,14 +15,20 @@ O Kurani tem um repositório de programas próprio, assinado, publicado no GitHu
    - `kurani-base-config`, `kurani-magic`, `kurani-calamares`, `kurani-archive-keyring`, `kurani-repo` e `kurani-apt-guard`;
    - `kurani-desktop`, `kurani-extras`, `kurani-gaming`, `kurani-devel`, `kurani-design`, `kurani-rescue`, `kurani-trabalho`, `kurani-financas`, `kurani-cidadao` e `kurani-brasil`;
    - programação e editores: `kurani-compiladores`, `kurani-rust`, `kurani-node`, `kurani-go`, `kurani-java`, `kurani-python`, `kurani-vscodium`, `kurani-vscode`, `kurani-programacao` e `kurani-editores`.
-3. **Editores de terceiros**, baixados pelo `scripts/fetch-thirdparty.sh` no CI para o pool do repositório:
-   - `codium` (VSCodium, licença MIT);
-   - `code` (Visual Studio Code oficial da Microsoft).
 2. **Versões recompiladas de programas do Devuan**, listadas em `upstream/rebuild.conf`, com patches em `upstream/patches/`. Elas recebem a versão `<versão>+kurani1`. Hoje são:
    - `nano`, com números de linha, autoindentação, mouse, quebra de linha, barra de status e tabulação de 4 espaços por padrão;
    - `fastfetch`, com a logo do Kurani aparecendo no lugar da logo padrão.
 
 Os índices usam `Acquire-By-Hash: yes`, e a página inicial lista os pacotes com a versão de cada um.
+
+### VSCodium e VS Code: repositórios oficiais
+
+Os `.deb` do VSCodium (`codium`, ~152 MB) e do VS Code (`code`, ~250 MB) passam do limite de 100 MB por arquivo do GitHub, então **não** entram no pool nem no `gh-pages` do Kurani. O pacote `kurani-repo` adiciona os repositórios oficiais, com chaves locais em `/usr/share/keyrings`:
+
+- VSCodium: `https://repo.vscodium.dev/deb`, suíte `vscodium`, componente `main`, chave `/usr/share/keyrings/vscodium.gpg` (`/etc/apt/sources.list.d/vscodium.sources`);
+- Microsoft VS Code: `https://packages.microsoft.com/repos/code`, suíte `stable`, componente `main`, chave `/usr/share/keyrings/microsoft-vscode.gpg` (`/etc/apt/sources.list.d/vscode.list`).
+
+`kurani-vscodium` e `kurani-vscode` continuam no repositório Kurani e dependem de `codium` e `code`; o APT baixa e atualiza os editores direto dos repositórios oficiais. O workflow `build-repo.yml` só publica os pacotes Kurani/upstream (leves), sem baixar os `.deb` grandes.
 
 ## Assinatura
 

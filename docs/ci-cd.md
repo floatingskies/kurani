@@ -18,7 +18,7 @@ Tarefas:
 
 1. **verify:** roda `verify-repo.sh --no-iso`.
 2. **upstream:** compila os programas listados em `upstream/rebuild.conf` e guarda os pacotes.
-3. **publish:** importa a chave do segredo `KURANI_GPG_PRIVATE_KEY` em um chaveiro GPG temporário e isolado (`$RUNNER_TEMP/kurani-gnupg`, com permissão `700`, exportado em `GNUPGHOME`/`KURANI_GNUPGHOME` e apagado sempre no último passo), gera o repositório assinado com `scripts/build-repo.sh`, valida com `verify-repo.sh --no-iso --repo public` e publica na branch `gh-pages`.
+3. **publish:** importa a chave do segredo `KURANI_GPG_PRIVATE_KEY` em um chaveiro GPG temporário e isolado (`$RUNNER_TEMP/kurani-gnupg`, com permissão `700`, exportado em `GNUPGHOME`/`KURANI_GNUPGHOME` e apagado sempre no último passo), gera o repositório assinado com `scripts/build-repo.sh`, valida com `verify-repo.sh --no-iso --repo public` e publica na branch `gh-pages`. O pool do Kurani não inclui os `.deb` grandes do VSCodium e do VS Code; o `kurani-repo` configura os repositórios oficiais deles e os editores são instalados direto do upstream.
 
 O `verify-repo.sh` também confere os dois workflows YAML, testa o `kurani-apt-guard` (bloqueio de `systemd`/`snapd` e de remoção da base, liberação de pacote normal e `KURANI_ALLOW_BREAK=1`) e, no repositório gerado, valida `Acquire-By-Hash`, `by-hash/SHA256`, `packages.manifest`, `backports.policy`, `SHA256SUMS` e os pinos 600/100.
 

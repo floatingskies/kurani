@@ -77,7 +77,8 @@ nmcli connection show
 ip a</pre>
 <p>Wi-Fi <b>Broadcom</b>: abra a Central Kurani &gt; Hardware &gt;
 <b>Wi-Fi Broadcom</b>. Ela instala o firmware <code>firmware-brcm80211</code> e o
-driver <code>broadcom-sta-dkms</code> (wl, via DKMS), com
+<code>broadcom-sta-dkms</code> 6.30.223.271-33 baixado do pool oficial do
+Debian 13 (o pacote do repositório base está quebrado no Debian 13), com
 <code>firmware-b43-installer</code> como alternativa para placas antigas.</p>
 <p>O serviço de rede é <code>/etc/init.d/network-manager</code> (SysVinit).</p>
 """),
@@ -118,6 +119,12 @@ mesma base: <code>pkcon search nome</code>, <code>pkcon install pacote</code>.</
 Central Kurani &gt; Rede &gt; <b>Flatpak + Flathub</b>, que instala também o
 backend Flatpak do Discover. Atualizações de firmware (fwupd) ficam de fora
 porque o pacote depende de componente do systemd.</p>
+<p><b>VSCodium e VS Code:</b> o pacote <code>kurani-repo</code> configura os
+repositórios oficiais <code>repo.vscodium.dev</code> e
+<code>packages.microsoft.com/repos/code</code>, com chaves locais. Assim
+<code>codium</code>, <code>code</code>, <code>kurani-vscodium</code> e
+<code>kurani-vscode</code> instalam e atualizam direto do upstream pelo APT,
+sem os <code>.deb</code> grandes no repositório do Kurani.</p>
 <p>Programas já incluídos: Firefox, Discover (loja), Dolphin (arquivos),
 Konsole (terminal), Kate (texto), Okular (PDF), Ark (zip), calculadora,
 visualizador de imagens e utilitários KDE.</p>
@@ -201,7 +208,7 @@ informações do sistema (KinFocenter) e editor de menu (KMenuEdit) já vêm no 
 do backports <code>nvidia-driver</code>, <code>nvidia-settings</code>,
 <code>nvidia-vulkan-icd</code> e <code>firmware-nvidia-gsp</code>.</li>
 <li><b>Broadcom Wi-Fi:</b> Central Kurani &gt; Hardware &gt; <b>Wi-Fi Broadcom</b>
-(<code>firmware-brcm80211</code> + <code>broadcom-sta-dkms</code>).</li>
+(<code>firmware-brcm80211</code> + <code>broadcom-sta-dkms</code> 6.30.223.271-33 do pool do Debian 13).</li>
 <li><b>Outros firmwares:</b> Central Kurani &gt; Hardware &gt;
 <b>Firmwares extras</b>.</li>
 <li><b>Jogos (estilo MX Linux):</b> Central Kurani &gt; Aplicativos &gt;
