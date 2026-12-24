@@ -577,8 +577,14 @@ if grep -qx squashfs-tools config/packages.list && grep -q 'sourcefs: "squashfs"
 else
     fail "squashfs-tools ausente: Calamares unpackfs falha ao descompactar o sistema"
 fi
-for util in gwenview kde-spectacle kio-extras kde-config-gtk-style p7zip-full; do
+for util in gwenview kde-spectacle kio-extras kde-config-gtk-style p7zip-full ffmpegthumbs kdegraphics-thumbnailers; do
     grep -qx "$util" config/packages.list && ok "utilitário no ISO: $util" || fail "utilitário ausente do ISO: $util"
+done
+# Base vanilla do KDE (enxuta) para uso no dia a dia, com Spectacle incluso
+for base in kde-plasma-desktop sddm sddm-theme-breeze plasma-nm plasma-pa polkit-kde-agent-1 \
+    plasma-systemmonitor kwalletmanager breeze-gtk-theme gvfs gvfs-backends plasma-desktop \
+    plasma-workspace systemsettings kscreen kde-spectacle dolphin konsole kate; do
+    grep -qx "$base" config/packages.list && ok "KDE vanilla no ISO: $base" || fail "KDE vanilla ausente do ISO: $base"
 done
 # Boas-vindas (Python/Qt6), ícones dinâmicos (Live x instalado) e pt-BR primeiro
 if [ -x packaging/kurani-magic/usr/local/bin/kurani-welcome ] \

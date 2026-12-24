@@ -10,7 +10,7 @@
 
 ## KDE Plasma 6 enxuto
 
-Pacotes principais: `kde-plasma-desktop` com `--no-install-recommends`, `sddm`, `plasma-nm`, `plasma-pa`, `polkit-kde-agent-1`, `dolphin`, `konsole`, `kate`, `kdialog`, `ark`, `okular`, `kcalc`, `kfind`, `firefox-esr`, `pipewire`, `wireplumber`, `pipewire-alsa`, `network-manager`, `wpasupplicant`.
+Pacotes principais (KDE vanilla enxuto): `kde-plasma-desktop` com `--no-install-recommends`, `plasma-desktop`, `plasma-workspace`, `systemsettings`, `kscreen`, `sddm`, `sddm-theme-breeze`, `plasma-nm`, `plasma-pa`, `polkit-kde-agent-1`, `dolphin`, `konsole`, `kate`, `kdialog`, `kde-spectacle` (captura de tela), `ark`, `okular`, `kcalc`, `kfind`, `gwenview`, `plasma-systemmonitor`, `kwalletmanager`, `breeze-gtk-theme`, `gvfs`/`gvfs-backends`, `kio-extras`, `ffmpegthumbs`, `kdegraphics-thumbnailers`, `print-manager`/`cups`, `firefox-esr`, `pipewire`, `wireplumber`, `pipewire-alsa`, `network-manager`, `wpasupplicant`.
 
 Sem `kmail`, `akregator`, `kontact`, `kde-full` ou suíte PIM.
 

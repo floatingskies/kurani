@@ -118,13 +118,30 @@ xserver-xorg-video-nouveau
 x11-xserver-utils
 xdg-utils
 xdg-desktop-portal-kde
+xdg-desktop-portal
+# Base vanilla do KDE para o dia a dia (enxuta, sem PIM/jogos/extras pesados)
+# Plasma, Configurações do Sistema e tela (kscreen) explícitos; monitor do
+# sistema, carteira de senhas, tema GTK combinando com o Breeze e suporte a
+# lixeira/rede/celular (MTP/SFTP) no Dolphin via gvfs.
+plasma-desktop
+plasma-workspace
+systemsettings
+kscreen
+plasma-systemmonitor
+kwalletmanager
+breeze-gtk-theme
+gvfs
+gvfs-backends
 # Utilitários leves que melhoram o uso no dia a dia
 ark
 okular
 kcalc
 kfind
 gwenview
+# Captura de tela (Spectacle) e miniaturas de vídeo/imagens no Dolphin
 kde-spectacle
+ffmpegthumbs
+kdegraphics-thumbnailers
 kio-extras
 kde-config-gtk-style
 p7zip-full
