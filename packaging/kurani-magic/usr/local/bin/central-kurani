@@ -602,7 +602,8 @@ def run_gui():
             hover = "#213442"
             sidebar_a, sidebar_b = "#0b1620", "#123349"
             sb_fg, sb_muted, sb_section = "#e8f3fb", "#bfe0f4", "#8fc3e0"
-            sb_hover, sb_checked, sb_checked_fg = "rgba(255,255,255,0.08)", "rgba(255,255,255,0.20)", "#ffffff"
+            sb_hover, sb_checked, sb_checked_fg = "rgba(255,255,255,0.13)", "rgba(255,255,255,0.24)", "#ffffff"
+            sb_accent = "#7cc4ef"
             sb_tool_border, sb_tool_bg = "rgba(255,255,255,0.18)", "rgba(255,255,255,0.06)"
             sb_tool_hover, sb_tool_disabled = "rgba(255,255,255,0.16)", "#6f8fa4"
         else:
@@ -610,7 +611,8 @@ def run_gui():
             hover = "#eef5fb"
             sidebar_a, sidebar_b = "#e8f1f8", "#d3e3f1"
             sb_fg, sb_muted, sb_section = "#16242f", "#34506a", "#1f6f9e"
-            sb_hover, sb_checked, sb_checked_fg = "rgba(31,111,158,0.10)", "rgba(31,111,158,0.20)", "#14324a"
+            sb_hover, sb_checked, sb_checked_fg = "rgba(31,111,158,0.14)", "rgba(31,111,158,0.24)", "#0f2c44"
+            sb_accent = "#1f6f9e"
             sb_tool_border, sb_tool_bg = "rgba(31,111,158,0.32)", "rgba(255,255,255,0.65)"
             sb_tool_hover, sb_tool_disabled = "rgba(31,111,158,0.14)", "#8fa3b3"
         return f"""
@@ -639,7 +641,7 @@ def run_gui():
             border: 1px solid {sb_tool_border}; color: {sb_fg};
             background: {sb_tool_bg};
         }}
-        QPushButton#tool:hover {{ background: {sb_tool_hover}; }}
+        QPushButton#tool:hover {{ background: {sb_tool_hover}; border-color: {sb_accent}; }}
         QPushButton#tool:disabled {{ color: {sb_tool_disabled}; border-color: {sb_hover}; }}
         QLineEdit#search {{
             background: {card}; color: {text}; border: 1px solid {border}; border-radius: 10px;
@@ -695,11 +697,14 @@ def run_gui():
         }}
         QListWidget#navList QScrollBar:vertical {{ width: 0px; height: 0px; }}
         QListWidget#navList::item {{
-            padding: 10px 12px; border-radius: 9px; margin: 2px 0;
+            padding: 11px 14px; border-radius: 9px; margin: 3px 0;
             font-weight: 600;
         }}
         QListWidget#navList::item:hover {{ background: {sb_hover}; }}
-        QListWidget#navList::item:selected {{ background: {sb_checked}; color: {sb_checked_fg}; }}
+        QListWidget#navList::item:selected {{
+            background: {sb_checked}; color: {sb_checked_fg};
+            border-left: 3px solid {sb_accent}; padding-left: 11px;
+        }}
         """
 
     # -----------------------------------------------------------------------

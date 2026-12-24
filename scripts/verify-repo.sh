@@ -522,6 +522,22 @@ if [ -s packaging/kurani-base-config/usr/share/sddm/themes/breeze/theme.conf.use
 else
     fail "tema do SDDM com fundo/cor proprios ou sem a logo do Kurani"
 fi
+# Calamares em pt-BR natural: .qm externo tem precedencia sobre o texto embutido
+QM="packaging/kurani-calamares/usr/share/calamares/lang/calamares_pt_BR.qm"
+if [ -s "$QM" ] && python3 - "$QM" <<'PYQ'
+import sys
+b = open(sys.argv[1], 'rb').read()
+for s in ('&Avançar', 'Este programa fará algumas perguntas e configurará o %2 no seu computador.',
+          'Bem-vindo ao instalador do %1', 'As senhas não coincidem!'):
+    assert s.encode('utf-16-be') in b, s
+for s in ('&Próximo', 'irá fazer-lhe algumas perguntas', 'não estão iguais'):
+    assert s.encode('utf-16-be') not in b, s
+PYQ
+then
+    ok "Calamares: tradução pt-BR corrigida (Avançar, sem 'fazer-lhe', sem 'Próximo')"
+else
+    fail "Calamares: tradução pt-BR ausente ou ainda com frases de português europeu"
+fi
 # Calamares: qualquer senha (minimo 1 caractere), sem limite maximo e sem dicionario
 UC="packaging/kurani-calamares/etc/calamares/modules/users.conf"
 if grep -qE '^[[:space:]]*minLength:[[:space:]]*1$' "$UC" \
@@ -782,7 +798,7 @@ for name in ('central-kurani','kurani-help','kurani-rescue','kurani-install'):
     assert m, name
     icones[name]=m.group(1).strip()
 assert len(set(icones.values()))==len(icones), icones
-assert icones['central-kurani']=='system-software-install' and icones['kurani-help']=='help-contents', icones
+assert icones['central-kurani']=='system-software-install' and icones['kurani-help']=='help-browser', icones
 PYS
 then
     ok "logo Kurani symbolica (claro/escuro) aplicada como patch no Breeze e no Breeze Dark (menu Iniciar, com dpkg-divert) e ícones distintos na Área de Trabalho"

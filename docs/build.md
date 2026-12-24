@@ -105,11 +105,16 @@ bash scripts/smoke-iso.sh dist/kurani-amd64.iso 300
 
 ```bash
 sha256sum -c dist/SHA256SUMS
-qemu-system-x86_64 -m 2048 -enable-kvm -cdrom dist/kurani-amd64.iso -boot d
+qemu-system-x86_64 -m 2048 -smp 2 -enable-kvm \
+  -device virtio-vga,xres=1600,yres=900 \
+  -display gtk,zoom-to-fit=on \
+  -cdrom dist/kurani-amd64.iso -boot d
 # Dentro do sistema ao vivo:
 ps -p 1 -o comm=          # deve mostrar init
 kurani-doctor --text
 ```
+
+A tela do guest fica em 1600x900 (16:9), igual à janela do QEMU, com zoom para caber. Assim não sobram barras pretas nas laterais e o papel de parede não aparece cortado ou esticado. Se o computador não tiver KVM, tire `-enable-kvm`.
 
 Para gravar em um pendrive:
 

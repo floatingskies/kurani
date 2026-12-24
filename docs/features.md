@@ -143,6 +143,8 @@ O GRUB é instalado em BIOS e em UEFI.
 
 A senha do usuário é livre. Pode ter 1 caractere ou mais, sem limite máximo e sem checagem de força.
 
+O Calamares usa uma tradução em português do Brasil corrigida pelo Kurani (`/usr/share/calamares/lang/calamares_pt_BR.qm`). Frases travadas como "irá fazer-lhe algumas perguntas" e o botão "Próximo" foram trocadas por textos naturais em pt-BR, como "Este programa fará algumas perguntas e configurará o %2 no seu computador." e "Avançar".
+
 ## Recuperação e manutenção
 
 Na ISO e no sistema instalado:
