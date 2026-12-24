@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Kurani (kurani-next) - kurani-wallpaper-watch
+=====================================================================
+Mantem o fundo da tela de login (SDDM, tema Breeze) igual ao wallpaper
+atual do KDE Plasma, sem pedir comando nem botao:
+  - roda o kurani-wallpaper-sync no login;
+  - observa ~/.config/plasma-org.kde.plasma.desktop-appletsrc e sincroniza
+    de novo alguns instantes depois de cada mudanca (troca de wallpaper).
+O autostart /etc/xdg/autostart/kurani-wallpaper-watch.desktop inicia este
+observador em cada sessao do Plasma. O sync roda em modo --auto, sem
+perguntar senha (regra em /etc/sudoers.d/kurani-wallpaper).
+
+Modos de linha de comando:
+  kurani-wallpaper-watch             observa o Plasma (autostart)
+  kurani-wallpaper-watch --once      sincroniza uma vez e sai
+  kurani-wallpaper-watch --dry-run   mostra o comando sem executar (com --once)
+  kurani-wallpaper-watch --help
+"""
+
+import fcntl
+import os
+import subprocess
+import sys
+import time
+
+DEFAULT_SYNC = "/usr/local/bin/kurani-wallpaper-sync"
+DEFAULT_CONFIG = os.path.join(
+    ".config", "plasma-org.kde.plasma.desktop-appletsrc"
+)
+DEBOUNCE = 1.0
+
+
+def show_help():
+    print(
+        "kurani-wallpaper-watch - leva o wallpaper do Plasma para o SDDM sozinho\n"
+        "  kurani-wallpaper-watch             sincroniza no login e observa mudancas\n"
+        "  kurani-wallpaper-watch --once      sincroniza uma vez e sai\n"
+        "  kurani-wallpaper-watch --dry-run   mostra o que faria (com --once)\n"
+        "O autostart do Plasma inicia este observador; nao precisa de botao.\n"
+    )
+
+
+def find_sync():
+    env = os.environ.get("KURANI_WALLPAPER_SYNC")
+    if env:
+        return env
+    if os.path.isfile(DEFAULT_SYNC) and os.access(DEFAULT_SYNC, os.X_OK):
+        return DEFAULT_SYNC
+    here = os.path.dirname(os.path.realpath(__file__))
+    local = os.path.join(here, "kurani-wallpaper-sync")
+    if os.path.isfile(local) and os.access(local, os.X_OK):
+        return local
+    return DEFAULT_SYNC
+
+
+def run_sync(sync, dry_run=False):
+    cmd = [sync, "--auto"]
+    if dry_run:
+        print("Dry-run:", " ".join(cmd))
+        return 0
+    try:
+        return subprocess.run(
+            cmd,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        ).returncode
+    except OSError:
+        return 1
+
+
+def config_path():
+    env = os.environ.get("KURANI_PLASMA_CONFIG")
+    if env:
+        return env
+    home = os.environ.get("HOME") or os.path.expanduser("~")
+    return os.path.join(home, DEFAULT_CONFIG)
+
+
+def stat_key(path):
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    return (st.st_ino, st.st_mtime_ns, st.st_size)
+
+
+def acquire_lock():
+    runtime = os.environ.get("XDG_RUNTIME_DIR") or "/tmp"
+    lock = os.path.join(runtime, "kurani-wallpaper-watch-%d.lock" % os.getuid())
+    try:
+        fh = open(lock, "w", encoding="utf-8")
+        fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return fh
+    except OSError:
+        return None
+
+
+def main(argv):
+    once = "--once" in argv
+    dry = "--dry-run" in argv
+    if "-h" in argv or "--help" in argv:
+        show_help()
+        return 0
+
+    sync = find_sync()
+    if once:
+        return run_sync(sync, dry_run=dry)
+
+    lock = acquire_lock()
+    if lock is None:
+        # Ja existe um observador nesta sessao.
+        return 0
+
+    path = config_path()
+    try:
+        interval = float(os.environ.get("KURANI_WALLPAPER_WATCH_INTERVAL", "1"))
+    except ValueError:
+        interval = 1.0
+    if interval <= 0:
+        interval = 1.0
+
+    # No login: aplica o wallpaper atual do Plasma no SDDM.
+    run_sync(sync)
+
+    last = stat_key(path)
+    changed_at = None
+    while True:
+        time.sleep(interval)
+        cur = stat_key(path)
+        if cur != last:
+            last = cur
+            changed_at = time.monotonic() if cur is not None else None
+            continue
+        if changed_at is not None and cur is not None:
+            if time.monotonic() - changed_at >= DEBOUNCE:
+                run_sync(sync)
+                changed_at = None
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except KeyboardInterrupt:
+        sys.exit(0)

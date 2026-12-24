@@ -1,0 +1,205 @@
+#!/bin/sh
+# Kurani (kurani-next) - kurani-updates-run
+# ---------------------------------------------------------------------------
+# Verifica atualizacoes do sistema, instala automaticamente apenas as
+# atualizacoes da suite de seguranca (excalibur-security) e grava a lista de
+# atualizacoes disponiveis em /var/lib/kurani/updates/ para o aviso no Plasma.
+#
+# Uso:
+#   kurani-updates-run             executa a verificacao (precisa de root)
+#   kurani-updates-run --dry-run   mostra o que faria, sem alterar o sistema
+#
+# Config: /etc/default/kurani-updates
+# Log:    /var/log/kurani/updates.log
+# ---------------------------------------------------------------------------
+set -u
+
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+CONF=/etc/default/kurani-updates
+STATE_DIR=${KURANI_UPDATES_STATE_DIR:-/var/lib/kurani/updates}
+LOG_FILE=${KURANI_UPDATES_LOG:-/var/log/kurani/updates.log}
+LOCK_FILE=${KURANI_UPDATES_LOCK:-/run/kurani-updates.lock}
+
+AUTO_SECURITY=1
+# shellcheck disable=SC1090
+[ -r "$CONF" ] && . "$CONF"
+case "$AUTO_SECURITY" in 0|1) ;; *) AUTO_SECURITY=1 ;; esac
+
+DRY=0
+case "${1:-}" in
+    --dry-run) DRY=1 ;;
+    --help)
+        echo "kurani-updates-run - atualizacoes de seguranca e aviso do Kurani"
+        echo "  kurani-updates-run            verifica, instala seguranca e grava o estado"
+        echo "  kurani-updates-run --dry-run  mostra os comandos, sem alterar o sistema"
+        exit 0
+        ;;
+    "") ;;
+    *) echo "ERRO: opcao desconhecida: $1 (use --dry-run ou --help)" >&2; exit 2 ;;
+esac
+
+log() {
+    msg="[$(date '+%Y-%m-%d %H:%M:%S')] $*"
+    [ "$DRY" -eq 1 ] && { echo "$msg"; return 0; }
+    echo "$msg"
+    mkdir -p "$(dirname "$LOG_FILE")" 2>/dev/null || true
+    echo "$msg" >> "$LOG_FILE" 2>/dev/null || true
+}
+
+if [ "$DRY" -eq 0 ]; then
+    if [ "$(id -u)" -ne 0 ]; then
+        echo "ERRO: execute como root (sudo kurani-updates-run)." >&2
+        exit 1
+    fi
+    # No sistema ao vivo nao ha atualizacoes para guardar: o overlay e temporario.
+    if grep -q 'boot=live' /proc/cmdline 2>/dev/null; then
+        log "sistema ao vivo detectado; atualizacoes automaticas ignoradas."
+        exit 0
+    fi
+    if command -v flock >/dev/null 2>&1; then
+        exec 9>"$LOCK_FILE" 2>/dev/null || true
+        if ! flock -n 9 2>/dev/null; then
+            log "outra verificacao ja esta em andamento; saindo."
+            exit 0
+        fi
+    fi
+    # Limita o log para nao crescer sem fim (guarda as ultimas ~2000 linhas).
+    if [ -f "$LOG_FILE" ] && [ "$(wc -l < "$LOG_FILE" 2>/dev/null || echo 0)" -gt 4000 ]; then
+        tail -n 2000 "$LOG_FILE" > "$LOG_FILE.tmp" 2>/dev/null && mv "$LOG_FILE.tmp" "$LOG_FILE" 2>/dev/null || true
+    fi
+fi
+
+log "iniciando verificacao de atualizacoes."
+LAST_ERROR=""
+SECURITY_INSTALLED=0
+SECURITY_FAILED=0
+
+if [ "$DRY" -eq 1 ]; then
+    echo "LC_ALL=C apt-get update -qq"
+else
+    if ! LC_ALL=C apt-get update -qq >>"$LOG_FILE" 2>&1; then
+        LAST_ERROR="apt-update"
+        log "ERRO: falha no apt-get update (veja $LOG_FILE)."
+    fi
+fi
+
+# Lista de pacotes da suite de seguranca (excalibur-security).
+# Cada linha do apt e: pacote/suite versao arquitetura [upgradable from: ...]
+security_packages() {
+    LC_ALL=C apt list --upgradable 2>/dev/null | awk -F/ '
+        NF > 1 {
+            split($2, a, " ")
+            if (tolower(a[1]) ~ /security/) print $1
+        }'
+}
+
+# Lista legivel: "pacote versao", uma por linha, somente dos atualizaveis.
+all_upgradable() {
+    LC_ALL=C apt list --upgradable 2>/dev/null | awk -F/ '
+        NF > 1 {
+            split($2, a, " ")
+            if ($1 != "" && a[2] != "") print $1 " " a[2]
+        }'
+}
+
+SEC_PKGS=""
+if [ "$AUTO_SECURITY" -eq 1 ] && [ -z "$LAST_ERROR" ]; then
+    SEC_PKGS=$(security_packages)
+fi
+
+if [ -n "$SEC_PKGS" ]; then
+    log "atualizacoes de seguranca encontradas: $(echo "$SEC_PKGS" | tr '\n' ' ')"
+    if [ "$DRY" -eq 1 ]; then
+        echo "DEBIAN_FRONTEND=noninteractive apt-get install --only-upgrade -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold $(echo "$SEC_PKGS" | tr '\n' ' ')"
+        SECURITY_INSTALLED=$(echo "$SEC_PKGS" | wc -w)
+    else
+        # shellcheck disable=SC2086
+        if DEBIAN_FRONTEND=noninteractive LC_ALL=C apt-get install --only-upgrade -y \
+            -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold \
+            $SEC_PKGS >>"$LOG_FILE" 2>&1; then
+            SECURITY_INSTALLED=$(echo "$SEC_PKGS" | wc -w)
+            log "atualizacoes de seguranca instaladas: $SECURITY_INSTALLED."
+        else
+            SECURITY_FAILED=$(echo "$SEC_PKGS" | wc -w)
+            LAST_ERROR="security-install"
+            log "ERRO: falha ao instalar atualizacoes de seguranca (veja $LOG_FILE)."
+        fi
+    fi
+elif [ "$AUTO_SECURITY" -eq 0 ]; then
+    log "instalacao automatica de seguranca desativada em $CONF."
+fi
+
+UPGRADABLE_LIST=$(all_upgradable)
+UPGRADABLE_COUNT=$(printf '%s\n' "$UPGRADABLE_LIST" | grep -c '[^[:space:]]' 2>/dev/null || true)
+[ -n "$UPGRADABLE_COUNT" ] || UPGRADABLE_COUNT=0
+
+if [ "$DRY" -eq 1 ]; then
+    echo "disponiveis para atualizar: $UPGRADABLE_COUNT pacote(s)"
+    printf '%s\n' "$UPGRADABLE_LIST" | sed '/^[[:space:]]*$/d' | head -10
+    echo "estado: $STATE_DIR/status e $STATE_DIR/available.txt"
+    exit 0
+fi
+
+mkdir -p "$STATE_DIR" 2>/dev/null || true
+chmod 0755 "$STATE_DIR" 2>/dev/null || true
+
+if [ -n "$UPGRADABLE_LIST" ]; then
+    printf '%s\n' "$UPGRADABLE_LIST" | sed '/^[[:space:]]*$/d' > "$STATE_DIR/available.txt.tmp" 2>/dev/null \
+        && chmod 0644 "$STATE_DIR/available.txt.tmp" 2>/dev/null \
+        && mv "$STATE_DIR/available.txt.tmp" "$STATE_DIR/available.txt" 2>/dev/null || true
+else
+    : > "$STATE_DIR/available.txt.tmp" 2>/dev/null \
+        && chmod 0644 "$STATE_DIR/available.txt.tmp" 2>/dev/null \
+        && mv "$STATE_DIR/available.txt.tmp" "$STATE_DIR/available.txt" 2>/dev/null || true
+fi
+
+{
+    printf 'LAST_CHECK=%s\n' "$(date -Is 2>/dev/null || date '+%Y-%m-%dT%H:%M:%S%z')"
+    printf 'LAST_ERROR=%s\n' "$LAST_ERROR"
+    printf 'SECURITY_INSTALLED=%s\n' "$SECURITY_INSTALLED"
+    printf 'SECURITY_FAILED=%s\n' "$SECURITY_FAILED"
+    printf 'UPGRADABLE=%s\n' "$UPGRADABLE_COUNT"
+} > "$STATE_DIR/status.tmp" 2>/dev/null \
+    && chmod 0644 "$STATE_DIR/status.tmp" 2>/dev/null \
+    && mv "$STATE_DIR/status.tmp" "$STATE_DIR/status" 2>/dev/null || true
+
+log "verificacao concluida: $UPGRADABLE_COUNT atualizacao(oes) disponivel(is); seguranca instaladas: $SECURITY_INSTALLED."
+
+# Avisa os usuarios com sessao grafica aberta (o autostart avisa no proximo login).
+if [ "$UPGRADABLE_COUNT" -gt 0 ] && [ -x /usr/local/bin/kurani-update-notify ] && command -v runuser >/dev/null 2>&1; then
+    for bus in /run/user/*/bus; do
+        [ -S "$bus" ] || continue
+        uid=${bus#/run/user/}
+        uid=${uid%/bus}
+        entry=$(getent passwd "$uid" 2>/dev/null) || continue
+        user=${entry%%:*}
+        home=$(printf '%s' "$entry" | cut -d: -f6)
+        [ -n "$user" ] && [ "$user" != root ] && [ -d "$home" ] || continue
+        runuser -u "$user" -- env HOME="$home" XDG_RUNTIME_DIR="/run/user/$uid" \
+            DBUS_SESSION_BUS_ADDRESS="unix:path=$bus" \
+            /usr/local/bin/kurani-update-notify >/dev/null 2>&1 &
+    done
+    # Sessao sem /run/user/<uid>/bus (dbus-launch): le o endereco do ambiente do plasmashell.
+    for rundir in /run/user/*; do
+        [ -d "$rundir" ] || continue
+        uid=${rundir#/run/user/}
+        case "$uid" in ''|*[!0-9]*) continue ;; esac
+        [ -S "/run/user/$uid/bus" ] && continue
+        entry=$(getent passwd "$uid" 2>/dev/null) || continue
+        user=${entry%%:*}
+        home=$(printf '%s' "$entry" | cut -d: -f6)
+        [ -n "$user" ] && [ "$user" != root ] && [ -d "$home" ] || continue
+        addr=""
+        for pid in $(pgrep -u "$uid" -x plasmashell 2>/dev/null) $(pgrep -u "$uid" -x dbus-daemon 2>/dev/null); do
+            addr=$(tr '\0' '\n' < "/proc/$pid/environ" 2>/dev/null | sed -n 's/^DBUS_SESSION_BUS_ADDRESS=//p' | head -1)
+            [ -n "$addr" ] && break
+        done
+        [ -n "$addr" ] || continue
+        runuser -u "$user" -- env HOME="$home" XDG_RUNTIME_DIR="/run/user/$uid" \
+            DBUS_SESSION_BUS_ADDRESS="$addr" \
+            /usr/local/bin/kurani-update-notify >/dev/null 2>&1 &
+    done
+    wait 2>/dev/null || true
+fi
+
+exit 0

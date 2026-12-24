@@ -12,19 +12,40 @@
 #   - pin do backports (100) e serviços SysVinit essenciais
 #
 # Uso:
-#   kurani-doctor            # mostra em janela kdialog (ou texto se sem GUI)
-#   kurani-doctor --text     # texto puro; exit 1 se houver FALHA
+#   kurani-doctor            # mostra o relatório e oferece correções com confirmação
+#   kurani-doctor --text     # texto puro com sugestões; exit 1 se houver FALHA
+#   kurani-doctor --help
 # ---------------------------------------------------------------------------
 set -u
 
 TEXT=0
-[ "${1:-}" = "--text" ] && TEXT=1
+case "${1:-}" in
+    --text) TEXT=1 ;;
+    -h|--help)
+        echo "kurani-doctor - diagnóstico do Kurani com sugestões de correção"
+        echo "  kurani-doctor          mostra o relatório e oferece corrigir cada problema (confirma antes)"
+        echo "  kurani-doctor --text   relatório e comandos sugeridos em texto puro"
+        echo "Cada correção mostra o comando real antes de executar; os comandos rodam no Konsole com root."
+        exit 0 ;;
+    '') : ;;
+    *) echo "ERRO: opcao desconhecida: $1 (use --text ou --help)" >&2; exit 2 ;;
+esac
 
 OUT=""
 FAILS=0
 WARNS=0
+FIX_LABELS=()
+FIX_CMDS=()
 
 add() { OUT="${OUT}$1"$'\n'; }
+add_fix() { # $1 = problema, $2 = comando de correcao
+    local label="$1" cmd="$2" i
+    for i in "${!FIX_LABELS[@]}"; do
+        [ "${FIX_LABELS[$i]}" = "$label" ] && return 0
+    done
+    FIX_LABELS+=("$label")
+    FIX_CMDS+=("$cmd")
+}
 # Relatorios de suporte nao devem expor dados que identificam a maquina/usuario:
 # mascara MAC, IPv4, caminhos de /home e e-mails antes de mostrar ou copiar.
 sanitize() {
@@ -256,7 +277,7 @@ else
 fi
 
 # --- 7. Serviços SysVinit essenciais ---
-for svc in network-manager sddm zramswap; do
+for svc in network-manager sddm zramswap kurani-updates; do
     if ls /etc/rc2.d/S*"$svc" >/dev/null 2>&1; then
         ok "Serviço $svc habilitado no boot (SysVinit)."
     else
@@ -283,6 +304,13 @@ if [ -f "$SDDM_CONF" ]; then
 else
     warn "Tema Breeze do SDDM sem configuracao em $SDDM_CONF."
 fi
+if [ -x /usr/local/bin/kurani-wallpaper-watch ] \
+    && [ -s /etc/xdg/autostart/kurani-wallpaper-watch.desktop ] \
+    && [ -s /etc/sudoers.d/kurani-wallpaper ]; then
+    ok "Wallpaper do Plasma sincroniza sozinho com o SDDM (login e troca de papel de parede)."
+else
+    warn "Sincronizacao automatica do wallpaper com o SDDM ausente (atualize o kurani-magic)."
+fi
 
 # --- 8. elogind, audio (PipeWire) e Btrfs/Timeshift ---
 if command -v dpkg-query >/dev/null 2>&1; then
@@ -303,15 +331,20 @@ else
     warn "PipeWire/WirePlumber não estão rodando. Rode: /usr/local/bin/kurani-audio"
 fi
 ROOT_FS="$(findmnt -n -o FSTYPE / 2>/dev/null || true)"
+TS_CFG=/etc/timeshift/timeshift.json
 if [ "$ROOT_FS" = "btrfs" ]; then
     ok "Raiz em Btrfs: snapshots e rollback rápidos com Timeshift."
-    if command -v timeshift >/dev/null 2>&1; then
-        ok "Timeshift instalado para criar/restaurar snapshots do Btrfs."
-    else
-        warn "Raiz em Btrfs sem Timeshift instalado (use a Central Kurani > Backups com Timeshift)."
-    fi
 else
     ok "Sistema de arquivos da raiz: ${ROOT_FS:-desconhecido} (rollback com Timeshift em modo RSYNC)."
+fi
+if ! command -v timeshift >/dev/null 2>&1; then
+    warn "Timeshift nao esta instalado (use a Central Kurani > Fazer backup agora)."
+elif [ -s "$TS_CFG" ] \
+    && grep -q '"do_first_run"[[:space:]]*:[[:space:]]*"false"' "$TS_CFG" 2>/dev/null \
+    && grep -qE '"backup_device_uuid"[[:space:]]*:[[:space:]]*"[^"]+"' "$TS_CFG" 2>/dev/null; then
+    ok "Backup automatico configurado com Timeshift (diario; veja tambem Fazer backup agora na Central)."
+else
+    warn "Timeshift instalado, mas o backup automatico ainda nao tem destino. Use a Central Kurani > Fazer backup agora ou Backups com Timeshift."
 fi
 
 # --- 9. Sessao grafica: D-Bus, elogind/PAM, bloqueio e energia ---
@@ -339,12 +372,153 @@ if command -v dpkg-query >/dev/null 2>&1; then
     fi
 fi
 
-# --- Saída ---
+# --- Saída: sugestões de correção para cada problema detectado ---
+collect_fixes() {
+    local line svc bloat
+    # Versao
+    if printf '%s\n' "$OUT" | grep -qE '^\[ (AVISO|FALHA) \] Versao do Kurani: [0-9]'; then
+        add_fix "Migrar o Kurani para a 26.12 sem reinstalar" "/usr/local/bin/kurani-migrate"
+    fi
+    if printf '%s\n' "$OUT" | grep -q 'Nao foi possivel detectar a versao do Kurani'; then
+        add_fix "Restaurar os arquivos de identidade do Kurani" "DEBIAN_FRONTEND=noninteractive apt-get install -y --reinstall kurani-base-config && kurani-migrate"
+    fi
+    # Desktop/UX
+    if printf '%s\n' "$OUT" | grep -q 'Tipografia/hinting/DPI diferente'; then
+        add_fix "Alinhar tipografia, hinting e DPI do sistema e do perfil" "/usr/local/bin/kurani-migrate"
+    fi
+    if printf '%s\n' "$OUT" | grep -q 'Perfil do utilizador ativo sem'; then
+        add_fix "Aplicar tipografia, atalhos e perfil do Konsole ao utilizador ativo" "/usr/local/bin/kurani-desktop-sync"
+    fi
+    if printf '%s\n' "$OUT" | grep -q 'Perfil/esquema do Konsole ausente'; then
+        add_fix "Restaurar o perfil e o esquema do Konsole" "DEBIAN_FRONTEND=noninteractive apt-get install -y --reinstall kurani-base-config"
+    fi
+    if printf '%s\n' "$OUT" | grep -q 'Idioma padrao nao esta em pt_BR'; then
+        add_fix "Configurar o idioma padrão em pt_BR.UTF-8" "sed -i 's/^# *pt_BR.UTF-8 UTF-8/pt_BR.UTF-8 UTF-8/' /etc/locale.gen && locale-gen && printf 'LANG=pt_BR.UTF-8\\nLC_TIME=pt_BR.UTF-8\\n' > /etc/default/locale"
+    fi
+    # Init e sistema
+    if printf '%s\n' "$OUT" | grep -q 'PID 1 é systemd'; then
+        add_fix "Restaurar o SysVinit como init padrão (reinicie depois)" "apt-get install -y sysvinit-core && update-grub"
+    fi
+    if printf '%s\n' "$OUT" | grep -q 'sysvinit-core não está instalado'; then
+        add_fix "Instalar o sysvinit-core" "apt-get update && apt-get install -y sysvinit-core"
+    fi
+    if printf '%s\n' "$OUT" | grep -q 'Pacote systemd instalado'; then
+        add_fix "Remover o systemd (o Kurani usa SysVinit; revise antes)" "KURANI_ALLOW_BREAK=1 apt-get purge -y systemd systemd-sysv && apt-get install -y sysvinit-core"
+    fi
+    if printf '%s\n' "$OUT" | grep -qE 'Pouco espaço livre|Espaço livre em /:.*recomendado'; then
+        add_fix "Liberar espaço em disco (órfãos e cache do APT)" "apt-get autoremove --purge -y && apt-get clean && rm -rf /var/lib/apt/lists/*"
+    fi
+    # APT
+    if printf '%s\n' "$OUT" | grep -q 'APT com repositório inseguro'; then
+        add_fix "Remover linhas de repositório com trusted=yes/AllowInsecure" "sed -i '/trusted=yes/d;/AllowInsecure/d;/allow-unauthenticated/d' /etc/apt/sources.list /etc/apt/sources.list.d/*.list && apt-get update"
+    fi
+    if printf '%s\n' "$OUT" | grep -q 'Nenhuma lista de repositórios APT'; then
+        add_fix "Restaurar as listas de repositórios do sistema" "apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --reinstall kurani-repo"
+    fi
+    if printf '%s\n' "$OUT" | grep -q 'Repositório Kurani aponta para o endereço antigo'; then
+        add_fix "Corrigir o endereço do repositório Kurani (404)" "sed -i 's#floatingskies\\.github\\.io/kurani/debian#floatingskies.github.io/kurani-next/debian#g' /etc/apt/sources.list.d/kurani.list && apt-get update"
+    fi
+    if printf '%s\n' "$OUT" | grep -q 'nenhum chaveiro de assinatura'; then
+        add_fix "Reinstalar a chave e a lista assinada do repositório Kurani" "apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --reinstall kurani-archive-keyring kurani-repo"
+    fi
+    if printf '%s\n' "$OUT" | grep -q "APT: 'apt-get check' encontrou problemas"; then
+        add_fix "Consertar dependências e instalações interrompidas do APT/dpkg" "apt-get update && dpkg --configure -a && apt-get install -f -y && apt-get autoremove --purge -y"
+    fi
+    if printf '%s\n' "$OUT" | grep -q 'Pinning do backports (prioridade 100) não encontrado'; then
+        add_fix "Restaurar o pin do backports (prioridade 100)" "printf 'Package: *\\nPin: release n=excalibur-backports\\nPin-Priority: 100\\n' > /etc/apt/preferences.d/99-backports && apt-get update"
+    fi
+    if printf '%s\n' "$OUT" | grep -q 'Pinning do repositório Kurani (prioridade 600) não encontrado'; then
+        add_fix "Restaurar o pin do repositório Kurani (prioridade 600)" "DEBIAN_FRONTEND=noninteractive apt-get install -y --reinstall kurani-repo && apt-get update"
+    fi
+    # zram / swap
+    if printf '%s\n' "$OUT" | grep -q 'zram não está ativo agora'; then
+        add_fix "Ativar o zram agora" "/etc/init.d/zramswap start"
+    fi
+    if printf '%s\n' "$OUT" | grep -q 'Serviço /etc/init.d/zramswap não encontrado'; then
+        add_fix "Restaurar o serviço zramswap" "DEBIAN_FRONTEND=noninteractive apt-get install -y --reinstall kurani-base-config && /etc/init.d/zramswap start"
+    fi
+    if printf '%s\n' "$OUT" | grep -q 'Nenhuma swap ativa'; then
+        add_fix "Ativar a swap (zram) agora" "/etc/init.d/zramswap start"
+    fi
+    # GPU / vídeo
+    if printf '%s\n' "$OUT" | grep -q 'Nenhum driver de vídeo em uso'; then
+        add_fix "Instalar firmwares de vídeo e atualizar o GRUB" "apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y firmware-linux firmware-linux-nonfree firmware-misc-nonfree && update-grub"
+    fi
+    if printf '%s\n' "$OUT" | grep -q 'GPU NVIDIA detectada, mas nvidia-driver'; then
+        add_fix "Instalar os drivers NVIDIA do backports" "apt-get update && (DEBIAN_FRONTEND=noninteractive apt-get install -y -t excalibur-backports nvidia-driver nvidia-settings nvidia-vulkan-icd firmware-nvidia-gsp firmware-misc-nonfree || DEBIAN_FRONTEND=noninteractive apt-get install -y nvidia-driver nvidia-settings nvidia-vulkan-icd firmware-nvidia-gsp firmware-misc-nonfree) && update-grub"
+    fi
+    if printf '%s\n' "$OUT" | grep -q 'lspci não encontrado'; then
+        add_fix "Instalar o pciutils (lspci)" "apt-get update && apt-get install -y pciutils"
+    fi
+    # Snap / bloat / Baloo
+    if printf '%s\n' "$OUT" | grep -q 'snapd instalado'; then
+        add_fix "Remover o snapd" "apt-get purge -y snapd"
+    fi
+    bloat="$(printf '%s\n' "$OUT" | sed -n 's/^\[ AVISO \] Pacotes de telemetria\/PIM encontrados: //p' | head -n 1)"
+    if [ -n "$bloat" ]; then
+        add_fix "Remover pacotes de PIM/telemetria" "apt-get purge -y $bloat"
+    fi
+    if printf '%s\n' "$OUT" | grep -q 'Baloo pode estar indexando'; then
+        add_fix "Desligar a indexação do Baloo" "mkdir -p /etc/xdg && printf '[General]\\nIndexing-Enabled=false\\n' > /etc/xdg/baloofilerc"
+    fi
+    # Serviços SysVinit
+    while IFS= read -r svc; do
+        [ -n "$svc" ] || continue
+        add_fix "Habilitar o serviço $svc no boot" "update-rc.d $svc defaults"
+    done < <(printf '%s\n' "$OUT" | sed -n 's/^\[ AVISO \] Serviço \([^ ]*\) não está habilitado no boot.*/\1/p')
+    # Wallpapers / SDDM
+    if printf '%s\n' "$OUT" | grep -q 'kurani-wallpapers nao esta instalado'; then
+        add_fix "Instalar os wallpapers do Kurani" "apt-get update && apt-get install -y kurani-wallpapers"
+    fi
+    if printf '%s\n' "$OUT" | grep -qE 'Fundo do SDDM ausente|Tema Breeze do SDDM sem configuracao'; then
+        add_fix "Sincronizar o wallpaper do Plasma com o SDDM" "/usr/local/bin/kurani-wallpaper-sync"
+    fi
+    if printf '%s\n' "$OUT" | grep -q 'Sincronizacao automatica do wallpaper com o SDDM ausente'; then
+        add_fix "Reinstalar o observador de wallpaper do Kurani" "DEBIAN_FRONTEND=noninteractive apt-get install -y --reinstall kurani-magic"
+    fi
+    # elogind, áudio, Timeshift, sessão
+    if printf '%s\n' "$OUT" | grep -q 'elogind não está instalado'; then
+        add_fix "Instalar o elogind e o PAM do elogind" "apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --reinstall elogind libpam-elogind"
+    fi
+    if printf '%s\n' "$OUT" | grep -q 'elogind não está em execução'; then
+        add_fix "Iniciar o elogind agora" "/etc/init.d/elogind start"
+    fi
+    if printf '%s\n' "$OUT" | grep -qE 'PipeWire/WirePlumber não estão rodando|D-Bus nao parece estar rodando'; then
+        add_fix "Iniciar PipeWire, WirePlumber e D-Bus na sessão" "/usr/local/bin/kurani-audio"
+    fi
+    if printf '%s\n' "$OUT" | grep -q 'Timeshift nao esta instalado'; then
+        add_fix "Instalar o Timeshift e configurar o backup automático" "apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y timeshift && /usr/local/sbin/kurani-backup-setup"
+    fi
+    if printf '%s\n' "$OUT" | grep -q 'backup automatico ainda nao tem destino'; then
+        add_fix "Configurar o Timeshift para backup automático" "/usr/local/sbin/kurani-backup-setup"
+    fi
+    if printf '%s\n' "$OUT" | grep -q 'loginctl nao encontrado'; then
+        add_fix "Reinstalar o elogind (loginctl)" "apt-get update && apt-get install -y --reinstall elogind"
+    fi
+    if printf '%s\n' "$OUT" | grep -q 'pam_elogind nao encontrado'; then
+        add_fix "Reinstalar o PAM do elogind" "apt-get update && apt-get install -y --reinstall libpam-elogind"
+    fi
+    if printf '%s\n' "$OUT" | grep -q 'kde-config-screenlocker ou powerdevil ausente'; then
+        add_fix "Instalar o bloqueio de tela e o gerenciador de energia" "apt-get update && apt-get install -y kde-config-screenlocker powerdevil"
+    fi
+}
+
 OUT="$(sanitize "$OUT")"
+collect_fixes
 RESUMO="Kurani Doctor — FALHAS: $FAILS | AVISOS: $WARNS (relatório sanitizado)"
 FULL="$RESUMO
 ──────────────────────────────────────────────────────────────
-$OUT
+$OUT"
+if [ "${#FIX_LABELS[@]}" -gt 0 ]; then
+    FULL="$FULL
+Correções sugeridas (o comando aparece antes de confirmar):"
+    for i in "${!FIX_LABELS[@]}"; do
+        FULL="$FULL
+  $((i + 1)). ${FIX_LABELS[$i]}
+     comando: ${FIX_CMDS[$i]}"
+    done
+fi
+FULL="$FULL
 Dica: logs da Central Kurani em /var/log/kurani/central-kurani.log"
 
 if [ "$TEXT" -eq 1 ] || [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] || ! command -v kdialog >/dev/null 2>&1; then
@@ -354,6 +528,36 @@ else
         kdialog --error "$FULL" --title "Kurani Doctor"
     else
         kdialog --msgbox "$FULL" --title "Kurani Doctor"
+    fi
+    if [ "${#FIX_LABELS[@]}" -gt 0 ]; then
+        while true; do
+            MENU=()
+            for i in "${!FIX_LABELS[@]}"; do
+                MENU+=("$((i + 1))" "${FIX_LABELS[$i]} — ${FIX_CMDS[$i]}")
+            done
+            MENU+=("0" "Sair")
+            ESCOLHA="$(kdialog --menu \
+                "Kurani Doctor — correções sugeridas\nEscolha um problema para ver o comando e confirmar antes de executar." \
+                --title "Kurani Doctor — Correções" \
+                --cancel-label "Sair" \
+                "${MENU[@]}" 3>&1 1>&2 2>&3)" || break
+            [ "$ESCOLHA" = "0" ] && break
+            [ -n "$ESCOLHA" ] || break
+            IDX=$((ESCOLHA - 1))
+            [ "$IDX" -ge 0 ] && [ "$IDX" -lt "${#FIX_LABELS[@]}" ] || break
+            LABEL="${FIX_LABELS[$IDX]}"
+            CMD="${FIX_CMDS[$IDX]}"
+            if kdialog --yesno "Problema: $LABEL\n\nComando de correção:\n\n    $CMD\n\nExecutar agora? O comando será aberto no Konsole e pedirá a senha de administrador." \
+                --yes-label "Executar" --no-label "Cancelar" \
+                --title "Kurani Doctor — Confirmar correção"; then
+                if [ -x /usr/local/bin/kurani-magic-cmd ]; then
+                    /usr/local/bin/kurani-magic-cmd --confirmed "Kurani Doctor — $LABEL" "$CMD"
+                else
+                    konsole --title "Kurani Doctor — $LABEL" --hold -e \
+                        bash -c "printf '%s\\n' 'Comando: $CMD'; $CMD" 2>/dev/null || true
+                fi
+            fi
+        done
     fi
 fi
 

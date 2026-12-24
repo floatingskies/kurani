@@ -81,13 +81,13 @@ O esperado é `PRETTY_NAME="Kurani 26.12"` e `Version: 26.12`. Programas, contas
 
 ## Wallpapers novos e tela de login
 
-Os wallpapers novos entram pelo pacote `kurani-wallpapers`, que já vem instalado. Eles aparecem em **Configurar Área de Trabalho > Papel de parede** (o seletor nativo do KDE Plasma). Para colocar o wallpaper escolhido no Plasma também na tela de login:
+Os wallpapers novos entram pelo pacote `kurani-wallpapers`, que já vem instalado. Eles aparecem em **Configurar Área de Trabalho > Papel de parede** (o seletor nativo do KDE Plasma). O wallpaper escolhido no Plasma vai sozinho para a tela de login: o `kurani-wallpaper-watch` roda no login pelo autostart e observa `~/.config/plasma-org.kde.plasma.desktop-appletsrc`, sincronizando o SDDM quando o papel de parede muda. Não é preciso comando nem botão.
+
+O `kurani-wallpaper-sync` lê a configuração do Plasma, copia a imagem atual para um local legível pelo SDDM e atualiza `/usr/share/sddm/themes/breeze/theme.conf.user` mantendo a logo do Kurani. O novo fundo aparece na próxima tela de login. Também está na Central, em **Comunidade > Wallpaper do Plasma no SDDM**, e pode ser chamado à mão:
 
 ```bash
 kurani-wallpaper-sync
 ```
-
-O script lê `~/.config/plasma-org.kde.plasma.desktop-appletsrc`, copia a imagem atual para um local legível pelo SDDM e atualiza `/usr/share/sddm/themes/breeze/theme.conf.user` mantendo a logo do Kurani. O novo fundo aparece na próxima tela de login. Também está na Central, em **Comunidade > Wallpaper do Plasma no SDDM**.
 
 Mais opções:
 
@@ -95,6 +95,10 @@ Mais opções:
 kurani-wallpaper-sync --dry-run
 kurani-wallpaper-sync --file ~/Imagens/meu-wallpaper.jpg
 ```
+
+## Teste da migração no CI
+
+O workflow `.github/workflows/migrate-test.yml` roda um container Debian 13 (`debian:trixie`) e executa `scripts/test-migrate-ci.sh`: extrai a base 13.4.1 do commit histórico, instala os pacotes 13.4.1, roda `kurani-migrate --dry-run`, gera um repositório local 26.12 e roda o `kurani-migrate` de verdade (upgrade dos pacotes `kurani-*`), conferindo `/etc/os-release`, versões, `dpkg-divert` e os arquivos novos da 26.12. Ele roda em `push` na `main`, em pull requests que mudam `packaging/`/scripts e manualmente (`workflow_dispatch`).
 
 ## Se algo der errado
 

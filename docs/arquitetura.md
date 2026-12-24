@@ -3,7 +3,7 @@
 ## Pastas do repositório
 
 ```text
-.github/workflows/   build-iso.yml e build-repo.yml
+.github/workflows/   build-iso.yml, build-repo.yml e migrate-test.yml
 config/              listas de pacotes, fontes do Devuan, backports, pinning e chave do Devuan
 packaging/           pacotes .deb locais e metapacotes
 repo/                chave pública e linha do repositório para os usuários
@@ -21,8 +21,11 @@ São gerados por `scripts/make-local-pkgs.sh` com `dpkg-deb`. O build instala es
 ### `kurani-base-config`
 
 - Arquivos de identidade: `/etc/os-release`, `/usr/lib/os-release`, `/etc/issue`, `/etc/issue.net`, `/etc/motd` e `/etc/lsb-release`. Como o `base-files` é dono desses caminhos, o pacote usa `dpkg-divert` e guarda os originais como `*.debian`.
-- `/etc/default/grub.d/99-kurani-branding.cfg`: nome Kurani no GRUB, sem tema visual, e os parâmetros `nowatchdog zswap.enabled=0`.
+- `/etc/default/grub.d/99-kurani-branding.cfg`: nome Kurani no GRUB, tema `/boot/grub/themes/kurani/theme.txt`, timeout 5, `GRUB_GFXMODE` (1920x1080, 1366x768, 1024x768, auto), `GRUB_GFXPAYLOAD_LINUX=keep`, `GRUB_DISABLE_OS_PROBER=false` e os parâmetros `nowatchdog zswap.enabled=0`.
+- `/boot/grub/themes/kurani/`: tema minimalista do GRUB2 feito a partir do wallpaper padrão escurecido (`background.png` 1920x1080 com o letreiro Kurani branco e linha dourada), fontes DejaVu em PF2 (`kurani-tagline`, `kurani-menu`, `kurani-menu-bold`, `kurani-small`, `kurani-mono`) e fatias PNG arredondadas para o painel do menu (`menu_*.png`) e o item selecionado dourado (`select_*.png`). O `theme.txt` define menu com contagem regressiva (`progress_bar`), dicas de teclado, console e mensagens. A ISO ao vivo copia o tema em `scripts/03-build-iso.sh` e carrega `set theme=...` no `grub.cfg`; o `kurani-migrate` aplica a configuração nova (`*.dpkg-dist`) e roda `update-grub`.
 - `/etc/default/zramswap`, `/etc/init.d/zramswap` e `/etc/init.d/kurani-bootcheck`.
+- Backup fácil: `/usr/local/sbin/kurani-backup-setup` detecta a raiz e grava `/etc/timeshift/timeshift.json` (snapshots Btrfs com `@`/`@home` ou RSYNC em uma partição Linux desmontada) e `/etc/cron.d/kurani-backup` (diário às 12:15); `/usr/local/bin/kurani-backup-now` cria um backup na hora; `/etc/init.d/kurani-backup-setup` roda o setup no boot do sistema instalado (ativado pelo `postinst` e pelo Calamares). A Central chama o `kurani-backup-now` no botão **Fazer backup agora**.
+- Atualizações automáticas: `/etc/default/kurani-updates` (configuração), `/etc/init.d/kurani-updates` (serviço SysVinit ativado no boot), `/usr/local/sbin/kurani-updates-daemon` (espera depois do boot e repete a cada 24 horas), `/usr/local/sbin/kurani-updates-run` (roda `apt-get update`, instala somente a suíte `excalibur-security` e grava `/var/lib/kurani/updates/status` e `available.txt`), `/usr/local/bin/kurani-update-notify` (mostra a notificação no Plasma) e `/etc/xdg/autostart/kurani-update-notify.desktop` (aviso no login). O log fica em `/var/log/kurani/updates.log`; no sistema ao vivo o serviço não roda.
 - `/etc/sysctl.d/99-kurani.conf` e `/etc/sysctl.d/99-kurani-gaming.conf`.
 - `/etc/sudoers.d/kurani-live`, `/etc/live/config.conf.d/10-kurani.conf`, `/etc/sddm.conf.d/10-kurani.conf` e `/etc/flatpak/remotes.d/flathub.flatpakrepo`.
 - Arquivos em `/etc/skel`: atalhos da Área de Trabalho, `kdeglobals` (tipografia e 96 DPI), `konsolerc` (perfil Kurani do Konsole) e autostart das boas-vindas.
@@ -32,7 +35,10 @@ São gerados por `scripts/make-local-pkgs.sh` com `dpkg-deb`. O build instala es
 
 ### `kurani-magic`
 
-- Programas em `/usr/local/bin`: `central-kurani`, `kurani-magic-cmd`, `kurani-services`, `kurani-doctor`, `kurani-rescue`, `kurani-help`, `kurani-welcome`, `kurani-install`, `kurani-desktop-sync`, `kurani-migrate` e `kurani-wallpaper-sync`.
+- Programas em `/usr/local/bin`: `central-kurani`, `kurani-magic-cmd`, `kurani-services`, `kurani-doctor`, `kurani-kernels`, `kurani-impressoras`, `kurani-rescue`, `kurani-help`, `kurani-welcome`, `kurani-install`, `kurani-desktop-sync`, `kurani-migrate`, `kurani-wallpaper-sync`, `kurani-wallpaper-watch` e `kurani-appstream-sync`.
+- `kurani-doctor` é somente leitura até o usuário escolher uma correção: coleta sugestões (`add_fix`) para cada aviso/falha, mostra o comando exato e pede confirmação no `kdialog` antes de abrir o comando no Konsole pelo `kurani-magic-cmd --confirmed`.
+- `kurani-kernels` lista os kernels de `dpkg-query` (`linux-image-<versão>`), mantém o kernel em uso e o mais novo/reserva, remove os antigos com `apt-get purge` e gera `/etc/grub.d/40_kurani-fallback` para o kernel de reserva. `kurani-impressoras` detecta filas CUPS, impressoras de rede (`lpinfo`/`avahi-browse`) e scanners (`scanimage -L`) e abre Print Manager, CUPS Admin, Simple Scan ou a instalação das ferramentas que faltam. Ambos têm modos `--text`/`--dry-run` e ações na Central.
+- Wallpaper automático: `/etc/xdg/autostart/kurani-wallpaper-watch.desktop` inicia o observador no login; ele chama `kurani-wallpaper-sync --auto` no login e quando `~/.config/plasma-org.kde.plasma.desktop-appletsrc` muda. A regra `/etc/sudoers.d/kurani-wallpaper` (modo 0440, conferida com `visudo` no `postinst`) libera apenas esse comando sem senha; o `--auto` só aceita imagens do usuário ou de `/usr/share/backgrounds/kurani` e `/usr/share/wallpapers`.
 - Atalhos em `/usr/share/applications`.
 - Depende de `kdialog`, `konsole`, `bash`, `python3`, `python3-pyqt6`, `coreutils` e `apt`. Recomenda `polkitd`.
 
@@ -72,7 +78,7 @@ Instala `/etc/apt/sources.list.d/kurani.list` com `signed-by` e o pin de priorid
 
 ## Loja de aplicativos
 
-A Loja é o KDE Discover (`plasma-discover`), com `packagekit`, `packagekit-tools`, `appstream`, `kde-config-updates` e os metadados de ícones (`apt-config-icons-*`). Todos vêm em `config/packages.list`, e o `kurani-desktop` também depende deles. O PackageKit é iniciado pelo D-Bus, sem systemd. Os backends Flatpak, Snap e fwupd não entram no ISO.
+A Loja é o KDE Discover (`plasma-discover`), com `packagekit`, `packagekit-tools`, `appstream`, `kde-config-updates` e os metadados de ícones (`apt-config-icons-*`). Todos vêm em `config/packages.list`, e o `kurani-desktop` também depende deles. O PackageKit é iniciado pelo D-Bus, sem systemd. Os backends Flatpak, Snap e fwupd não entram no ISO. Para impressoras e scanners, a ISO inclui `print-manager`, `cups`, `system-config-printer`, `simple-scan`, `sane-airscan`, `sane-utils` e `avahi-utils`; a Central tem o assistente **Impressoras e scanners** (`kurani-impressoras`).
 
 ### `kurani-apt-guard`
 
@@ -124,5 +130,5 @@ Antes de gerar o SquashFS:
 - O logo principal é o ícone `kurani-logo` e o `distributor-logo`.
 - O Tux com o Kurani é o ícone `kurani-tux`, usado no instalador e nas boas-vindas.
 - O papel de parede padrão é `kurani-christian-costa.jpg`, em `/usr/share/backgrounds/kurani/`. Ele aparece no Plasma (padrão dos temas Breeze, Breeze Dark e Breeze Twilight, com `dpkg-divert`) e na tela de login do SDDM (tema Breeze).
-- Os wallpapers da comunidade ficam no pacote `kurani-wallpapers`, instalado por padrão, com créditos no nome de cada arquivo. A 26.12 inclui os novos wallpapers, as variantes Kurani Calma (gradiente inferior e vinheta suave) e o `kurani-wallpaper-sync`, que atualiza `/usr/share/sddm/themes/breeze/theme.conf.user` com o wallpaper atual do Plasma.
+- Os wallpapers da comunidade ficam no pacote `kurani-wallpapers`, instalado por padrão, com créditos no nome de cada arquivo. A 26.12 inclui os novos wallpapers, as variantes Kurani Calma (gradiente inferior e vinheta suave) e o `kurani-wallpaper-sync`, que atualiza `/usr/share/sddm/themes/breeze/theme.conf.user` com o wallpaper atual do Plasma. O `kurani-wallpaper-watch` roda no login e ao trocar o papel de parede, sem comando nem botão.
 - O painel inferior fica no layout padrão do Plasma 6 (sem `appletsrc` no pacote ou no skel); o `kurani-doctor` alerta se houver lançadores Kickoff duplicados no perfil do usuário e confere `pt_BR.UTF-8` e a sessão via `elogind`/D-Bus.

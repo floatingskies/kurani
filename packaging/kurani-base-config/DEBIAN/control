@@ -4,11 +4,13 @@ Architecture: all
 Maintainer: Kurani Project <kurani@localhost>
 Installed-Size: 1
 Depends: base-files, sysvinit-core, adduser
+Recommends: libnotify-bin, libglib2.0-bin
 Section: admin
 Priority: optional
 Description: Kurani branding, defaults and SysVinit helpers
- Branding (os-release), sysctl tuning, zram SysVinit service, SDDM live
- autologin, skeleton files (desktop shortcuts, the Kurani logo in the
+ Branding (os-release), sysctl tuning, zram, automatic security updates and
+ Timeshift backup setup SysVinit services (including daily update checks
+ and Plasma update notifications), SDDM live autologin, skeleton files (desktop shortcuts, the Kurani logo in the
  KDE menu and the Kurani default wallpaper, with Plasma otherwise on
  Breeze defaults), icons and the Flathub remote file.
  All files are owned by this package; /etc/os-release and

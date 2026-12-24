@@ -1,0 +1,470 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Kurani (kurani-next) - kurani-kernels
+=====================================================================
+Gerencia os kernels instalados no Kurani:
+  - lista os kernels instalados e marca o kernel em uso;
+  - remove kernels antigos com seguranca (mantem o kernel atual e o mais
+    novo/reserva, seu headers correspondentes e os metapacotes);
+  - cria uma entrada de reserva no GRUB para o kernel anterior, util quando
+    o kernel novo nao inicia.
+
+Uso:
+  kurani-kernels                 abre o menu da Central (kdialog)
+  kurani-kernels --list          lista os kernels instalados
+  kurani-kernels --remove-old    remove kernels antigos (precisa de root)
+  kurani-kernels --dry-run       mostra o que seria feito, sem alterar nada
+  kurani-kernels --fallback      cria/atualiza a entrada de reserva no GRUB
+  kurani-kernels --fallback-version VER
+  kurani-kernels --help
+"""
+
+import glob
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+MAGIC = "/usr/local/bin/kurani-magic-cmd"
+FALLBACK_SCRIPT = "40_kurani-fallback"
+
+
+def run(cmd, input_text=None):
+    try:
+        res = subprocess.run(
+            cmd,
+            input=input_text,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            check=False,
+        )
+        return res.returncode, res.stdout, res.stderr
+    except OSError:
+        return 127, "", ""
+
+
+def vkey(v):
+    parts = re.findall(r"\d+|[A-Za-z]+", v)
+    return tuple((0, int(p)) if p.isdigit() else (1, p) for p in parts)
+
+
+def running_kernel():
+    return os.environ.get("KURANI_RUNNING_KERNEL") or os.uname().release
+
+
+def boot_dir():
+    return os.environ.get("KURANI_BOOT_DIR", "/boot")
+
+
+def installed_kernels():
+    """Retorna versoes de linux-image-<versao> instaladas, em ordem crescente."""
+    fake = os.environ.get("KURANI_FAKE_KERNELS")
+    if fake is not None:
+        return sorted([v.strip() for v in fake.split(",") if v.strip()], key=vkey)
+    code, out, _ = run(
+        ["dpkg-query", "-W", "-f=${Package}\\t${Status}\\n", "linux-image-*"]
+    )
+    versions = set()
+    if code == 0:
+        for line in out.splitlines():
+            parts = line.split("\t")
+            if len(parts) < 2:
+                continue
+            pkg, status = parts[0].strip(), parts[1].strip()
+            if "install ok installed" not in status:
+                continue
+            if not pkg.startswith("linux-image-"):
+                continue
+            ver = pkg[len("linux-image-"):]
+            if not ver or not ver[0].isdigit():
+                continue
+            if ver.endswith(("-dbg", "-dbgsym")):
+                continue
+            # Em algumas imagens existe o pacote -unsigned junto do normal;
+            # nesse caso fica so a versao base.
+            if ver.endswith("-unsigned"):
+                continue
+            versions.add(ver)
+    bdir = boot_dir()
+    if os.path.isdir(bdir):
+        # Confirma apenas kernels que ainda tem vmlinuz no /boot.
+        versions = {v for v in versions if os.path.exists(os.path.join(bdir, "vmlinuz-" + v))}
+    return sorted(versions, key=vkey)
+
+
+def find_old(installed=None, running=None):
+    installed = list(installed_kernels() if installed is None else installed)
+    running = running_kernel() if running is None else running
+    keep = set()
+    if running in installed:
+        keep.add(running)
+    if installed:
+        keep.add(installed[-1])
+        if len(keep) < 2 and len(installed) >= 2:
+            for v in reversed(installed):
+                if v not in keep:
+                    keep.add(v)
+                    break
+    old = [v for v in installed if v not in keep]
+    return old, keep
+
+
+def packages_for_removal(versions):
+    fake = os.environ.get("KURANI_FAKE_KERNEL_PKGS")
+    if fake is not None:
+        wanted = {p.strip() for p in fake.split(",") if p.strip()}
+        return [p for p in sorted(wanted) if any(v in p for v in versions)]
+    pkgs = []
+    code, out, _ = run(
+        ["dpkg-query", "-W", "-f=${Package}\\t${Status}\\n", "linux-image-*", "linux-headers-*"]
+    )
+    installed_pkgs = set()
+    if code == 0:
+        for line in out.splitlines():
+            parts = line.split("\t")
+            if len(parts) >= 2 and "install ok installed" in parts[1]:
+                installed_pkgs.add(parts[0].strip())
+    for v in versions:
+        for name in (
+            "linux-image-" + v,
+            "linux-image-" + v + "-unsigned",
+            "linux-headers-" + v,
+            "linux-headers-" + v + "-common",
+        ):
+            if name in installed_pkgs:
+                pkgs.append(name)
+    return pkgs
+
+
+def print_list():
+    installed = installed_kernels()
+    running = running_kernel()
+    old, keep = find_old(installed, running)
+    print("Kernel em uso: %s" % running)
+    if not installed:
+        print("Kernels instalados: nenhum pacote linux-image-<versao> encontrado.")
+    else:
+        print("Kernels instalados (%d):" % len(installed))
+        for v in installed:
+            marks = []
+            if v == running:
+                marks.append("em uso")
+            if v == installed[-1] and v != running:
+                marks.append("mais novo")
+            if v in keep and v not in (running, installed[-1]):
+                marks.append("reserva")
+            suffix = " (%s)" % ", ".join(marks) if marks else ""
+            print("  - %s%s" % (v, suffix))
+    if old:
+        print("Kernels antigos removiveis: %s" % ", ".join(old))
+        print("Pacotes para remover: %s" % (", ".join(packages_for_removal(old)) or "(nenhum)"))
+    else:
+        print("Kernels antigos removiveis: nenhum")
+    print("Entrada de reserva no GRUB: %s" % fallback_path())
+
+
+def fallback_path():
+    d = os.environ.get("KURANI_GRUB_D_DIR", "/etc/grub.d")
+    return os.path.join(d, FALLBACK_SCRIPT)
+
+
+def grub_cmdline():
+    values = []
+    files = []
+    default_grub = os.environ.get("KURANI_DEFAULT_GRUB", "/etc/default/grub")
+    if os.path.isfile(default_grub):
+        files.append(default_grub)
+    ddir = os.environ.get("KURANI_DEFAULT_GRUB_D", "/etc/default/grub.d")
+    if os.path.isdir(ddir):
+        files.extend(sorted(glob.glob(os.path.join(ddir, "*.cfg"))))
+    for path in files:
+        try:
+            text = open(path, encoding="utf-8", errors="replace").read()
+        except OSError:
+            continue
+        for line in text.splitlines():
+            line = line.strip()
+            for key in ("GRUB_CMDLINE_LINUX_DEFAULT", "GRUB_CMDLINE_LINUX"):
+                if line.startswith(key + "="):
+                    val = line.split("=", 1)[1].strip().strip('"').strip("'")
+                    if val:
+                        values.append(val)
+    # Remove duplicatas preservando a ordem.
+    tokens = []
+    for val in values:
+        for tok in val.split():
+            if tok not in tokens:
+                tokens.append(tok)
+    return " ".join(tokens) if tokens else "quiet nowatchdog zswap.enabled=0"
+
+
+def root_info():
+    uuid = os.environ.get("KURANI_ROOT_UUID", "")
+    if not uuid:
+        code, out, _ = run(["findmnt", "-n", "-o", "UUID", "/"])
+        if code == 0:
+            uuid = out.strip().splitlines()[0] if out.strip() else ""
+    rootflags = os.environ.get("KURANI_ROOT_FLAGS", "")
+    if not rootflags:
+        code, out, _ = run(["findmnt", "-n", "-o", "OPTIONS", "/"])
+        if code == 0:
+            m = re.search(r"(?:^|,)subvol=([^,]+)", out)
+            if m:
+                sub = m.group(1).lstrip("/")
+                rootflags = "rootflags=subvol=" + (sub or "@")
+    return uuid, rootflags
+
+
+def build_fallback_script(version):
+    bdir = boot_dir()
+    kernel = os.path.join(bdir, "vmlinuz-" + version)
+    initrd = os.path.join(bdir, "initrd.img-" + version)
+    if not os.path.isfile(kernel) or not os.path.isfile(initrd):
+        raise SystemExit(
+            "ERRO: nao encontrei %s e %s para o kernel %s." % (kernel, initrd, version)
+        )
+    uuid, rootflags = root_info()
+    if not uuid:
+        raise SystemExit("ERRO: nao consegui detectar a UUID da particao raiz.")
+    cmdline = grub_cmdline()
+    if rootflags and rootflags not in cmdline:
+        cmdline = (cmdline + " " + rootflags).strip()
+    # Caminho relativo ao ponto de montagem do /boot no GRUB.
+    boot_prefix = bdir.rstrip("/") or "/boot"
+    if boot_prefix == "/boot":
+        kernel_path = "/boot/vmlinuz-" + version
+        initrd_path = "/boot/initrd.img-" + version
+    else:
+        kernel_path = kernel
+        initrd_path = initrd
+    title = "Kurani (kernel de reserva: %s)" % version
+    lines = [
+        "#!/bin/sh",
+        "exec tail -n +3 $0",
+        "# Kurani: entrada de reserva gerada por kurani-kernels. Nao edite a mao.",
+        "# Kernel de reserva: %s (o kernel em uso fica nas entradas normais do GRUB)." % version,
+        "menuentry '%s' --class kurani --class gnu-linux --class gnu --class os {" % title,
+        "    search --no-floppy --file --set=root %s" % kernel_path,
+        "    linux %s root=UUID=%s ro %s" % (kernel_path, uuid, cmdline),
+        "    initrd %s" % initrd_path,
+        "}",
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def choose_fallback(explicit=None):
+    installed = installed_kernels()
+    running = running_kernel()
+    if explicit:
+        if explicit not in installed:
+            raise SystemExit("ERRO: kernel %s nao esta instalado." % explicit)
+        return explicit
+    candidates = [v for v in reversed(installed) if v != running]
+    if candidates:
+        return candidates[0]
+    if installed:
+        return installed[-1]
+    raise SystemExit("ERRO: nenhum kernel instalado encontrado.")
+
+
+def do_fallback(explicit=None, dry_run=False):
+    version = choose_fallback(explicit)
+    script = build_fallback_script(version)
+    path = fallback_path()
+    if dry_run:
+        print("# Entrada de reserva do GRUB para o kernel %s" % version)
+        print("# Arquivo: %s" % path)
+        print(script, end="")
+        print("# Depois: update-grub")
+        return 0
+    if os.geteuid() != 0:
+        print("ERRO: execute como root (sudo kurani-kernels --fallback).", file=sys.stderr)
+        return 1
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=".40_kurani-fallback.", dir=os.path.dirname(path))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(script)
+        os.chmod(tmp, 0o755)
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+    updater = shutil.which("update-grub") or "/usr/sbin/update-grub"
+    if os.path.exists(updater):
+        rc, out, err = run([updater])
+        if rc != 0:
+            print(err or out, file=sys.stderr)
+            return rc
+    else:
+        rc, out, err = run(["grub-mkconfig", "-o", "/boot/grub/grub.cfg"])
+        if rc != 0:
+            print(err or out, file=sys.stderr)
+            return rc
+    print("Entrada de reserva criada no GRUB para o kernel %s: %s" % (version, path))
+    print("O menu do GRUB foi atualizado. Use a entrada de reserva se o kernel novo falhar.")
+    return 0
+
+
+def do_remove_old(dry_run=False):
+    installed = installed_kernels()
+    running = running_kernel()
+    old, keep = find_old(installed, running)
+    if not old:
+        print("Nenhum kernel antigo para remover. Mantendo: %s." % (", ".join(sorted(keep, key=vkey)) or "nenhum"))
+        return 0
+    pkgs = packages_for_removal(old)
+    if not pkgs:
+        print("As versoes antigas (%s) nao tem pacotes instalados para remover." % ", ".join(old))
+        return 0
+    cmd = "DEBIAN_FRONTEND=noninteractive apt-get purge -y %s && update-grub" % " ".join(pkgs)
+    if dry_run:
+        print("# Remover kernels antigos: %s" % ", ".join(old))
+        print("# Mantendo: %s" % ", ".join(sorted(keep, key=vkey)))
+        print(cmd)
+        return 0
+    if os.geteuid() != 0:
+        print("ERRO: execute como root (sudo kurani-kernels --remove-old).", file=sys.stderr)
+        return 1
+    print("Removendo kernels antigos: %s" % ", ".join(old))
+    print("Mantendo: %s" % ", ".join(sorted(keep, key=vkey)))
+    rc, out, err = run(["bash", "-c", cmd])
+    sys.stdout.write(out)
+    sys.stderr.write(err)
+    if rc != 0:
+        print("ERRO: falhou remover os kernels antigos.", file=sys.stderr)
+        return rc
+    print("Kernels antigos removidos e GRUB atualizado.")
+    return 0
+
+
+def have_kdialog():
+    return bool(shutil.which("kdialog")) and bool(
+        os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")
+    )
+
+
+def kd(*args):
+    res = subprocess.run(["kdialog"] + list(args), text=True)
+    return res.returncode
+
+
+def gui():
+    if not have_kdialog():
+        print_list()
+        return 0
+    while True:
+        installed = installed_kernels()
+        running = running_kernel()
+        old, keep = find_old(installed, running)
+        candidates = [v for v in reversed(installed) if v != running]
+        if not candidates and installed:
+            candidates = installed[-1:]
+        fallback_ver = candidates[0] if candidates else "nenhum"
+        choice = subprocess.run(
+            [
+                "kdialog", "--menu",
+                "Kernels do Kurani\nKernel em uso: %s\nInstalados: %d | antigos removiveis: %d"
+                % (running, len(installed), len(old)),
+                "--title", "Kurani — Kernels e recuperação de boot",
+                "--cancel-label", "Sair",
+                "listar", "Ver kernels instalados e o kernel em uso",
+                "remover", "Remover kernels antigos (%d)" % len(old),
+                "fallback", "Criar entrada de reserva no GRUB (kernel %s)" % fallback_ver,
+            ],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        )
+        if choice.returncode != 0:
+            return 0
+        op = choice.stdout.strip().splitlines()[0].strip() if choice.stdout.strip() else "0"
+        if op == "0" or not op:
+            return 0
+        if op == "listar":
+            text = subprocess.run(
+                [sys.argv[0], "--list"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True
+            ).stdout
+            kd("--msgbox", text, "--title", "Kurani — Kernels instalados")
+        elif op == "remover":
+            if not old:
+                kd("--msgbox", "Nenhum kernel antigo para remover.\nO kernel em uso e o reserva ficam protegidos.",
+                   "--title", "Kurani — Kernels")
+                continue
+            pkgs = packages_for_removal(old)
+            cmd = "DEBIAN_FRONTEND=noninteractive apt-get purge -y %s && update-grub" % " ".join(pkgs)
+            msg = (
+                "Kernels antigos que serao removidos:\n\n  %s\n\n"
+                "Serao mantidos: %s\n\nComando:\n\n  %s\n\nExecutar agora?"
+                % ("\n  ".join(old), ", ".join(sorted(keep, key=vkey)), cmd)
+            )
+            if kd("--yesno", msg, "--yes-label", "Remover", "--no-label", "Cancelar",
+                  "--title", "Kurani — Remover kernels antigos") == 0:
+                if os.path.exists(MAGIC):
+                    subprocess.run([MAGIC, "--confirmed", "Kurani — Remover kernels antigos", cmd])
+                else:
+                    print("Execute como root: " + cmd)
+        elif op == "fallback":
+            if not candidates:
+                kd("--msgbox", "Nao ha outro kernel instalado para usar como reserva.",
+                   "--title", "Kurani — Entrada de reserva")
+                continue
+            chosen = candidates[0]
+            if len(candidates) > 1:
+                menu = []
+                for v in candidates:
+                    menu.extend([v, "kernel de reserva"])
+                res = subprocess.run(
+                    ["kdialog", "--menu", "Escolha o kernel de reserva:", "--title",
+                     "Kurani — Kernel de reserva"] + menu,
+                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                )
+                if res.returncode != 0:
+                    continue
+                chosen = res.stdout.strip() or chosen
+            cmd = "/usr/local/bin/kurani-kernels --fallback-version %s" % chosen
+            msg = (
+                "Criar/atualizar a entrada de reserva no GRUB para o kernel:\n\n  %s\n\n"
+                "Comando:\n\n  %s\n\nExecutar agora?"
+                % (chosen, cmd)
+            )
+            if kd("--yesno", msg, "--yes-label", "Criar entrada", "--no-label", "Cancelar",
+                  "--title", "Kurani — Entrada de reserva no GRUB") == 0:
+                if os.path.exists(MAGIC):
+                    subprocess.run([MAGIC, "--confirmed", "Kurani — Entrada de reserva no GRUB", cmd])
+                else:
+                    print("Execute como root: " + cmd)
+        else:
+            return 0
+
+
+def main(argv):
+    args = argv[1:]
+    if "-h" in args or "--help" in args:
+        print(__doc__.strip())
+        return 0
+    dry = "--dry-run" in args
+    if "--list" in args or "--text" in args:
+        print_list()
+        return 0
+    if "--remove-old" in args:
+        return do_remove_old(dry_run=dry)
+    explicit = None
+    for i, a in enumerate(args):
+        if a == "--fallback-version" and i + 1 < len(args):
+            explicit = args[i + 1]
+        elif a.startswith("--fallback-version="):
+            explicit = a.split("=", 1)[1]
+    if "--fallback" in args or explicit:
+        return do_fallback(explicit=explicit, dry_run=dry)
+    if not args:
+        return gui()
+    print("Uso: kurani-kernels [--list|--remove-old|--fallback|--fallback-version VER|--dry-run|--help]",
+          file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

@@ -1,0 +1,106 @@
+#!/bin/sh
+# Kurani (kurani-next) - kurani-update-notify
+# ---------------------------------------------------------------------------
+# Le o estado gravado por kurani-updates-run e mostra uma notificacao no
+# Plasma quando ha atualizacoes disponiveis. Roda no login do usuario
+# (autostart) e tambem e chamado pelo servico quando a lista muda.
+#
+# Uso:
+#   kurani-update-notify           mostra a notificacao (se houver novidade)
+#   kurani-update-notify --text    imprime a mensagem, sem notificar
+#   kurani-update-notify --force   notifica mesmo que a lista ja tenha sido vista
+#   kurani-update-notify --help
+# ---------------------------------------------------------------------------
+set -u
+
+STATUS=${KURANI_UPDATES_STATUS:-/var/lib/kurani/updates/status}
+LIST=${KURANI_UPDATES_LIST:-/var/lib/kurani/updates/available.txt}
+SEEN_FILE=${KURANI_UPDATES_SEEN:-${XDG_STATE_HOME:-${HOME:-/tmp}/.local/state}/kurani/update-notify.seen}
+
+MODE=notify
+FORCE=0
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --text|--dry-run) MODE=text ;;
+        --force) FORCE=1 ;;
+        -h|--help)
+            echo "kurani-update-notify - aviso de atualizacoes do Kurani no Plasma"
+            echo "  kurani-update-notify          mostra a notificacao se houver atualizacoes novas"
+            echo "  kurani-update-notify --text   imprime a mensagem, sem notificar"
+            echo "  kurani-update-notify --force  notifica mesmo que a lista ja tenha sido vista"
+            exit 0
+            ;;
+        *) echo "ERRO: opcao desconhecida: $1" >&2; exit 2 ;;
+    esac
+    shift
+done
+
+[ -r "$STATUS" ] || exit 0
+
+get_val() {
+    sed -n "s/^$1=//p" "$STATUS" 2>/dev/null | head -1
+}
+
+COUNT=$(get_val UPGRADABLE)
+case "$COUNT" in ''|*[!0-9]*) COUNT=0 ;; esac
+[ "$COUNT" -gt 0 ] || exit 0
+
+if [ "$COUNT" -eq 1 ]; then
+    MSG="Há 1 atualização disponível"
+else
+    MSG="Há $COUNT atualizações disponíveis"
+fi
+
+NAMES=""
+if [ -r "$LIST" ]; then
+    NAMES=$(awk -v count="$COUNT" '
+        NF > 0 && NR <= 3 { printf "%s%s", (NR > 1 ? ", " : ""), $1 }
+        END { if (count > 3) printf " e mais %d", count - 3 }
+    ' "$LIST" 2>/dev/null)
+fi
+if [ -n "$NAMES" ]; then
+    MSG="$MSG: $NAMES."
+else
+    MSG="$MSG."
+fi
+MSG="$MSG Abra a Central Kurani ou a Loja para atualizar."
+
+if [ "$MODE" = "text" ]; then
+    echo "$MSG"
+    exit 0
+fi
+
+DIGEST=$( { printf 'UPGRADABLE=%s\n' "$COUNT"; cat "$LIST" 2>/dev/null; } | md5sum 2>/dev/null | awk '{print $1}')
+if [ "$FORCE" -eq 0 ] && [ -n "$DIGEST" ] && [ -r "$SEEN_FILE" ] && [ "$(cat "$SEEN_FILE" 2>/dev/null)" = "$DIGEST" ]; then
+    exit 0
+fi
+
+# Sem sessao grafica/sessao D-Bus nao ha como notificar.
+if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -z "${DISPLAY:-}" ] && [ -z "${WAYLAND_DISPLAY:-}" ]; then
+    exit 0
+fi
+
+sent=1
+if command -v notify-send >/dev/null 2>&1; then
+    if notify-send -a Kurani -i kurani-logo -t 10000 "Atualizações do Kurani" "$MSG" >/dev/null 2>&1; then
+        sent=0
+    fi
+fi
+if [ "$sent" -ne 0 ] && command -v gdbus >/dev/null 2>&1; then
+    if gdbus call --session --dest org.freedesktop.Notifications \
+        --object-path /org/freedesktop/Notifications \
+        --method org.freedesktop.Notifications.Notify \
+        "Kurani" 0 "kurani-logo" "Atualizações do Kurani" "$MSG" "[]" "@a{sv} {}" 10000 >/dev/null 2>&1; then
+        sent=0
+    fi
+fi
+if [ "$sent" -ne 0 ] && command -v kdialog >/dev/null 2>&1 && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+    kdialog --passivepopup "$MSG" 15 --title "Atualizações do Kurani" >/dev/null 2>&1 &
+    sent=0
+fi
+
+if [ "$sent" -eq 0 ] && [ -n "$DIGEST" ]; then
+    mkdir -p "$(dirname "$SEEN_FILE")" 2>/dev/null || true
+    printf '%s\n' "$DIGEST" > "$SEEN_FILE" 2>/dev/null || true
+fi
+exit 0

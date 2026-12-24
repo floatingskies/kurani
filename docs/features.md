@@ -6,7 +6,7 @@ A versão atual é a **Kurani 26.12**. A partir dela o número da versão usa o 
 
 Quem está na 13.4.1 atualiza pelo próprio sistema, sem reinstalar: `sudo apt update && sudo apt full-upgrade -y` e depois `sudo kurani-migrate` (ou Central > Sistema > **Migrar 13.4.1 para 26.12**). Para o `dpkg`, `26.12` é mais nova que `13.4.1`, então os pacotes `kurani-*` sobem de versão e a marca do sistema é atualizada pelo `kurani-base-config`. O guia completo está em [migracao-26.12.md](migracao-26.12.md).
 
-A 26.12 traz os novos wallpapers da comunidade (com as variantes **Kurani Calma**, de zona calma para painel e rótulos), tipografia/hinting/DPI alinhados entre Qt6, GTK3/4 e Konsole, perfil do Konsole de baixo brilho com margem interna, o `kurani-migrate` (migração 13.4.1 → 26.12 sem reinstalar) e o `kurani-wallpaper-sync` (leva o wallpaper atual do Plasma para a tela de login SDDM, tema Breeze).
+A 26.12 traz os novos wallpapers da comunidade (com as variantes **Kurani Calma**, de zona calma para painel e rótulos), tipografia/hinting/DPI alinhados entre Qt6, GTK3/4 e Konsole, perfil do Konsole de baixo brilho com margem interna, o `kurani-migrate` (migração 13.4.1 → 26.12 sem reinstalar), o `kurani-wallpaper-sync` (leva o wallpaper atual do Plasma para a tela de login SDDM, tema Breeze) e as atualizações de segurança automáticas com aviso de atualizações no Plasma.
 
 ## Sistema base
 
@@ -56,11 +56,12 @@ A Central é feita em Python 3 com PyQt6 (Qt6).
 ### O que dá para fazer pela Central
 
 - **Início:** atualizar o sistema, Serviços do Brasil, `kurani-trabalho`, `kurani-financas`, abrir o diagnóstico, instalar o LibreOffice Fresh, trocar de kernel, ativar zram, abrir a recuperação.
-- **Hardware:** driver NVIDIA, Wi-Fi Broadcom, firmwares, kernel atual do backports, kernel LTS, zram, TRIM em SSD.
-- **Aplicativos:** Loja de aplicativos (Discover), atualizar catálogo da Loja, LibreOffice Fresh, codecs, Flatpak com Flathub, atualizar Flatpaks, Steam e Lutris, pacote de jogos, `kurani-extras`, `kurani-devel` e `kurani-design`.
+- **Hardware:** driver NVIDIA, Wi-Fi Broadcom, firmwares, kernel atual do backports, kernel LTS, **Kernels e recuperação de boot**, zram, TRIM em SSD.
+- **Aplicativos:** Loja de aplicativos (Discover), atualizar catálogo da Loja, LibreOffice Fresh, **Impressoras e scanners**, codecs, Flatpak com Flathub, atualizar Flatpaks, Steam e Lutris, pacote de jogos, `kurani-extras`, `kurani-devel` e `kurani-design`.
+- **Kernels:** **Kernels e recuperação de boot** lista os kernels instalados, remove versões antigas com segurança e cria uma entrada de reserva no GRUB para o kernel anterior.
 - **Brasil:** app Serviços do Brasil, `kurani-trabalho`, `kurani-financas` e `kurani-cidadao`.
 - **Comunidade:** wallpapers da comunidade (já instalados por padrão; o cartão reinstala).
-- **Sistema:** atualizar, reparar pacotes, limpar cache e pacotes órfãos, regenerar o GRUB, backups com Timeshift.
+- **Sistema:** atualizar, reparar pacotes, limpar cache e pacotes órfãos, regenerar o GRUB, **Fazer backup agora** e **Backups com Timeshift**.
 - **Rede:** Flatpak com Flathub e atualizar Flatpaks.
 - **Diagnóstico:** doctor, serviços, recuperação, ajuda, instalador, logs e sobre.
 
@@ -105,7 +106,8 @@ Alguns comandos que a Central usa:
 | TRIM | `fstrim -av` |
 | Reparar pacotes | `apt-get update`, `dpkg --configure -a`, `apt-get install -f`, `apt-get autoremove --purge` |
 | GRUB | `update-grub` |
-| Timeshift | instala se faltar e abre o programa |
+| Fazer backup agora | `/usr/local/bin/kurani-backup-now` (configura se preciso e cria um snapshot do sistema com Timeshift; rápido no Btrfs) |
+| Timeshift | instala se faltar e abre o programa para ver, restaurar ou excluir backups |
 | Atualizar Flatpaks | `flatpak update -y` |
 
 ### `kurani-magic-cmd`
@@ -149,9 +151,34 @@ Guia a migração de uma instalação 13.4.1 para a 26.12 sem reinstalar. Corrig
 
 Aplica tipografia, hinting e DPI ao perfil do utilizador atual (ou de `KURANI_HOME`): adiciona somente as chaves ausentes em `[General]` do `~/.config/kdeglobals` e nos `~/.config/gtk-3.0/settings.ini` e `gtk-4.0/settings.ini` que já existam. Fontes, DPI, hinting ou outras preferências já definidas pelo utilizador ficam como estão. É chamado pelo `kurani-migrate` para todos os utilizadores de `/home` e pelo `kurani-desktop-sync` no login.
 
+### `kurani-kernels`
+
+Ferramenta da Central (**Hardware > Kernels e recuperação de boot**): lista os kernels instalados e marca o kernel em uso; remove versões antigas com `apt-get purge` dos pacotes `linux-image-*`/`linux-headers-*` (mantendo o kernel em uso, o mais novo ou o de reserva e os metapacotes) e atualiza o GRUB; cria `/etc/grub.d/40_kurani-fallback` com uma entrada de reserva para o kernel anterior, útil quando o kernel novo não inicia. A interface mostra o comando exato e pede confirmação antes de executar. Também aceita `--list`, `--remove-old`, `--fallback [--fallback-version VER]` e `--dry-run`.
+
+### `kurani-impressoras`
+
+Assistente da Central (**Aplicativos > Impressoras e scanners**): detecta filas do CUPS (`lpstat`), impressoras de rede (`lpinfo -v` e `avahi-browse`) e scanners (`scanimage -L`, SANE/sane-airscan). Reúne em um só lugar os fluxos de configuração de impressoras (Print Manager/`system-config-printer`), painel administrativo do CUPS, Simple Scan e lista de scanners. Se faltar alguma ferramenta, mostra o comando de instalação e pede confirmação antes de executar. Aceita `--text`, `--dry-run` e `--help`.
+
+### `kurani-doctor`
+
+O `kurani-doctor` mostra o relatório de diagnóstico e, para cada problema detectado, sugere um comando de correção (ou a ferramenta certa da Central). Na janela, escolha a correção, veja o comando exato e confirme antes de executar; o comando roda no Konsole com root e fica registrado no log. Com `--text`, as sugestões e os comandos aparecem em texto puro para suporte/CI.
+
 ### `kurani-wallpaper-sync`
 
-Lê o papel de parede atual do KDE Plasma em `~/.config/plasma-org.kde.plasma.desktop-appletsrc` e o coloca como fundo da tela de login (SDDM, tema Breeze), mantendo a logo do Kurani. Imagens do usuário são copiadas para `/usr/share/backgrounds/kurani/` com leitura para o usuário `sddm`. Aceita `--dry-run` e `--file IMAGEM`. Também está na Central, em **Comunidade > Wallpaper do Plasma no SDDM**, e no menu de aplicativos como **Usar wallpaper do Plasma no SDDM**. O novo fundo aparece na próxima tela de login.
+Lê o papel de parede atual do KDE Plasma em `~/.config/plasma-org.kde.plasma.desktop-appletsrc` e o coloca como fundo da tela de login (SDDM, tema Breeze), mantendo a logo do Kurani. Imagens do usuário são copiadas para `/usr/share/backgrounds/kurani/` com leitura para o usuário `sddm`. Aceita `--dry-run`, `--file IMAGEM` e `--auto` (modo silencioso do observador).
+
+O `kurani-wallpaper-watch` roda automaticamente pelo autostart `/etc/xdg/autostart/kurani-wallpaper-watch.desktop`: sincroniza o wallpaper no login, observa o arquivo de configuração do Plasma e sincroniza de novo quando o papel de parede muda. Ele chama o `kurani-wallpaper-sync --auto` sem pedir senha pela regra `/etc/sudoers.d/kurani-wallpaper`; o modo automático só aceita imagens do próprio usuário ou de `/usr/share/backgrounds/kurani` e `/usr/share/wallpapers`, e não reescreve o SDDM quando o fundo já está igual. Não é preciso comando nem botão. O script também está na Central, em **Comunidade > Wallpaper do Plasma no SDDM**, e no menu de aplicativos como **Usar wallpaper do Plasma no SDDM**; o novo fundo aparece na próxima tela de login.
+
+## Atualizações automáticas e aviso no Plasma
+
+O Kurani instala sozinho as atualizações de segurança e avisa quando há outras atualizações disponíveis.
+
+- **Serviço SysVinit `kurani-updates`**: roda depois do boot (espera 120 segundos) e a cada 24 horas. É habilitado no boot pelo `kurani-base-config` e pela pós-instalação do Calamares; o comando é `/etc/init.d/kurani-updates start|stop|restart|status`.
+- **Segurança primeiro**: o `kurani-updates-run` roda `apt-get update` e instala, com `--only-upgrade`, somente os pacotes da suíte de segurança (`excalibur-security`). Nada de outros repositórios ou backports é instalado sem pedido.
+- **Aviso**: depois da verificação, o estado fica em `/var/lib/kurani/updates/status` e a lista em `/var/lib/kurani/updates/available.txt`. O `kurani-update-notify` mostra uma notificação no Plasma (`notify-send`, com fallback para D-Bus e `kdialog`) dizendo quantas atualizações há. Ele roda no login pelo autostart e também é chamado pelo serviço para usuários com sessão aberta. A mesma lista não é notificada duas vezes.
+- **Configuração** em `/etc/default/kurani-updates`: `AUTO_SECURITY=1` (instalar segurança automaticamente; use `0` para só avisar), `CHECK_INTERVAL=86400` (segundos entre verificações) e `INITIAL_DELAY=120` (espera depois do boot).
+- **Manual**: `sudo kurani-updates-run` verifica e instala segurança agora; `sudo kurani-updates-run --dry-run` mostra o que faria; `kurani-update-notify --text` mostra a mensagem do aviso; o log fica em `/var/log/kurani/updates.log`.
+- No sistema ao vivo (ISO) o serviço não roda, porque as atualizações seriam perdidas ao reiniciar.
 
 ## Loja de aplicativos (Discover)
 
@@ -227,6 +254,17 @@ A senha do usuário é livre. Pode ter 1 caractere ou mais, sem limite máximo e
 
 O Calamares usa uma tradução em português do Brasil corrigida pelo Kurani (`/usr/share/calamares/lang/calamares_pt_BR.qm`). Frases travadas como "irá fazer-lhe algumas perguntas" e o botão "Próximo" foram trocadas por textos naturais em pt-BR, como "Este programa fará algumas perguntas e configurará o %2 no seu computador." e "Avançar".
 
+## Backup fácil do sistema (Timeshift)
+
+O Kurani já deixa o **Timeshift** configurado para criar pontos de restauração do sistema, sem precisar passar pelo assistente na primeira vez.
+
+- **Btrfs com `@` e `@home` (padrão do Kurani ao escolher Btrfs):** o `kurani-backup-setup` configura snapshots nativos (`btrfs_mode=true`) no próprio disco, sem precisar de outra partição. O `/home` fica fora do snapshot, para o backup ser só do sistema e continuar rápido; seus arquivos pessoais não são alterados ao restaurar.
+- **ext4/xfs (ou Btrfs fora do padrão):** se houver uma única partição Linux (ext4, xfs ou btrfs) desmontada e diferente da raiz, o modo RSYNC é configurado nela automaticamente. Se não houver (caso comum de instalação em uma partição só), abra **Backups com Timeshift** uma vez e escolha o disco/partição de destino; depois o backup diário funciona sozinho.
+- **Agendamento:** o arquivo `/etc/cron.d/kurani-backup` roda `timeshift --check --scripted` todos os dias às 12:15, com retenção de 7 backups diários, 4 semanais e 2 mensais (configuração em `/etc/timeshift/timeshift.json`). O log fica em `/var/log/kurani/backup.log`. O serviço SysVinit `kurani-backup-setup` roda no boot para configurar o Timeshift no sistema instalado; no sistema ao vivo ele não roda.
+- **Botão na Central:** **Sistema > Fazer backup agora** (também em **Início**) chama o `kurani-backup-now`, que garante a configuração e cria um snapshot na hora. No Btrfs é rápido; no modo RSYNC copia os arquivos para a partição de backup. Se ainda não houver destino, o botão explica como escolher em **Backups com Timeshift**.
+- **Restaurar:** use **Backups com Timeshift** na Central (ou o `kurani-rescue`) para ver os pontos, restaurar o sistema ou excluir backups antigos.
+- **Comandos:** `sudo kurani-backup-setup` configura (preserva escolhas já feitas no Timeshift; use `--force` para regravar), `kurani-backup-setup --dry-run` mostra o modo detectado e o JSON sem gravar, `sudo kurani-backup-now` cria o backup agora e `timeshift --list` lista os pontos.
+
 ## Recuperação e manutenção
 
 Na ISO e no sistema instalado:
@@ -235,7 +273,7 @@ Na ISO e no sistema instalado:
 - smartmontools para ver a saúde dos discos;
 - ddrescue, partclone e fsarchiver;
 - memtest86+ no menu do GRUB;
-- Timeshift para backups.
+- Timeshift para backups (já configurado; veja **Backup fácil do sistema** acima).
 
 O `kurani-rescue` abre um menu com essas ferramentas, com opção de terminal e geração de um pacote de diagnóstico com `kurani-doctor`, `lsblk`, `df`, `lspci`, `dmesg`, `smartctl` e o final do log do sistema.
 
@@ -270,9 +308,9 @@ Todos podem ser instalados pela Central ou com `apt install`.
 - O `fastfetch` mostra a logo do Kurani à esquerda e as informações do sistema à direita: sistema, máquina, kernel, tempo ligado, pacotes, shell, tela, desktop, janelas, tema, ícones, fonte, terminal, CPU, GPU, memória, swap, disco, IP local, bateria, idioma e cores. O ASCII é compacto (até 24 colunas), sem espaços sobrando no fim das linhas, com margens curtas e cores de baixo brilho para caber em janelas estreitas.
 - O contraste discreto dos temas Breeze e Breeze Dark (`[ContrastEffect]` no `plasmarc`, contraste 0,38) ajuda a ler as legendas dos ícones da Área de Trabalho sobre papéis de parede claros. O Plasma já desenha o rótulo em branco com sombra; os wallpapers **Kurani Calma** reforçam a leitura com uma zona calma (gradiente inferior e vinheta suave no canto dos ícones).
 - O KDE Plasma fica nos padrões do Breeze. As mudanças visuais são a logo do Kurani no menu Iniciar e na tela de login do SDDM, e o papel de parede padrão `kurani-christian-costa.jpg` no Plasma e no SDDM. A logo e o papel de parede entram como patch nos próprios temas Breeze e Breeze Dark (arquivos `start-here*` com a logo simbólica e os arquivos de padrões do tema, com `dpkg-divert`), sem criar um tema de ícones separado. O único perfil visual extra é o do Konsole (baixo brilho e margem), para leitura confortável no terminal.
-- O GRUB usa menu de texto, sem tema visual, com o nome Kurani.
+- O GRUB usa o tema minimalista **Kurani**: o wallpaper padrão `kurani-christian-costa.jpg` escurecido, letreiro Kurani branco, fonte DejaVu, menu com painel translúcido e item selecionado em dourado, contagem regressiva e dicas de teclado. O tema fica em `/boot/grub/themes/kurani` e também é usado no menu da ISO ao vivo; se o vídeo não suportar `gfxterm`, o GRUB cai no menu de texto. O `99-kurani-branding.cfg` liga o tema e ajusta `GRUB_TIMEOUT=5`, `GRUB_TIMEOUT_STYLE=menu`, `GRUB_GFXMODE` (1920x1080, 1366x768, 1024x768, auto), `GRUB_GFXPAYLOAD_LINUX=keep` e `GRUB_DISABLE_OS_PROBER=false` para mostrar outros sistemas.
 - Os wallpapers da comunidade ficam no pacote `kurani-wallpapers`, instalado por padrão, com créditos no nome de cada arquivo: são 42 imagens, incluindo os 12 wallpapers novos (Amazonian Village, Bamboo Forest, Boreal Cabin Forest, Copacabana, Everest Snow, Low Poly Dog 2 e 3, Mt Fuji and Cherry Grove, Plains, Road to Hexa, Snowy Taiga e Ype Forest) e as 4 variantes **Kurani Calma** (Christian Costa, Copacabana, Mt Fuji e Plains), todas com pacote nativo no seletor do KDE Plasma. O `kurani-christian-costa.jpg` é o padrão do Plasma e do SDDM.
-- O `kurani-wallpaper-sync` coloca o wallpaper escolhido no Plasma também na tela de login (SDDM, tema Breeze), mantendo a logo do Kurani.
+- O `kurani-wallpaper-sync` coloca o wallpaper escolhido no Plasma também na tela de login (SDDM, tema Breeze), mantendo a logo do Kurani. Isso acontece sozinho no login e ao trocar o papel de parede, pelo `kurani-wallpaper-watch`.
 - Calamares com cores corrigidas para o texto ficar legível, barra lateral com item ativo azul Kurani e padding reforçado, janela 900x600 centrada para caber em VM/QEMU 1024x768, e a mesma marca Kurani 26.12.
 - Depois de instalar no disco, o Calamares remove/oculta o atalho **Instalar Kurani** da Área de Trabalho e do menu, e a Central esconde a ação de instalação pelo marcador `/etc/kurani/installed`; as pastas XDG e o perfil do Konsole ficam iguais para utilizadores novos.
 
@@ -290,7 +328,7 @@ Todos podem ser instalados pela Central ou com `apt install`.
 
 - Pacotes do sistema ao vivo: `live-boot`, `live-config`, `live-config-sysvinit`, `live-tools` e `user-setup`.
 - Usuário `kurani` sem senha, com sudo liberado em `/etc/sudoers.d/kurani-live`.
-- O menu do GRUB tem a entrada normal, a opção `nomodeset` para placas com problema e uma entrada de diagnóstico pelo console serial.
+- O menu do GRUB usa o tema Kurani (wallpaper padrão escurecido e destaque dourado) e tem a entrada normal, a opção `nomodeset` para placas com problema e uma entrada de diagnóstico pelo console serial.
 - `kurani-bootcheck` grava `KURANI_BOOT_OK` no console serial. Isso é usado pelo teste automático em QEMU.
 
 ## Repositório e proteção do sistema

@@ -71,11 +71,11 @@ done < <(find scripts packaging -type f \( -path '*/usr/local/bin/*' -o -name '*
 # --- sh -n (scripts SysVinit e maintainer scripts) ---
 while IFS= read -r f; do
     if sh -n "$f" 2>"$TMP/err"; then ok "sh -n: $f"; else fail "sh -n: $f ($(head -1 "$TMP/err"))"; fi
-done < <(find packaging -type f \( -path '*/etc/init.d/*' -o -path '*/DEBIAN/preinst' -o -path '*/DEBIAN/postinst' -o -path '*/DEBIAN/postrm' -o -path '*/DEBIAN/prerm' \) | sort)
+done < <(find packaging -type f \( -path '*/etc/init.d/*' -o -path '*/usr/local/sbin/*' -o -path '*/DEBIAN/preinst' -o -path '*/DEBIAN/postinst' -o -path '*/DEBIAN/postrm' -o -path '*/DEBIAN/prerm' \) | sort)
 
 # --- shellcheck (se disponível) ---
 if command -v shellcheck >/dev/null 2>&1; then
-    SC_FILES=$(find scripts packaging -type f \( -path '*/usr/local/bin/*' -o -name '*.sh' -o -path '*/etc/init.d/*' \) ! -name 'verify-repo.sh' | sort | while IFS= read -r f; do head -1 "$f" | grep -q 'python' || printf '%s\n' "$f"; done)
+    SC_FILES=$(find scripts packaging -type f \( -path '*/usr/local/bin/*' -o -path '*/usr/local/sbin/*' -o -name '*.sh' -o -path '*/etc/init.d/*' \) ! -name 'verify-repo.sh' | sort | while IFS= read -r f; do head -1 "$f" | grep -q 'python' || printf '%s\n' "$f"; done)
     # shellcheck disable=SC2086
     if shellcheck -S error --shell=bash $SC_FILES >"$TMP/sc" 2>&1; then
         ok "shellcheck: sem erros"
@@ -166,7 +166,7 @@ for pkgdir in packaging/*/; do
 done
 
 # permissões específicas esperadas no repositório
-for f in packaging/kurani-magic/usr/local/bin/* packaging/kurani-base-config/etc/init.d/*; do
+for f in packaging/kurani-magic/usr/local/bin/* packaging/kurani-base-config/usr/local/bin/* packaging/kurani-base-config/usr/local/sbin/* packaging/kurani-base-config/etc/init.d/*; do
     [ -e "$f" ] || continue
     [ -x "$f" ] && ok "executável: $f" || fail "sem execução (chmod +x): $f"
 done
@@ -287,7 +287,7 @@ fi
 
 # --- repositórios inseguros ---
 # Exclui os próprios verificadores (verify-repo e kurani-doctor), que contêm os padrões como texto de busca.
-BAD_REPO="$(grep -RnE 'trusted=yes|allow-unauthenticated|AllowInsecureRepositories|AllowInsecure' config packaging scripts Makefile .github 2>/dev/null | grep -vE '^(scripts/verify-repo.sh|packaging/kurani-magic/usr/local/bin/kurani-doctor):' | grep -vE ':[0-9]+:[[:space:]]*#' || true)"
+BAD_REPO="$(grep -RnE 'trusted=yes|allow-unauthenticated|AllowInsecureRepositories|AllowInsecure' config packaging scripts Makefile .github 2>/dev/null | grep -vE '^(scripts/verify-repo.sh|scripts/test-migrate-ci.sh|packaging/kurani-magic/usr/local/bin/kurani-doctor):' | grep -vE ':[0-9]+:[[:space:]]*#' || true)"
 if [ -n "$BAD_REPO" ]; then
     fail "política: repositório inseguro detectado: $(printf '%s' "$BAD_REPO" | head -1)"
 else
@@ -326,7 +326,8 @@ for need in sysvinit-core live-config-sysvinit eudev elogind kdialog konsole; do
     grep -qx "$need" "$TMP/pkgs-list" && ok "packages.list inclui $need" || fail "packages.list sem $need"
 done
 # melhorias sobre a base Debian/Devuan: microcodigo de CPU, audio SOF e impressao
-for need in intel-microcode amd64-microcode firmware-sof-signed print-manager cups; do
+for need in intel-microcode amd64-microcode firmware-sof-signed print-manager cups \
+    simple-scan sane-airscan system-config-printer avahi-utils; do
     grep -qx "$need" "$TMP/pkgs-list" && ok "melhoria de uso diario no ISO: $need" || fail "melhoria ausente do ISO: $need"
 done
 # Som funciona no ISO: PipeWire + WirePlumber + Pulse + ALSA, iniciado sem systemd
@@ -567,13 +568,18 @@ if python3 packaging/kurani-magic/usr/local/bin/central-kurani --dry-run >"$TMP/
     else
         ok "central-kurani --dry-run sem comandos proibidos"
     fi
-    for a in loja loja-catalogo nvidia broadcom firmware codecs zram flatpak flatpak-update jogos gaming office kernel lts extras dev design brasil trabalho financas cidadao trim wallpapers sddm-wallpaper migrar spectacle aptfix repo grub timeshift update clean doctor services rescue help install logs about; do
+    for a in loja loja-catalogo nvidia broadcom firmware codecs zram flatpak flatpak-update jogos gaming office kernel lts kernels impressoras extras dev design brasil trabalho financas cidadao trim wallpapers sddm-wallpaper migrar spectacle aptfix repo grub backup timeshift update clean doctor services rescue help install logs about; do
         if grep -qE "^${a}[[:space:]]" "$TMP/dry"; then ok "ação dry-run presente: $a"; else fail "ação dry-run ausente: $a"; fi
     done
     if python3 packaging/kurani-magic/usr/local/bin/central-kurani --dry-run office 2>/dev/null | grep -q 'libreoffice-writer'; then
         ok "central-kurani --dry-run office mostra o comando do LibreOffice"
     else
         fail "central-kurani --dry-run office não mostrou o comando"
+    fi
+    if python3 packaging/kurani-magic/usr/local/bin/central-kurani --dry-run backup 2>/dev/null | grep -q 'kurani-backup-now'; then
+        ok "Central: botao 'Fazer backup agora' chama kurani-backup-now"
+    else
+        fail "Central sem acao backup/kurani-backup-now"
     fi
     if grep -q 'excalibur-backports' "$TMP/dry"; then ok "ações usam excalibur-backports"; else fail "ações sem referência ao backports"; fi
 else
@@ -678,15 +684,37 @@ for f in etc/issue etc/motd etc/lsb-release etc/default/grub.d/99-kurani-brandin
     [ -s "packaging/kurani-base-config/$f" ] && ok "branding Kurani: $f" || fail "branding ausente: $f"
 done
 GRUB_CFG="packaging/kurani-base-config/etc/default/grub.d/99-kurani-branding.cfg"
+GRUB_THEME_DIR="packaging/kurani-base-config/boot/grub/themes/kurani"
+GRUB_THEME_OK=1
+for f in theme.txt background.png kurani-tagline.pf2 kurani-menu.pf2 kurani-menu-bold.pf2 kurani-small.pf2 kurani-mono.pf2; do
+    [ -s "$GRUB_THEME_DIR/$f" ] || GRUB_THEME_OK=0
+done
+for style in menu select; do
+    for suf in c n s e w nw ne sw se; do
+        [ -s "$GRUB_THEME_DIR/${style}_${suf}.png" ] || GRUB_THEME_OK=0
+    done
+done
 if grep -q 'GRUB_DISTRIBUTOR="Kurani"' "$GRUB_CFG" \
-    && grep -qE '^[[:space:]]*GRUB_THEME=""' "$GRUB_CFG" \
+    && grep -qE '^[[:space:]]*GRUB_THEME="/boot/grub/themes/kurani/theme.txt"' "$GRUB_CFG" \
     && grep -qE '^[[:space:]]*GRUB_BACKGROUND=""' "$GRUB_CFG" \
+    && grep -qE '^[[:space:]]*GRUB_TIMEOUT="5"' "$GRUB_CFG" \
+    && grep -qE '^[[:space:]]*GRUB_TIMEOUT_STYLE="menu"' "$GRUB_CFG" \
+    && grep -qE '^[[:space:]]*GRUB_GFXMODE="1920x1080,1366x768,1024x768,auto"' "$GRUB_CFG" \
+    && grep -qE '^[[:space:]]*GRUB_GFXPAYLOAD_LINUX="keep"' "$GRUB_CFG" \
+    && grep -qE '^[[:space:]]*GRUB_DISABLE_OS_PROBER="false"' "$GRUB_CFG" \
     && grep -q 'nowatchdog' "$GRUB_CFG" && grep -q 'zswap.enabled=0' "$GRUB_CFG" \
-    && [ ! -e packaging/kurani-base-config/boot/grub/themes ] \
-    && ! find packaging -path '*/boot/grub/themes/*' | grep -q .; then
-    ok "GRUB sem tema visual (nem o starfield do Devuan) e com nowatchdog/zswap.enabled=0 (PCs antigos)"
+    && grep -q 'desktop-image: "background.png"' "$GRUB_THEME_DIR/theme.txt" \
+    && grep -q 'boot_menu' "$GRUB_THEME_DIR/theme.txt" \
+    && grep -q 'progress_bar' "$GRUB_THEME_DIR/theme.txt" \
+    && grep -q 'selected_item_pixmap_style' "$GRUB_THEME_DIR/theme.txt" \
+    && [ "$GRUB_THEME_OK" = 1 ] \
+    && grep -q 'KURANI_THEME_SRC' scripts/03-build-iso.sh \
+    && grep -q 'set theme=($root)/boot/grub/themes/kurani/theme.txt' scripts/03-build-iso.sh \
+    && [ -s "$GRUB_THEME_DIR/background.png" ] \
+    && [ "$(head -c 8 "$GRUB_THEME_DIR/background.png" | od -An -tx1 | tr -d ' \n')" = "89504e470d0a1a0a" ]; then
+    ok "GRUB com tema minimalista Kurani (wallpaper padrao escurecido, destaque dourado, fontes proprias) e nowatchdog/zswap.enabled=0"
 else
-    fail "GRUB ainda usa tema ou sem nowatchdog/zswap.enabled=0 para PCs antigos"
+    fail "GRUB sem o tema Kurani completo ou sem nowatchdog/zswap.enabled=0 para PCs antigos"
 fi
 # tuning para 10-15 anos: zram como swap (swappiness alta, page-cluster=0)
 if grep -q '^vm.swappiness=150' packaging/kurani-base-config/etc/sysctl.d/99-kurani.conf \
@@ -1016,6 +1044,52 @@ if KURANI_WALLPAPER_SYNC_NO_SUDO=1 KURANI_SDDM_DIR="$WP_DIR/sddm" KURANI_BACKGRO
 else
     fail "kurani-wallpaper-sync nao aplicou o wallpaper do Plasma no SDDM"
 fi
+# kurani-wallpaper-watch: roda no login e quando o wallpaper do Plasma muda
+WP_WATCH="packaging/kurani-magic/usr/local/bin/kurani-wallpaper-watch"
+WP_AUTO="packaging/kurani-magic/etc/xdg/autostart/kurani-wallpaper-watch.desktop"
+WP_SUDO="packaging/kurani-magic/etc/sudoers.d/kurani-wallpaper"
+if [ -x "$WP_WATCH" ] && [ -s "$WP_AUTO" ] && [ -s "$WP_SUDO" ] \
+    && grep -q '^Exec=/usr/local/bin/kurani-wallpaper-watch$' "$WP_AUTO" \
+    && grep -q '^NoDisplay=true$' "$WP_AUTO" \
+    && grep -q '^ALL ALL=(root) NOPASSWD: /usr/local/bin/kurani-wallpaper-sync --auto$' "$WP_SUDO" \
+    && grep -q '"--auto"' "$WP_WATCH" \
+    && grep -q 'sudo -n' "$WP_SYNC" && grep -q 'TARGET_HOME_REAL' "$WP_SYNC" \
+    && grep -q 'visudo -cqf /etc/sudoers.d/kurani-wallpaper' packaging/kurani-magic/DEBIAN/postinst \
+    && grep -q 'etc/sudoers.d' scripts/make-local-pkgs.sh; then
+    ok "kurani-wallpaper-watch: autostart no login, observa o appletsrc e sincroniza sem senha via sudoers"
+else
+    fail "kurani-wallpaper-watch/autostart/sudoers ausente ou incompleto"
+fi
+WPW="$TMP/wp-watch"
+rm -rf "$WPW"
+mkdir -p "$WPW/runtime"
+printf '[Containments][1]\n' > "$WPW/appletsrc"
+cat > "$WPW/fake-sync" <<'EOF'
+#!/bin/sh
+echo "$*" >> "$KURANI_WATCH_TEST_LOG"
+EOF
+chmod +x "$WPW/fake-sync"
+: > "$WPW/log"
+KURANI_PLASMA_CONFIG="$WPW/appletsrc" KURANI_WALLPAPER_SYNC="$WPW/fake-sync" \
+    KURANI_WATCH_TEST_LOG="$WPW/log" KURANI_WALLPAPER_WATCH_INTERVAL=0.1 \
+    XDG_RUNTIME_DIR="$WPW/runtime" \
+    python3 "$WP_WATCH" >/dev/null 2>&1 &
+WP_PID=$!
+sleep 0.4
+printf 'Image=file:///tmp/novo-wallpaper.jpg\n' >> "$WPW/appletsrc"
+i=0
+while [ "$i" -lt 25 ] && [ "$(wc -l < "$WPW/log" 2>/dev/null || echo 0)" -lt 2 ]; do
+    sleep 0.2; i=$((i + 1))
+done
+kill "$WP_PID" 2>/dev/null || true
+wait "$WP_PID" 2>/dev/null || true
+WPW_CALLS="$(wc -l < "$WPW/log" 2>/dev/null || echo 0)"
+if [ "$WPW_CALLS" -ge 2 ] && ! grep -qvx -- '--auto' "$WPW/log" \
+    && KURANI_WALLPAPER_SYNC="$WPW/fake-sync" python3 "$WP_WATCH" --once --dry-run | grep -q 'fake-sync --auto'; then
+    ok "kurani-wallpaper-watch: teste real sincronizou no login e de novo ao mudar o appletsrc"
+else
+    fail "kurani-wallpaper-watch nao detectou o login/mudanca do wallpaper (chamadas: $WPW_CALLS)"
+fi
 # kurani-migrate: guia a atualizacao 13.4.1 -> 26.12 sem reinstalar
 if [ -x packaging/kurani-magic/usr/local/bin/kurani-migrate ] \
     && bash packaging/kurani-magic/usr/local/bin/kurani-migrate --help 2>/dev/null | grep -q '26.12' \
@@ -1209,8 +1283,8 @@ fi
 # Ajuda: reescrita em Python/Qt6 com fallback de texto
 if [ -x packaging/kurani-magic/usr/local/bin/kurani-help ] \
     && head -1 packaging/kurani-magic/usr/local/bin/kurani-help | grep -q python \
-    && python3 packaging/kurani-magic/usr/local/bin/kurani-help --dry-run 2>/dev/null | grep -q '^aparencia' \
-    && python3 packaging/kurani-magic/usr/local/bin/kurani-help --text 2>/dev/null | grep -q 'Kurani 26.12'; then
+    && grep -q '^aparencia' < <(python3 packaging/kurani-magic/usr/local/bin/kurani-help --dry-run 2>/dev/null) \
+    && grep -q 'Kurani 26.12' < <(python3 packaging/kurani-magic/usr/local/bin/kurani-help --text 2>/dev/null); then
     ok "kurani-help: guia Python/Qt6 com --text/--dry-run e conteúdo Kurani 26.12"
 else
     fail "kurani-help sem modo texto/dry-run ou fora do padrão Python/Qt6"
@@ -1459,6 +1533,182 @@ else
     [ "$rc" -eq 3 ] && ok "init.d/zramswap status executou (zram parado neste host)" || fail "init.d/zramswap status retornou $rc"
 fi
 
+# --- atualizacoes de seguranca automaticas e aviso no Plasma ---
+UPD_CONF=packaging/kurani-base-config/etc/default/kurani-updates
+UPD_INIT=packaging/kurani-base-config/etc/init.d/kurani-updates
+UPD_RUN=packaging/kurani-base-config/usr/local/sbin/kurani-updates-run
+UPD_NOTIFY=packaging/kurani-base-config/usr/local/bin/kurani-update-notify
+UPD_DESK=packaging/kurani-base-config/etc/xdg/autostart/kurani-update-notify.desktop
+if [ -x "$UPD_INIT" ] && [ -x packaging/kurani-base-config/usr/local/sbin/kurani-updates-daemon ] \
+    && [ -x "$UPD_RUN" ] && [ -x "$UPD_NOTIFY" ] && [ -s "$UPD_DESK" ] \
+    && grep -q '^AUTO_SECURITY=1$' "$UPD_CONF" && grep -q '^CHECK_INTERVAL=86400$' "$UPD_CONF" \
+    && grep -q '^/etc/default/kurani-updates$' packaging/kurani-base-config/DEBIAN/conffiles \
+    && grep -q 'update-rc.d kurani-updates defaults' packaging/kurani-base-config/DEBIAN/postinst \
+    && grep -q 'update-rc.d -f kurani-updates remove' packaging/kurani-base-config/DEBIAN/postrm \
+    && grep -q 'kurani-updates' packaging/kurani-calamares/usr/lib/kurani/calamares-postinstall.sh \
+    && grep -q 'kurani-updates' "$UPD_INIT" && grep -q 'kurani-update-notify' "$UPD_DESK"; then
+    ok "atualizacoes: servico SysVinit kurani-updates, seguranca automatica, autostart e notificacao no Plasma"
+else
+    fail "atualizacoes: arquivos/servico/autostart de kurani-updates ausentes ou incompletos"
+fi
+if [ "$(grep -cE '^(libnotify-bin|libglib2.0-bin)$' config/packages.list)" -eq 2 ] \
+    && grep -q 'libnotify-bin' packaging/kurani-base-config/DEBIAN/control; then
+    ok "atualizacoes: libnotify-bin e libglib2.0-bin (gdbus) no ISO e recomendados pelo kurani-base-config"
+else
+    fail "atualizacoes: falta libnotify-bin/libglib2.0-bin no ISO ou em kurani-base-config"
+fi
+if KURANI_UPDATES_PIDFILE="$TMP/kurani-updates.pid" sh "$UPD_INIT" status >/dev/null 2>&1; then
+    fail "init.d/kurani-updates status deveria retornar 3 quando parado"
+else
+    rc=$?
+    [ "$rc" -eq 3 ] && ok "init.d/kurani-updates status executou (parado neste host)" || fail "init.d/kurani-updates status retornou $rc"
+fi
+if sh "$UPD_RUN" --dry-run >"$TMP/upd-dry" 2>&1 \
+    && grep -q 'apt-get update -qq' "$TMP/upd-dry" \
+    && grep -q 'disponiveis para atualizar' "$TMP/upd-dry"; then
+    ok "kurani-updates-run --dry-run mostra os comandos sem alterar o sistema"
+else
+    fail "kurani-updates-run --dry-run falhou: $(head -1 "$TMP/upd-dry" 2>/dev/null)"
+fi
+printf 'UPGRADABLE=5\n' > "$TMP/upd-status"
+printf 'freecad 1.0\nfirefox 140\nvlc 3.0\ngimp 2.10\nhtop 3.3\n' > "$TMP/upd-list"
+UPD_MSG=$(KURANI_UPDATES_STATUS="$TMP/upd-status" KURANI_UPDATES_LIST="$TMP/upd-list" sh "$UPD_NOTIFY" --text 2>&1)
+if printf '%s' "$UPD_MSG" | grep -q 'Há 5 atualizações disponíveis: freecad, firefox, vlc e mais 2.' \
+    && printf '%s' "$UPD_MSG" | grep -q 'Central Kurani'; then
+    ok "kurani-update-notify monta a mensagem de atualizacoes em pt-BR"
+else
+    fail "kurani-update-notify com mensagem inesperada: $UPD_MSG"
+fi
+mkdir -p "$TMP/notifybin" "$TMP/notifystate"
+printf '#!/bin/sh\necho "$*" >> "$NOTIFY_LOG"\n' > "$TMP/notifybin/notify-send"
+chmod +x "$TMP/notifybin/notify-send"
+NOTIFY_LOG="$TMP/notify.log" KURANI_UPDATES_STATUS="$TMP/upd-status" KURANI_UPDATES_LIST="$TMP/upd-list" \
+    XDG_STATE_HOME="$TMP/notifystate" DBUS_SESSION_BUS_ADDRESS="unix:path=/tmp/fake" \
+    PATH="$TMP/notifybin:$PATH" sh "$UPD_NOTIFY" >/dev/null 2>&1
+COUNT1=$(wc -l < "$TMP/notify.log" 2>/dev/null || echo 0)
+# nova verificacao com a mesma lista (outro horario) nao deve notificar de novo
+printf 'UPGRADABLE=5\nLAST_CHECK=2026-12-25T00:00:00-03:00\n' > "$TMP/upd-status"
+NOTIFY_LOG="$TMP/notify.log" KURANI_UPDATES_STATUS="$TMP/upd-status" KURANI_UPDATES_LIST="$TMP/upd-list" \
+    XDG_STATE_HOME="$TMP/notifystate" DBUS_SESSION_BUS_ADDRESS="unix:path=/tmp/fake" \
+    PATH="$TMP/notifybin:$PATH" sh "$UPD_NOTIFY" >/dev/null 2>&1
+COUNT2=$(wc -l < "$TMP/notify.log" 2>/dev/null || echo 0)
+if [ "$COUNT1" -eq 1 ] && [ "$COUNT2" -eq 1 ] && grep -q 'Atualizações do Kurani' "$TMP/notify.log" 2>/dev/null \
+    && grep -q '5 atualizações disponíveis' "$TMP/notify.log" 2>/dev/null; then
+    ok "kurani-update-notify notifica uma vez por lista e nao repete a mesma notificacao"
+else
+    fail "kurani-update-notify: notificacao esperada 1 vez, obtido $COUNT1 e $COUNT2"
+fi
+
+# --- backup facil: Timeshift preconfigurado e botao na Central ---
+BKP_SETUP=packaging/kurani-base-config/usr/local/sbin/kurani-backup-setup
+BKP_NOW=packaging/kurani-base-config/usr/local/bin/kurani-backup-now
+BKP_INIT=packaging/kurani-base-config/etc/init.d/kurani-backup-setup
+if [ -x "$BKP_SETUP" ] && [ -x "$BKP_NOW" ] && [ -x "$BKP_INIT" ] \
+    && grep -q 'update-rc.d kurani-backup-setup defaults' packaging/kurani-base-config/DEBIAN/postinst \
+    && grep -q 'update-rc.d -f kurani-backup-setup remove' packaging/kurani-base-config/DEBIAN/postrm \
+    && grep -q 'kurani-backup-setup' packaging/kurani-calamares/usr/lib/kurani/calamares-postinstall.sh \
+    && grep -q '"id": "backup"' packaging/kurani-magic/usr/local/bin/central-kurani \
+    && grep -q 'kurani-backup-now' packaging/kurani-magic/usr/local/bin/central-kurani \
+    && grep -q 'backup' packaging/kurani-magic/usr/local/bin/central-kurani; then
+    ok "backup: Timeshift preconfigurado (Btrfs/@/@home ou RSYNC), cron diario, servico init e botao 'Fazer backup agora' na Central"
+else
+    fail "backup: arquivos/servico/botao do backup com Timeshift ausentes ou incompletos"
+fi
+if KURANI_TIMESHIFT_CONFIG="$TMP/timeshift.json" \
+    sh "$BKP_SETUP" --dry-run >"$TMP/bkp-dry" 2>&1; then
+    if grep -q 'sem destino automatico' "$TMP/bkp-dry" \
+        || { grep -q '"btrfs_mode"' "$TMP/bkp-dry" && grep -q '/etc/cron.d/kurani-backup' "$TMP/bkp-dry"; }; then
+        ok "kurani-backup-setup --dry-run detecta o modo de backup sem gravar nada"
+    else
+        fail "kurani-backup-setup --dry-run com saida inesperada: $(head -1 "$TMP/bkp-dry")"
+    fi
+else
+    fail "kurani-backup-setup --dry-run falhou"
+fi
+if sh "$BKP_NOW" --dry-run >"$TMP/bkp-now" 2>&1 \
+    && grep -q 'kurani-backup-setup' "$TMP/bkp-now" \
+    && grep -q 'timeshift --create' "$TMP/bkp-now" \
+    && grep -q 'timeshift --list-snapshots' "$TMP/bkp-now"; then
+    ok "kurani-backup-now --dry-run mostra a configuracao e a criacao do snapshot"
+else
+    fail "kurani-backup-now --dry-run falhou ou sem os comandos esperados"
+fi
+
+# --- kurani-doctor: sugestoes de correcao com confirmacao ---
+DOC="packaging/kurani-magic/usr/local/bin/kurani-doctor"
+MAGIC_CMD="packaging/kurani-magic/usr/local/bin/kurani-magic-cmd"
+if bash "$DOC" --help 2>/dev/null | grep -q 'sugest' \
+    && grep -q 'collect_fixes' "$DOC" && grep -q 'add_fix' "$DOC" \
+    && grep -q 'Correções sugeridas' "$DOC" && grep -q 'kdialog --yesno' "$DOC" \
+    && grep -q -- '--confirmed' "$DOC" && grep -q -- '--confirmed' "$MAGIC_CMD" \
+    && grep -q 'Correções sugeridas' "$TMP/doc"; then
+    ok "kurani-doctor: relatorio com correcoes sugeridas, comando visivel e confirmacao antes de executar"
+else
+    fail "kurani-doctor sem sugestoes de correcao/confirmacao ou magic-cmd sem --confirmed"
+fi
+
+# --- kernels e entrada de reserva no GRUB (Central) ---
+KERNELS="packaging/kurani-magic/usr/local/bin/kurani-kernels"
+KDIR="$TMP/kernels"
+mkdir -p "$KDIR/boot" "$KDIR/grub.d"
+for v in 6.1-test 6.5-test 6.8-test; do
+    : > "$KDIR/boot/vmlinuz-$v"
+    : > "$KDIR/boot/initrd.img-$v"
+done
+KF_OLD=$(KURANI_FAKE_KERNELS="6.1-test,6.5-test,6.8-test" KURANI_RUNNING_KERNEL=6.8-test \
+    KURANI_BOOT_DIR="$KDIR/boot" KURANI_FAKE_KERNEL_PKGS="linux-image-6.1-test,linux-headers-6.1-test" \
+    python3 "$KERNELS" --remove-old --dry-run 2>&1)
+KF_LIST=$(KURANI_FAKE_KERNELS="6.1-test,6.8-test" KURANI_RUNNING_KERNEL=6.8-test \
+    KURANI_BOOT_DIR="$KDIR/boot" python3 "$KERNELS" --list 2>&1)
+KF_GRUB=$(KURANI_FAKE_KERNELS="6.1-test,6.8-test" KURANI_RUNNING_KERNEL=6.8-test \
+    KURANI_BOOT_DIR="$KDIR/boot" KURANI_GRUB_D_DIR="$KDIR/grub.d" \
+    KURANI_ROOT_UUID=uuid-teste KURANI_ROOT_FLAGS='rootflags=subvol=@' \
+    KURANI_DEFAULT_GRUB=/nao-existe python3 "$KERNELS" --fallback --dry-run 2>&1)
+if [ -x "$KERNELS" ] \
+    && python3 packaging/kurani-magic/usr/local/bin/central-kurani --dry-run kernels 2>/dev/null | grep -q '^/usr/local/bin/kurani-kernels$' \
+    && printf '%s\n' "$KF_LIST" | grep -q 'Kernel em uso: 6.8-test' \
+    && printf '%s\n' "$KF_OLD" | grep -q 'apt-get purge -y.*linux-image-6.1-test' \
+    && printf '%s\n' "$KF_OLD" | grep -q 'Mantendo: 6.5-test, 6.8-test' \
+    && printf '%s\n' "$KF_GRUB" | grep -q "menuentry 'Kurani (kernel de reserva: 6.1-test)'" \
+    && printf '%s\n' "$KF_GRUB" | grep -q 'root=UUID=uuid-teste' \
+    && printf '%s\n' "$KF_GRUB" | grep -q 'rootflags=subvol=@' \
+    && grep -q 'do_fallback' "$KERNELS" && grep -q 'update-grub' "$KERNELS"; then
+    ok "Central/kurani-kernels: lista kernels, remove antigos mantendo atual+reserva e cria entrada de reserva no GRUB"
+else
+    fail "kurani-kernels/Central sem lista, remocao segura ou entrada de reserva no GRUB"
+fi
+
+# --- assistente de impressoras e scanners (Central) ---
+IMPRESSORAS="packaging/kurani-magic/usr/local/bin/kurani-impressoras"
+if [ -x "$IMPRESSORAS" ] \
+    && python3 "$IMPRESSORAS" --text 2>/dev/null | grep -q 'Impressoras e scanners do Kurani' \
+    && python3 "$IMPRESSORAS" --dry-run 2>/dev/null | grep -q 'system-config-printer' \
+    && python3 "$IMPRESSORAS" --dry-run 2>/dev/null | grep -q 'simple-scan' \
+    && python3 "$IMPRESSORAS" --dry-run 2>/dev/null | grep -q 'localhost:631' \
+    && python3 packaging/kurani-magic/usr/local/bin/central-kurani --dry-run impressoras 2>/dev/null | grep -q '^/usr/local/bin/kurani-impressoras$' \
+    && grep -q 'lpinfo' "$IMPRESSORAS" && grep -q 'scanimage' "$IMPRESSORAS" \
+    && grep -q 'avahi-browse' "$IMPRESSORAS" && grep -q 'install_command' "$IMPRESSORAS"; then
+    ok "Central/kurani-impressoras: detecta CUPS/rede/SANE e abre Print Manager, CUPS, Simple Scan e instalacao"
+else
+    fail "kurani-impressoras/Central sem deteccao ou fluxos de instalacao"
+fi
+
+# --- CI: teste real de migracao 13.4.1 -> 26.12 ---
+MIG_CI="scripts/test-migrate-ci.sh"
+if [ -x "$MIG_CI" ] && bash -n "$MIG_CI" \
+    && [ -s .github/workflows/migrate-test.yml ] \
+    && grep -q 'scripts/test-migrate-ci.sh' .github/workflows/migrate-test.yml \
+    && grep -q 'fetch-depth: 0' .github/workflows/migrate-test.yml \
+    && grep -q 'debian:trixie' .github/workflows/migrate-test.yml \
+    && grep -q 'KURANI_OLD_COMMIT' .github/workflows/migrate-test.yml \
+    && grep -q '13.4.1' "$MIG_CI" && grep -q '26.12' "$MIG_CI" \
+    && grep -q 'kurani-migrate --dry-run' "$MIG_CI" \
+    && grep -q 'full-upgrade' "$MIG_CI" && grep -q 'dpkg-divert' "$MIG_CI"; then
+    ok "CI migracao: workflow instala base 13.4.1 em container, roda kurani-migrate --dry-run e upgrade real dos kurani-*"
+else
+    fail "workflow/script de teste real da migracao 13.4.1 -> 26.12 ausente ou incompleto"
+fi
+
 # ===========================================================================
 sec "5. Smoke test da ISO"
 if [ "$CHECK_ISO" -eq 0 ]; then
@@ -1485,7 +1735,7 @@ else
         # xorriso -find aceita um único caminho raiz e imprime os caminhos
         # entre aspas simples ('/live/vmlinuz'); removemos as aspas.
         xorriso -indev "$ISO_PATH" -find / -type f 2>/dev/null | tr -d "'" >"$TMP/files" || true
-        for need in /live/vmlinuz /live/initrd.img /live/filesystem.squashfs /boot/grub/grub.cfg /.disk/packages.manifest /.disk/backports.policy; do
+        for need in /live/vmlinuz /live/initrd.img /live/filesystem.squashfs /boot/grub/grub.cfg /boot/grub/themes/kurani/theme.txt /boot/grub/themes/kurani/background.png /.disk/packages.manifest /.disk/backports.policy; do
             if grep -qx "$need" "$TMP/files"; then ok "ISO contém $need"; else fail "ISO sem $need"; fi
         done
         xorriso -osirrox on -indev "$ISO_PATH" -extract /boot/grub/grub.cfg "$TMP/grub.cfg" >/dev/null 2>&1 || true
@@ -1493,6 +1743,11 @@ else
             ok "GRUB: boot=live e username=kurani configurados"
         else
             fail "GRUB sem parâmetros live esperados"
+        fi
+        if [ -f "$TMP/grub.cfg" ] && grep -q 'theme=.*boot/grub/themes/kurani/theme.txt' "$TMP/grub.cfg"; then
+            ok "GRUB da ISO: tema Kurani carregado"
+        else
+            fail "GRUB da ISO sem tema Kurani"
         fi
     else
         warn "xorriso ausente; checagens estruturais da ISO puladas."

@@ -37,8 +37,11 @@ case "$1" in
                     --remove --rename "$f" >/dev/null 2>&1 || true
             fi
         done
+        [ -x /etc/init.d/kurani-updates ] && /etc/init.d/kurani-updates stop >/dev/null 2>&1 || true
         update-rc.d -f zramswap remove >/dev/null 2>&1 || true
         update-rc.d -f kurani-bootcheck remove >/dev/null 2>&1 || true
+        update-rc.d -f kurani-updates remove >/dev/null 2>&1 || true
+        update-rc.d -f kurani-backup-setup remove >/dev/null 2>&1 || true
         ;;
 esac
 

@@ -47,10 +47,14 @@ Para gravar em um pendrive, use o Balena Etcher ou o comando `dd`. Depois é só
 
 - **Central Kurani:** instale programas, drivers e extras, atualize o sistema e faça reparos.
 - **Atualizar o sistema:** um clique na tela de boas-vindas ou o comando `kurani-update`.
-- **Migrar da 13.4.1 para a 26.12:** `sudo kurani-migrate` ou Central > Sistema > Migrar 13.4.1 para 26.12. Atualiza sem reinstalar, garante os wallpapers novos e leva o wallpaper do Plasma para o SDDM.
-- **Tela de login com o seu wallpaper:** `kurani-wallpaper-sync` copia o papel de parede atual do Plasma para o SDDM (tema Breeze), mantendo a logo do Kurani.
+- **Atualizações de segurança automáticas:** o serviço SysVinit `kurani-updates` instala sozinho as atualizações de segurança e mostra uma notificação no Plasma quando há outras atualizações disponíveis. Configuração em `/etc/default/kurani-updates`.
+- **Backup fácil do sistema:** o Timeshift já vem configurado (snapshots diários no Btrfs; modo RSYNC quando há uma partição de backup) e a Central Kurani tem o botão **Fazer backup agora**. Para restaurar, use **Backups com Timeshift**.
+- **Migrar da 13.4.1 para a 26.12:** `sudo kurani-migrate` ou Central > Sistema > Migrar 13.4.1 para 26.12. Atualiza sem reinstalar, garante os wallpapers novos e leva o wallpaper do Plasma para o SDDM. O CI testa a migração real em container Debian 13 (`migrate-test.yml`).
+- **Tela de login com o seu wallpaper:** o `kurani-wallpaper-sync` copia o papel de parede atual do Plasma para o SDDM (tema Breeze), mantendo a logo do Kurani. Isso é automático no login e quando você troca o papel de parede (`kurani-wallpaper-watch`), sem comando nem botão.
+- **Diagnóstico com correção:** o `kurani-doctor` mostra o relatório e sugere o comando para cada problema; você confirma antes de executar.
+- **Kernels e boot:** na Central, **Kernels e recuperação de boot** lista os kernels, remove versões antigas com segurança e cria uma entrada de reserva no GRUB para o kernel anterior. O GRUB usa o tema minimalista Kurani, com o wallpaper padrão escurecido e destaque dourado.
+- **Impressoras e scanners:** na Central, **Impressoras e scanners** detecta impressoras de rede e scanners e reúne Print Manager, painel do CUPS, Simple Scan e a instalação das ferramentas.
 - **Ajuda:** tópicos em português sobre o sistema.
-- **Diagnóstico:** o comando `kurani-doctor` mostra o que pode estar com problema.
 
 O repositório de programas do Kurani já vem configurado. Para atualizar ou consertar, use a Central ou o comando `kurani-update`.
 

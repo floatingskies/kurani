@@ -4,7 +4,7 @@
 
 O Kurani instala o kernel atual do `excalibur-backports` e mantém o kernel LTS 6.12 da base. O `update-grub` gera uma entrada para cada kernel; se o kernel novo falhar, escolha o LTS no menu do GRUB. Para regenerar o menu, use a ação **Regenerar o GRUB** na Central ou `sudo update-grub`.
 
-Com a raiz em Btrfs, o **Timeshift** (ação **Backups com Timeshift** na Central) cria snapshots e permite restaurar o sistema em modo Btrfs. Em disco ext4, use o Timeshift em modo RSYNC. O `kurani-doctor` informa o sistema de arquivos da raiz e se o Timeshift está instalado.
+Com a raiz em Btrfs (`@` e `@home`), o Kurani já configura o **Timeshift** para snapshots nativos diários (`/etc/cron.d/kurani-backup`), e a ação **Fazer backup agora** na Central cria um ponto na hora. Em disco ext4/xfs, o Timeshift usa o modo RSYNC: o Kurani configura sozinho se houver uma única partição Linux desmontada; se não houver, abra **Backups com Timeshift** e escolha o destino uma vez. Para restaurar, use **Backups com Timeshift** ou o `kurani-rescue`. O `kurani-doctor` informa o sistema de arquivos da raiz e se o backup automático está configurado.
 
 ## Migrar da 13.4.1 para a 26.12
 

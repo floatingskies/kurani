@@ -1,0 +1,59 @@
+name: Test Kurani migration 13.4.1 -> 26.12
+
+# Teste real da migracao em container Debian 13 (trixie):
+#   - instala a base 13.4.1 gerada a partir do commit d41d335 (ultima 13.4.1);
+#   - roda kurani-migrate --dry-run;
+#   - gera o repositorio local 26.12 e roda o kurani-migrate de verdade
+#     (apt full-upgrade dos pacotes kurani-*), conferindo versoes, os-release,
+#     dpkg-divert e os arquivos novos da 26.12.
+# O verify-repo.sh confere textos e regras; este job exercita o dpkg/apt real.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "packaging/**"
+      - "scripts/test-migrate-ci.sh"
+      - "scripts/make-local-pkgs.sh"
+      - "scripts/build-repo.sh"
+      - "repo/**"
+      - ".github/workflows/migrate-test.yml"
+  pull_request:
+    paths:
+      - "packaging/**"
+      - "scripts/test-migrate-ci.sh"
+      - "scripts/make-local-pkgs.sh"
+      - "scripts/build-repo.sh"
+      - "repo/**"
+      - ".github/workflows/migrate-test.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kurani-migrate-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  migrate-real:
+    name: Migração real 13.4.1 -> 26.12 (container Debian 13)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout (histórico completo para extrair a base 13.4.1)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Rodar kurani-migrate --dry-run e upgrade real no container
+        run: |
+          set -euo pipefail
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/workspace" \
+            -w /workspace \
+            -e DEBIAN_FRONTEND=noninteractive \
+            -e KURANI_OLD_COMMIT=d41d335779724880457c1128ff76b265a4b62036 \
+            debian:trixie \
+            bash -c 'apt-get update >/dev/null && apt-get install -y --no-install-recommends git ca-certificates >/dev/null && git config --global --add safe.directory /workspace && bash scripts/test-migrate-ci.sh'

@@ -28,7 +28,8 @@ TOPICS = [
 repositório APT próprio assinado.</p>
 <ul>
 <li><b>Central Kurani</b> (ícone na Área de Trabalho): instala drivers, firmwares,
-jogos, extras da comunidade (wallpapers), repara o APT, faz backup,
+jogos, extras da comunidade (wallpapers), gerencia kernels e a entrada de
+reserva do GRUB, configura impressoras e scanners, repara o APT, faz backup,
 abre a recuperação e o diagnóstico.</li>
 <li><b>Instalar Kurani</b> (Calamares): instala no disco com GRUB BIOS/UEFI e
 remove os resíduos do modo live.</li>
@@ -50,10 +51,12 @@ Clique com o botão direito na Área de Trabalho &gt;
 <b>Configurar Área de Trabalho</b> &gt; <b>Papel de parede</b>. As imagens
 aparecem no seletor nativo do KDE (<code>/usr/share/wallpapers/</code>) e os
 arquivos originais ficam em <code>/usr/share/backgrounds/kurani/</code>.</p>
-<p>Para usar o wallpaper atual do Plasma também na tela de login (SDDM, tema
-Breeze), rode <code>kurani-wallpaper-sync</code> ou use a Central Kurani &gt;
-Comunidade &gt; <b>Wallpaper do Plasma no SDDM</b>. O script mantém a logo do
-Kurani e o novo fundo aparece na próxima tela de login.</p>
+<p>O wallpaper atual do Plasma vai sozinho para a tela de login (SDDM, tema
+Breeze) no login e sempre que você troca o papel de parede: o observador
+<code>kurani-wallpaper-watch</code> cuida disso em segundo plano, sem pedir
+senha. O script mantém a logo do Kurani e o novo fundo aparece na próxima
+tela de login. Se quiser rodar à mão, use <code>kurani-wallpaper-sync</code>
+ou a Central Kurani &gt; Comunidade &gt; <b>Wallpaper do Plasma no SDDM</b>.</p>
 <p>Os wallpapers <b>Kurani Calma</b> têm uma zona calma (gradiente inferior e
 vinheta suave) para o painel e os rótulos ficarem legíveis. O Konsole usa o
 perfil <b>Kurani</b> de baixo brilho com margem interna, alinhado ao Qt6 e ao
@@ -130,6 +133,27 @@ comando <code>kurani-update</code> (que também garante o repositório oficial d
 Kurani). O repositório já vem pré-instalado e assinado no ISO e no sistema
 instalado: <code>/etc/apt/sources.list.d/kurani.list</code> +
 <code>/usr/share/keyrings/kurani-archive-keyring.gpg</code>.</p>
+<p><b>Automático:</b> o serviço SysVinit <code>kurani-updates</code> roda depois
+do boot e a cada 24 horas. Ele instala sozinho as atualizações de segurança
+(<code>excalibur-security</code>) e mostra uma notificação no Plasma quando há
+outras atualizações disponíveis. Para ver agora: <code>sudo kurani-updates-run</code>.
+Para desligar a instalação automática, coloque <code>AUTO_SECURITY=0</code> em
+<code>/etc/default/kurani-updates</code>.</p>
+<p><b>Tema do GRUB:</b> o menu de boot usa o tema Kurani, com o wallpaper
+padrão escurecido, letreiro branco e destaque dourado. Para aplicar depois de
+mudar kernels ou configurações, rode <code>sudo update-grub</code>.</p>
+<p><b>Kernels e boot:</b> na Central Kurani &gt; Hardware &gt;
+<b>Kernels e recuperação de boot</b> você vê os kernels instalados, remove
+versões antigas com segurança (mantém o kernel em uso e o de reserva) e cria
+uma entrada de reserva no GRUB para o kernel anterior, útil se o kernel novo
+falhar. O comando de cada etapa aparece antes de confirmar.</p>
+<p><b>Impressoras e scanners:</b> na Central Kurani &gt; Aplicativos &gt;
+<b>Impressoras e scanners</b> o assistente detecta impressoras de rede (CUPS)
+e scanners (SANE/sane-airscan) e reúne os fluxos: configurar impressoras
+(Print Manager/system-config-printer), painel do CUPS, Simple Scan e lista de
+scanners. Se faltar alguma ferramenta, ele mostra o comando de instalação e
+pede confirmação.</p>
+<p><b>Backup do sistema:</b> o Timeshift já vem configurado (snapshots diários no Btrfs com <code>@</code>/<code>@home</code>; modo RSYNC quando há uma partição de backup). Na Central, clique em <b>Fazer backup agora</b> para criar um ponto de restauração na hora (ou rode <code>sudo kurani-backup-now</code>). Para ver, restaurar ou excluir backups, use <b>Backups com Timeshift</b>. O <code>/home</code> fica fora dos snapshots do sistema; guarde seus arquivos pessoais em outro local ou pasta.</p>
 <p>Kernel mais novo (backports do Excalibur, opcional):</p>
 <pre>sudo apt update
 sudo apt -t excalibur-backports install linux-image-amd64 linux-headers-amd64
@@ -226,7 +250,8 @@ troque o papel de parede (os do Kurani aparecem na lista).</li>
 <pre>man COMANDO      ou      COMANDO --help
 df -h                    # espaço livre em disco
 free -h                  # memória e swap
-kurani-doctor --text     # diagnóstico do sistema</pre>
+kurani-doctor --text     # diagnóstico do sistema com sugestões de correção
+kurani-doctor            # mostra o relatório e oferece corrigir com confirmação</pre>
 """),
 ]
 

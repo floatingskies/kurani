@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Kurani Update Notify
+Name[pt_BR]=Aviso de atualizações do Kurani
+Comment=Shows a Plasma notification when updates are available.
+Comment[pt_BR]=Mostra uma notificação no Plasma quando há atualizações disponíveis.
+Exec=/usr/local/bin/kurani-update-notify
+Icon=kurani-logo-symbolic
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

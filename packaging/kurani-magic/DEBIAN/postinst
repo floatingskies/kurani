@@ -15,6 +15,15 @@ if [ "$1" = "configure" ]; then
         chmod 0755 /var/log/kurani 2>/dev/null || true
         chmod 0644 /var/log/kurani/central-kurani.log 2>/dev/null || true
     fi
+    # Regra do sudoers para o observador atualizar o SDDM sem pedir senha.
+    if [ -f /etc/sudoers.d/kurani-wallpaper ]; then
+        chown root:root /etc/sudoers.d/kurani-wallpaper 2>/dev/null || true
+        chmod 0440 /etc/sudoers.d/kurani-wallpaper 2>/dev/null || true
+        if command -v visudo >/dev/null 2>&1 \
+            && ! visudo -cqf /etc/sudoers.d/kurani-wallpaper >/dev/null 2>&1; then
+            rm -f /etc/sudoers.d/kurani-wallpaper
+        fi
+    fi
 fi
 
 exit 0

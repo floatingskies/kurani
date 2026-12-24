@@ -1,0 +1,80 @@
+#!/bin/sh
+### BEGIN INIT INFO
+# Provides:          kurani-updates
+# Required-Start:    $local_fs $network
+# Required-Stop:     $local_fs
+# Default-Start:     2 3 4 5
+# Default-Stop:      0 1 6
+# Short-Description: Atualizacoes de seguranca automaticas e aviso de atualizacoes
+# Description:       Servico SysVinit do Kurani. Roda kurani-updates-run depois
+#                    do boot e a cada 24 horas (config em /etc/default/kurani-updates):
+#                    instala atualizacoes da suite de seguranca e grava a lista
+#                    de atualizacoes disponiveis para o aviso no Plasma.
+### END INIT INFO
+
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+NAME=kurani-updates
+DAEMON=/usr/local/sbin/kurani-updates-daemon
+PIDFILE=${KURANI_UPDATES_PIDFILE:-/run/kurani-updates.pid}
+
+log() { echo "[$NAME] $*"; }
+
+is_running() {
+    [ -s "$PIDFILE" ] || return 1
+    pid=$(cat "$PIDFILE" 2>/dev/null)
+    case "$pid" in ''|*[!0-9]*) return 1 ;; esac
+    kill -0 "$pid" 2>/dev/null
+}
+
+start() {
+    if is_running; then
+        log "ja esta ativo (pid $(cat "$PIDFILE"))."
+        return 0
+    fi
+    rm -f "$PIDFILE"
+    if [ ! -x "$DAEMON" ]; then
+        log "erro: $DAEMON nao encontrado."
+        return 1
+    fi
+    if command -v start-stop-daemon >/dev/null 2>&1; then
+        start-stop-daemon --start --background --make-pidfile \
+            --pidfile "$PIDFILE" --exec "$DAEMON" --
+    else
+        "$DAEMON" &
+        echo "$!" > "$PIDFILE"
+    fi
+    log "iniciado."
+}
+
+stop() {
+    if ! is_running; then
+        rm -f "$PIDFILE"
+        log "ja esta parado."
+        return 0
+    fi
+    pid=$(cat "$PIDFILE" 2>/dev/null)
+    if command -v start-stop-daemon >/dev/null 2>&1; then
+        start-stop-daemon --stop --quiet --pidfile "$PIDFILE" --retry TERM/5/KILL/5
+    else
+        kill "$pid" 2>/dev/null || true
+    fi
+    rm -f "$PIDFILE"
+    log "parado."
+}
+
+status() {
+    if is_running; then
+        log "esta ativo (pid $(cat "$PIDFILE"))."
+        return 0
+    fi
+    log "esta parado."
+    return 3
+}
+
+case "$1" in
+    start)   start ;;
+    stop)    stop ;;
+    restart|force-reload) stop; start ;;
+    status)  status ;;
+    *) echo "Uso: $0 {start|stop|restart|status}" >&2; exit 2 ;;
+esac

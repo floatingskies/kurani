@@ -35,6 +35,8 @@ MAGIC = "/usr/local/bin/kurani-magic-cmd"
 DOCTOR = "/usr/local/bin/kurani-doctor"
 SERVICES = "/usr/local/bin/kurani-services"
 RESCUE = "/usr/local/bin/kurani-rescue"
+KERNELS = "/usr/local/bin/kurani-kernels"
+IMPRESSORAS = "/usr/local/bin/kurani-impressoras"
 HELP = "/usr/local/bin/kurani-help"
 INSTALL = "/usr/local/bin/kurani-install"
 BRASIL = "/usr/local/bin/kurani-brasil"
@@ -129,6 +131,16 @@ ACTIONS = [
         "tool": DOCTOR,
     },
     {
+        "id": "impressoras",
+        "title": "Impressoras e scanners",
+        "desc": "Detecta impressoras (CUPS e rede) e scanners (SANE/sane-airscan) e reúne os fluxos de instalação e uso: Print Manager/system-config-printer, painel do CUPS, Simple Scan e lista de scanners.",
+        "cat": "apps",
+        "icon": "printer",
+        "badge": "Assistente",
+        "pkgs": [],
+        "tool": IMPRESSORAS,
+    },
+    {
         "id": "office",
         "title": "LibreOffice Fresh",
         "desc": "Instala/atualiza LibreOffice Fresh do backports: Writer, Calc, Impress, Draw, GTK3 e português.",
@@ -208,6 +220,16 @@ ACTIONS = [
         "badge": "LTS",
         "pkgs": [],
         "cmd": "apt-get update && apt-get install -y -t excalibur linux-image-amd64 linux-headers-amd64 && update-grub && echo \"Kernel LTS (base 6.12) instalado. Escolha no GRUB se precisar.\"",
+    },
+    {
+        "id": "kernels",
+        "title": "Kernels e recuperação de boot",
+        "desc": "Lista os kernels instalados, remove versões antigas com segurança (mantendo o kernel atual e o de reserva) e cria uma entrada de reserva no GRUB para o kernel anterior caso o kernel novo falhe.",
+        "cat": "hardware",
+        "icon": "computer",
+        "badge": "Boot",
+        "pkgs": [],
+        "tool": KERNELS,
     },
     {
         "id": "trim",
@@ -485,9 +507,19 @@ ACTIONS = [
         "cmd": "update-grub && echo \"GRUB atualizado.\"",
     },
     {
+        "id": "backup",
+        "title": "Fazer backup agora",
+        "desc": "Cria um ponto de restauração do sistema com o Timeshift. No Btrfs é um snapshot rápido; o backup diário já vem configurado (7 diários, 4 semanais e 2 mensais).",
+        "cat": "sistema",
+        "icon": "document-save",
+        "badge": "Backup",
+        "pkgs": ["timeshift"],
+        "cmd": "/usr/local/bin/kurani-backup-now",
+    },
+    {
         "id": "timeshift",
         "title": "Backups com Timeshift",
-        "desc": "Instala o Timeshift (se faltar) e abre a interface para criar/restaurar snapshots do sistema.",
+        "desc": "Instala o Timeshift (se faltar) e abre a interface para ver, restaurar ou excluir pontos de backup e escolher outro destino.",
         "cat": "sistema",
         "icon": "document-save",
         "badge": "Backup",
@@ -559,7 +591,7 @@ ACTIONS = [
 ]
 
 ACTIONS_BY_ID = {a["id"]: a for a in ACTIONS}
-SHORTCUT_IDS = ["update", "loja", "brasil", "trabalho", "financas", "doctor", "office", "kernel", "rescue"]
+SHORTCUT_IDS = ["update", "backup", "loja", "brasil", "trabalho", "financas", "doctor", "office", "kernel", "rescue"]
 
 
 # ---------------------------------------------------------------------------

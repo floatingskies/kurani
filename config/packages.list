@@ -178,6 +178,9 @@ bluez
 bluez-firmware
 lm-sensors
 # Utilitários leves que melhoram o uso no dia a dia
+# Aviso de atualizações no Plasma (kurani-update-notify) e fallback D-Bus
+libnotify-bin
+libglib2.0-bin
 ark
 okular
 kcalc
@@ -202,9 +205,15 @@ kdegraphics-thumbnailers
 kio-extras
 kde-config-gtk-style
 p7zip-full
-# Impressão: gerenciador de impressoras do Plasma + servidor CUPS
+# Impressão e digitalização: gerenciador do Plasma, CUPS, Print Manager,
+# Simple Scan e descoberta de rede (SANE/airscan/avahi)
 print-manager
 cups
+simple-scan
+sane-airscan
+sane-utils
+system-config-printer
+avahi-utils
 # fastfetch: info do sistema no terminal. O rebuild +kurani1 (do repositório APT)
 # traz a logo do Kurani (kurani-logo.txt) em azul-marinho.
 fastfetch

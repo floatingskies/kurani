@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Kurani Wallpaper Sync
+Name[pt_BR]=Sincronizar wallpaper do Plasma com o SDDM
+Comment=Leva o wallpaper atual do Plasma para a tela de login (SDDM) no login e quando o papel de parede muda.
+Comment[pt_BR]=Leva o wallpaper atual do Plasma para a tela de login (SDDM) no login e quando o papel de parede muda.
+Exec=/usr/local/bin/kurani-wallpaper-watch
+Icon=preferences-desktop-wallpaper
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
+OnlyShowIn=KDE;

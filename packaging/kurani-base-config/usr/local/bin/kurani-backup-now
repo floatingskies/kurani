@@ -1,0 +1,93 @@
+#!/bin/sh
+# Kurani (kurani-next) - kurani-backup-now
+# ---------------------------------------------------------------------------
+# Cria na hora um ponto de restauracao do sistema com o Timeshift.
+# O backup diario automatico fica em /etc/cron.d/kurani-backup (configurado
+# por kurani-backup-setup). No Btrfs o snapshot e rapido; no modo RSYNC os
+# arquivos vao para a particao de backup escolhida.
+#
+# Uso:
+#   kurani-backup-now            cria o backup agora (pede root se preciso)
+#   kurani-backup-now --dry-run  mostra o que seria executado
+#   kurani-backup-now --help
+# ---------------------------------------------------------------------------
+set -u
+
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+CONFIG=${KURANI_TIMESHIFT_CONFIG:-/etc/timeshift/timeshift.json}
+SETUP=/usr/local/sbin/kurani-backup-setup
+
+DRY=0
+case "${1:-}" in
+    --dry-run) DRY=1 ;;
+    --help|-h)
+        echo "kurani-backup-now - cria um ponto de restauracao do sistema com Timeshift"
+        echo "  kurani-backup-now            configura (se preciso) e cria o backup agora"
+        echo "  kurani-backup-now --dry-run  mostra os comandos, sem executar"
+        exit 0
+        ;;
+    "") ;;
+    *) echo "ERRO: opcao desconhecida: $1 (use --dry-run ou --help)" >&2; exit 2 ;;
+esac
+
+if [ "$DRY" -eq 1 ]; then
+    echo "# Kurani: backup manual do sistema com Timeshift"
+    echo "$SETUP"
+    echo "timeshift --create --comments \"Backup manual do Kurani\" --tags O --scripted"
+    echo "timeshift --list-snapshots"
+    exit 0
+fi
+
+if [ "$(id -u)" -ne 0 ]; then
+    if command -v sudo >/dev/null 2>&1; then
+        exec sudo /usr/local/bin/kurani-backup-now "$@"
+    elif command -v pkexec >/dev/null 2>&1; then
+        exec pkexec /usr/local/bin/kurani-backup-now "$@"
+    else
+        echo "ERRO: execute como root." >&2
+        exit 1
+    fi
+fi
+
+if grep -q 'boot=live' /proc/cmdline 2>/dev/null || [ -d /run/live ]; then
+    echo "ERRO: no sistema ao vivo nao ha backup do sistema para criar."
+    exit 1
+fi
+
+if ! command -v timeshift >/dev/null 2>&1; then
+    echo "Instalando o Timeshift..."
+    if ! apt-get update -qq || ! apt-get install -y timeshift; then
+        echo "ERRO: nao foi possivel instalar o Timeshift."
+        exit 1
+    fi
+fi
+
+# Garante a configuracao automatica (Btrfs/@/@home ou particao RSYNC).
+if [ -x "$SETUP" ]; then
+    "$SETUP" >/dev/null 2>&1 || true
+fi
+
+if [ ! -s "$CONFIG" ] \
+    || ! grep -q '"do_first_run"[[:space:]]*:[[:space:]]*"false"' "$CONFIG" 2>/dev/null; then
+    echo "O Timeshift ainda nao tem um destino de backup configurado."
+    echo "Abra a Central Kurani > Backups com Timeshift, escolha o disco/particao de backup em Configuracoes e tente de novo."
+    echo "No Btrfs com subvolumes @ e @home (padrao do Kurani), o Kurani configura isso sozinho."
+    exit 1
+fi
+
+UUID=$(sed -n 's/.*"backup_device_uuid"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$CONFIG" | head -1)
+if [ -z "$UUID" ] || [ ! -e "/dev/disk/by-uuid/$UUID" ]; then
+    echo "ERRO: o destino de backup configurado (${UUID:-vazio}) nao foi encontrado."
+    echo "Conecte o disco de backup ou escolha outro em Backups com Timeshift."
+    exit 1
+fi
+
+echo "Criando backup do sistema com Timeshift..."
+if timeshift --create --comments "Backup manual do Kurani" --tags O --scripted; then
+    echo "Backup criado com sucesso."
+    timeshift --list-snapshots 2>/dev/null | sed -n '1,12p' || true
+    exit 0
+fi
+
+echo "ERRO: o Timeshift nao conseguiu criar o backup. Veja /var/log/timeshift/ ou abra Backups com Timeshift."
+exit 1

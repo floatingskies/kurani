@@ -143,13 +143,27 @@ printf 'Kurani 26.12 - Devuan Excalibur (Debian 13) - SysVinit - KDE Plasma 6\n'
 printf 'kurani-next\n' > "$ISO_DIR/.disk/base_installable"
 
 # --- Configuração do GRUB (BIOS + UEFI) ---
+# Tema minimalista do Kurani (wallpaper padrao escurecido + destaque dourado).
+KURANI_THEME_SRC="$REPO_ROOT/packaging/kurani-base-config/boot/grub/themes/kurani"
+if [ -d "$KURANI_THEME_SRC" ]; then
+    mkdir -p "$ISO_DIR/boot/grub/themes"
+    cp -a "$KURANI_THEME_SRC" "$ISO_DIR/boot/grub/themes/"
+fi
 cat > "$ISO_DIR/boot/grub/grub.cfg" <<'EOF'
 # Kurani (kurani-next) - menu de boot da ISO Live
 # Base: Devuan Excalibur (Debian Trixie) com SysVinit (sem systemd).
 # live-config-sysvinit cria o usuário live "kurani" durante o boot.
 set default=0
 set timeout=5
+set gfxmode=1920x1080,1366x768,1024x768,auto
+set gfxpayload=keep
 insmod all_video
+insmod gfxterm
+insmod gfxmenu
+insmod png
+terminal_output gfxterm
+set theme=($root)/boot/grub/themes/kurani/theme.txt
+export theme
 
 menuentry "Kurani Live (kurani-next) — iniciar" --class kurani --class linux {
     linux /live/vmlinuz boot=live components username=kurani quiet splash nowatchdog zswap.enabled=0

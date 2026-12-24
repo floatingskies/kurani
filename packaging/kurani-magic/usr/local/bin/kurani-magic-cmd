@@ -17,10 +17,12 @@ set -u
 
 DRY_RUN=0
 TEXT_MODE=0
+CONFIRMED=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --dry-run) DRY_RUN=1; shift ;;
         --text)    TEXT_MODE=1; shift ;;
+        --confirmed) CONFIRMED=1; shift ;;
         --)        shift; break ;;
         *)         break ;;
     esac
@@ -79,7 +81,9 @@ if [ "$DRY_RUN" -eq 1 ]; then
 fi
 
 RESP=0
-if [ "$TEXT_MODE" -eq 1 ] || [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] || ! command -v kdialog >/dev/null 2>&1; then
+if [ "$CONFIRMED" -eq 1 ]; then
+    RESP=0
+elif [ "$TEXT_MODE" -eq 1 ] || [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] || ! command -v kdialog >/dev/null 2>&1; then
     msg "$EXPLICACAO"
 else
     # --yesnocancel: 0 = Sim, 1 = Não, 2 = Cancelar

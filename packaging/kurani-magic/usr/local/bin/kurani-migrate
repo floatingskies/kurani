@@ -153,12 +153,17 @@ run_cmd "apt-get full-upgrade -y"
 
 # Se o DPkg manteve os arquivos de identidade antigos por conflito de conffile,
 # aplica a versao nova deixada pelo dpkg (*.dpkg-dist) para o sistema mostrar 26.12.
-for f in /etc/os-release /usr/lib/os-release /etc/issue /etc/issue.net /etc/motd /etc/lsb-release; do
+for f in /etc/os-release /usr/lib/os-release /etc/issue /etc/issue.net /etc/motd /etc/lsb-release /etc/default/grub.d/99-kurani-branding.cfg; do
     if [ -f "$f.dpkg-dist" ]; then
         install -m 0644 "$f.dpkg-dist" "$f" 2>/dev/null || true
         rm -f "$f.dpkg-dist" 2>/dev/null || true
     fi
 done
+# O tema novo do GRUB fica no pacote; regenera o grub.cfg depois de aplicar
+# a configuracao nova (inclusive em sistemas que mantiveram a conffile antiga).
+if [ -x /usr/sbin/update-grub ] && [ -f /boot/grub/grub.cfg ]; then
+    /usr/sbin/update-grub >/dev/null 2>&1 || true
+fi
 
 run_cmd "apt-get install -y kurani-wallpapers"
 run_cmd "apt-get autoremove --purge -y"

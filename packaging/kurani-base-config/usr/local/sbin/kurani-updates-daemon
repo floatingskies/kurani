@@ -1,0 +1,33 @@
+#!/bin/sh
+# Kurani (kurani-next) - kurani-updates-daemon
+# Chamado pelo servico SysVinit /etc/init.d/kurani-updates. Espera
+# INITIAL_DELAY segundos depois do boot, roda kurani-updates-run e repete a
+# cada CHECK_INTERVAL segundos (config em /etc/default/kurani-updates).
+set -u
+
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+CONF=/etc/default/kurani-updates
+RUN=/usr/local/sbin/kurani-updates-run
+
+INITIAL_DELAY=120
+CHECK_INTERVAL=86400
+# shellcheck disable=SC1090
+[ -r "$CONF" ] && . "$CONF"
+case "$INITIAL_DELAY" in ''|*[!0-9]*) INITIAL_DELAY=120 ;; esac
+case "$CHECK_INTERVAL" in ''|*[!0-9]*|0) CHECK_INTERVAL=86400 ;; esac
+
+SLEEP_PID=""
+trap 'if [ -n "$SLEEP_PID" ]; then kill "$SLEEP_PID" 2>/dev/null || true; fi; exit 0' TERM INT
+
+esperar() {
+    sleep "$1" &
+    SLEEP_PID=$!
+    wait "$SLEEP_PID" 2>/dev/null || true
+    SLEEP_PID=""
+}
+
+esperar "$INITIAL_DELAY"
+while :; do
+    [ -x "$RUN" ] && "$RUN"
+    esperar "$CHECK_INTERVAL"
+done

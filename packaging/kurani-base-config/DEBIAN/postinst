@@ -10,6 +10,8 @@ if [ "$1" = "configure" ]; then
     # SysVinit: zram e marcador de boot (usado também no smoke test do CI).
     update-rc.d zramswap defaults >/dev/null 2>&1 || true
     update-rc.d kurani-bootcheck defaults >/dev/null 2>&1 || true
+    update-rc.d kurani-updates defaults >/dev/null 2>&1 || true
+    update-rc.d kurani-backup-setup defaults >/dev/null 2>&1 || true
 
     # Regenera o grub.cfg para aplicar GRUB_DISTRIBUTOR="Kurani" e incluir
     # todos os kernels instalados (backports atual + LTS da base) e o memtest86+.

@@ -7,15 +7,20 @@ Depends: kdialog, konsole, bash, python3, python3-pyqt6, coreutils, apt
 Recommends: polkitd
 Section: admin
 Priority: optional
-Description: Central Kurani (Python + Qt6), doctor, help and installer
+Description: Central Kurani (Python + Qt6), doctor with fixes, help and tools
  Tools of the Kurani desktop: central-kurani (modern Qt6/PyQt6 hub with
  category sidebar, search, action cards with install state and exact command
  preview), kurani-magic-cmd (shows and runs the exact command in Konsole),
  kurani-services (SysVinit service manager), kurani-doctor (local health
- check), kurani-rescue (recovery tools panel), kurani-help, kurani-welcome,
- kurani-install (Calamares or simple kdialog+rsync fallback),
- kurani-migrate (upgrade 13.4.1 to 26.12 without reinstalling),
- kurani-typography-sync (merge typography/hinting/DPI into existing user
- profiles without overwriting preferences), kurani-wallpaper-sync (copy
- the Plasma wallpaper to the SDDM Breeze theme) and kurani-appstream-sync
+ check with suggested fixes and confirmation before running), kurani-kernels
+ (list installed kernels, remove old versions safely and add a GRUB fallback
+ entry), kurani-impressoras (printer/scanner assistant: CUPS, Print Manager,
+ Simple Scan, SANE/airscan and network discovery), kurani-rescue (recovery
+ tools panel), kurani-help, kurani-welcome, kurani-install (Calamares or
+ simple kdialog+rsync fallback), kurani-migrate (upgrade 13.4.1 to 26.12
+ without reinstalling), kurani-typography-sync (merge typography/hinting/DPI
+ into existing user profiles without overwriting preferences),
+ kurani-wallpaper-sync (copy the Plasma wallpaper to the SDDM Breeze theme),
+ kurani-wallpaper-watch (autostart watcher: syncs the SDDM background at
+ login and whenever the Plasma wallpaper changes) and kurani-appstream-sync
  (AppStream/DEP-11 catalog and icons for the Discover store).

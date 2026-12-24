@@ -1,0 +1,230 @@
+#!/bin/sh
+# Kurani (kurani-next) - kurani-backup-setup
+# ---------------------------------------------------------------------------
+# Configura o Timeshift de forma automatica no sistema instalado:
+#  - raiz Btrfs com subvolumes @ e @home: snapshots nativos (btrfs_mode=true);
+#  - raiz ext4/xfs (ou Btrfs fora do padrao): modo RSYNC, se houver uma unica
+#    particao Linux desmontada que possa guardar os backups.
+# Gera /etc/timeshift/timeshift.json e o agendamento diario em
+# /etc/cron.d/kurani-backup. Se o Timeshift ja estiver configurado, preserva
+# as escolhas do usuario (use --force para regravar).
+#
+# Uso:
+#   kurani-backup-setup            configura (precisa de root)
+#   kurani-backup-setup --dry-run  mostra o modo e o JSON, sem gravar nada
+#   kurani-backup-setup --force    regrava a configuracao do Kurani
+# ---------------------------------------------------------------------------
+set -u
+
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+CONFIG=${KURANI_TIMESHIFT_CONFIG:-/etc/timeshift/timeshift.json}
+CRON_FILE=${KURANI_BACKUP_CRON:-/etc/cron.d/kurani-backup}
+LOG_FILE=${KURANI_BACKUP_LOG:-/var/log/kurani/backup.log}
+
+DRY=0
+FORCE=0
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --dry-run) DRY=1 ;;
+        --force) FORCE=1 ;;
+        -h|--help)
+            echo "kurani-backup-setup - configura o backup automatico com Timeshift"
+            echo "  kurani-backup-setup            configura snapshots Btrfs ou RSYNC"
+            echo "  kurani-backup-setup --dry-run  mostra o modo e a configuracao, sem gravar"
+            echo "  kurani-backup-setup --force    regrava a configuracao do Kurani"
+            exit 0
+            ;;
+        *) echo "ERRO: opcao desconhecida: $1" >&2; exit 2 ;;
+    esac
+    shift
+done
+
+log() {
+    msg="[$(date '+%Y-%m-%d %H:%M:%S')] $*"
+    echo "$msg"
+    if [ "$DRY" -eq 0 ]; then
+        mkdir -p "$(dirname "$LOG_FILE")" 2>/dev/null || true
+        echo "$msg" >> "$LOG_FILE" 2>/dev/null || true
+    fi
+}
+
+if [ "$DRY" -eq 0 ]; then
+    if [ "$(id -u)" -ne 0 ]; then
+        echo "ERRO: execute como root (sudo kurani-backup-setup)." >&2
+        exit 1
+    fi
+    # No sistema ao vivo o overlay e temporario: nao ha backup para agendar.
+    if grep -q 'boot=live' /proc/cmdline 2>/dev/null || [ -d /run/live ]; then
+        log "sistema ao vivo detectado; backup automatico ignorado."
+        exit 0
+    fi
+fi
+
+write_cron() {
+    if [ "$DRY" -eq 1 ]; then
+        echo "cron: $CRON_FILE (15 12 * * * root /usr/bin/timeshift --check --scripted >> $LOG_FILE 2>&1)"
+        return 0
+    fi
+    mkdir -p "$(dirname "$CRON_FILE")" "$(dirname "$LOG_FILE")" 2>/dev/null || true
+    {
+        echo "# Kurani - backup diario do sistema com Timeshift (gerado por kurani-backup-setup)"
+        echo "SHELL=/bin/sh"
+        echo "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+        echo "15 12 * * * root /usr/bin/timeshift --check --scripted >> $LOG_FILE 2>&1"
+    } > "$CRON_FILE.tmp" 2>/dev/null \
+        && chmod 0644 "$CRON_FILE.tmp" 2>/dev/null \
+        && mv "$CRON_FILE.tmp" "$CRON_FILE" 2>/dev/null || true
+    if getent group adm >/dev/null 2>&1; then
+        chown root:adm "$(dirname "$LOG_FILE")" 2>/dev/null || true
+    fi
+    chmod 0775 "$(dirname "$LOG_FILE")" 2>/dev/null || true
+    touch "$LOG_FILE" 2>/dev/null || true
+    chmod 0664 "$LOG_FILE" 2>/dev/null || true
+}
+
+# Se o usuario (ou o proprio Kurani) ja configurou o Timeshift, mantem tudo.
+if [ -s "$CONFIG" ] && [ "$FORCE" -eq 0 ]; then
+    if grep -q '"do_first_run"[[:space:]]*:[[:space:]]*"false"' "$CONFIG" 2>/dev/null \
+        && grep -qE '"backup_device_uuid"[[:space:]]*:[[:space:]]*"[^"]+"' "$CONFIG" 2>/dev/null; then
+        log "Timeshift ja configurado em $CONFIG; mantendo as configuracoes atuais."
+        write_cron
+        exit 0
+    fi
+fi
+
+FSTYPE=$(findmnt -n -o FSTYPE / 2>/dev/null || true)
+SOURCE=$(findmnt -n -o SOURCE / 2>/dev/null || true)
+ROOT_UUID=$(findmnt -n -o UUID / 2>/dev/null || true)
+ROOT_DEV=${SOURCE%%\[*}
+if [ -z "$ROOT_UUID" ] && [ -n "$ROOT_DEV" ] && [ -b "$ROOT_DEV" ]; then
+    ROOT_UUID=$(blkid -s UUID -o value "$ROOT_DEV" 2>/dev/null || true)
+fi
+HOME_SOURCE=$(findmnt -n -o SOURCE -T /home 2>/dev/null || true)
+
+MODE=""
+BACKUP_UUID=""
+
+# Btrfs no layout do Kurani/Ubuntu (@ para a raiz e @home para /home):
+# snapshots nativos, sem precisar de outra particao.
+if [ "$FSTYPE" = "btrfs" ] && [ -n "$ROOT_UUID" ]; then
+    root_sub=0
+    home_sub=0
+    case "$SOURCE" in *'[/@]'*) root_sub=1 ;; esac
+    case "$HOME_SOURCE" in *'[/@home]'*) home_sub=1 ;; esac
+    if [ "$root_sub" -eq 1 ] && [ "$home_sub" -eq 1 ]; then
+        MODE=btrfs
+        BACKUP_UUID=$ROOT_UUID
+    fi
+fi
+
+# ext4/xfs (ou Btrfs fora do padrao): uma unica particao Linux desmontada
+# (ext4, xfs ou btrfs) pode ser usada no modo RSYNC.
+if [ -z "$MODE" ]; then
+    CAND=$(lsblk -nrpo NAME,FSTYPE,UUID,MOUNTPOINT,SIZE,TYPE 2>/dev/null | awk -v rootdev="$ROOT_DEV" '
+        $5 == "part" && $2 ~ /^(ext[234]|xfs|btrfs)$/ && $3 != "" && $1 != rootdev && $4 == "" { print $1 " " $3 }')
+    COUNT=$(printf '%s\n' "$CAND" | grep -c '[^[:space:]]' 2>/dev/null || true)
+    [ -n "$COUNT" ] || COUNT=0
+    if [ "$COUNT" -eq 1 ]; then
+        MODE=rsync
+        BACKUP_UUID=$(printf '%s\n' "$CAND" | awk '{print $2}')
+    fi
+fi
+
+if [ -z "$MODE" ]; then
+    log "sem destino automatico de backup (raiz ${FSTYPE:-desconhecida}). Use a Central > Backups com Timeshift para escolher um disco/particao uma vez."
+    exit 0
+fi
+
+json_config() {
+    if [ "$MODE" = "btrfs" ]; then
+        cat <<EOF
+{
+  "backup_device_uuid" : "$BACKUP_UUID",
+  "parent_device_uuid" : "",
+  "do_first_run" : "false",
+  "btrfs_mode" : "true",
+  "include_btrfs_home_for_backup" : "false",
+  "include_btrfs_home_for_restore" : "false",
+  "stop_cron_emails" : "true",
+  "schedule_monthly" : "true",
+  "schedule_weekly" : "true",
+  "schedule_daily" : "true",
+  "schedule_hourly" : "false",
+  "schedule_boot" : "false",
+  "count_monthly" : "2",
+  "count_weekly" : "4",
+  "count_daily" : "7",
+  "count_hourly" : "0",
+  "count_boot" : "0",
+  "snapshot_size" : "0",
+  "snapshot_count" : "0",
+  "date_format" : "%Y-%m-%d %H:%M:%S",
+  "exclude" : [],
+  "exclude-apps" : []
+}
+EOF
+    else
+        cat <<EOF
+{
+  "backup_device_uuid" : "$BACKUP_UUID",
+  "parent_device_uuid" : "",
+  "do_first_run" : "false",
+  "btrfs_mode" : "false",
+  "include_btrfs_home_for_backup" : "false",
+  "include_btrfs_home_for_restore" : "false",
+  "stop_cron_emails" : "true",
+  "schedule_monthly" : "true",
+  "schedule_weekly" : "true",
+  "schedule_daily" : "true",
+  "schedule_hourly" : "false",
+  "schedule_boot" : "false",
+  "count_monthly" : "2",
+  "count_weekly" : "4",
+  "count_daily" : "7",
+  "count_hourly" : "0",
+  "count_boot" : "0",
+  "snapshot_size" : "0",
+  "snapshot_count" : "0",
+  "date_format" : "%Y-%m-%d %H:%M:%S",
+  "exclude" : [
+    "/home/**",
+    "/root/**",
+    "/proc/**",
+    "/sys/**",
+    "/dev/**",
+    "/run/**",
+    "/tmp/**",
+    "/var/tmp/**",
+    "/mnt/**",
+    "/media/**",
+    "/var/cache/**",
+    "/var/log/**",
+    "/lost+found/**",
+    "/swapfile"
+  ],
+  "exclude-apps" : []
+}
+EOF
+    fi
+}
+
+if [ "$DRY" -eq 1 ]; then
+    log "modo detectado: $MODE (destino $BACKUP_UUID); config em $CONFIG"
+    json_config
+    write_cron
+    exit 0
+fi
+
+mkdir -p "$(dirname "$CONFIG")" 2>/dev/null || true
+if json_config > "$CONFIG.tmp" 2>/dev/null \
+    && chmod 0644 "$CONFIG.tmp" 2>/dev/null \
+    && mv "$CONFIG.tmp" "$CONFIG" 2>/dev/null; then
+    write_cron
+    log "Timeshift configurado: modo $MODE, backup diario as 12:15, retencao de 7 diarios, 4 semanais e 2 mensais."
+else
+    rm -f "$CONFIG.tmp" 2>/dev/null || true
+    log "ERRO: nao foi possivel gravar $CONFIG."
+    exit 1
+fi
+
+exit 0

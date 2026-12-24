@@ -1,0 +1,56 @@
+#!/bin/sh
+### BEGIN INIT INFO
+# Provides:          kurani-backup-setup
+# Required-Start:    $local_fs
+# Required-Stop:
+# Default-Start:     2 3 4 5
+# Default-Stop:
+# Short-Description: Configura o backup automatico do sistema com Timeshift
+# Description:       Servico SysVinit do Kurani. No primeiro boot do sistema
+#                    instalado, chama kurani-backup-setup para configurar o
+#                    Timeshift (snapshots Btrfs ou modo RSYNC) e o cron diario.
+#                    Se o Timeshift ja estiver configurado, nada e alterado.
+### END INIT INFO
+
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+NAME=kurani-backup-setup
+SETUP=/usr/local/sbin/kurani-backup-setup
+CONFIG=${KURANI_TIMESHIFT_CONFIG:-/etc/timeshift/timeshift.json}
+
+configured() {
+    [ -s "$CONFIG" ] \
+        && grep -q '"do_first_run"[[:space:]]*:[[:space:]]*"false"' "$CONFIG" 2>/dev/null \
+        && grep -qE '"backup_device_uuid"[[:space:]]*:[[:space:]]*"[^"]+"' "$CONFIG" 2>/dev/null
+}
+
+case "$1" in
+    start)
+        if configured; then
+            echo "[$NAME] Timeshift ja configurado."
+            exit 0
+        fi
+        if [ -x "$SETUP" ]; then
+            "$SETUP" >/dev/null 2>&1 || true
+        fi
+        ;;
+    stop) ;;
+    restart|force-reload)
+        if [ -x "$SETUP" ]; then
+            "$SETUP" >/dev/null 2>&1 || true
+        fi
+        ;;
+    status)
+        if configured; then
+            echo "[$NAME] backup automatico configurado."
+            exit 0
+        fi
+        echo "[$NAME] backup automatico ainda nao configurado."
+        exit 3
+        ;;
+    *)
+        echo "Uso: $0 {start|stop|restart|status}" >&2
+        exit 2
+        ;;
+esac
+
+exit 0

@@ -1,0 +1,8 @@
+# Kurani - atualizacoes automaticas de seguranca e aviso de atualizacoes
+# 1 = instala somente atualizacoes da suite de seguranca (excalibur-security)
+# 0 = apenas verifica e avisa
+AUTO_SECURITY=1
+# Intervalo entre verificacoes, em segundos (86400 = 1 dia)
+CHECK_INTERVAL=86400
+# Espera depois do boot antes da primeira verificacao, em segundos
+INITIAL_DELAY=120

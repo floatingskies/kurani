@@ -9,22 +9,26 @@
 #   kurani-wallpaper-sync                 sincroniza Plasma -> SDDM
 #   kurani-wallpaper-sync --dry-run       so mostra o que seria feito
 #   kurani-wallpaper-sync --file IMAGEM   usa uma imagem especifica
+#   kurani-wallpaper-sync --auto          modo silencioso do observador (login/troca)
 #   kurani-wallpaper-sync --help
 # ---------------------------------------------------------------------------
 set -u
 
 DRY=0
+AUTO=0
+HAS_FILE=0
 IMAGE=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --dry-run) DRY=1; shift ;;
+        --auto) AUTO=1; shift ;;
         --file)
             if [ $# -lt 2 ] || [ -z "${2:-}" ]; then
                 echo "ERRO: --file precisa do caminho de uma imagem." >&2
                 exit 2
             fi
-            IMAGE="$2"; shift 2 ;;
-        --file=*) IMAGE="${1#--file=}"; shift ;;
+            IMAGE="$2"; HAS_FILE=1; shift 2 ;;
+        --file=*) IMAGE="${1#--file=}"; HAS_FILE=1; shift ;;
         -h|--help)
             cat <<'EOF'
 kurani-wallpaper-sync - usa o wallpaper do KDE Plasma na tela de login (SDDM)
@@ -32,6 +36,8 @@ kurani-wallpaper-sync - usa o wallpaper do KDE Plasma na tela de login (SDDM)
   kurani-wallpaper-sync --dry-run       so mostra os caminhos, sem alterar nada
   kurani-wallpaper-sync --file IMAGEM   sincroniza uma imagem especifica
 O SDDM usa o tema Breeze; a logo do Kurani e mantida.
+No login e ao trocar o wallpaper do Plasma, o kurani-wallpaper-watch
+chama este script automaticamente no modo --auto.
 Depois de aplicar, o novo fundo aparece na proxima tela de login.
 EOF
             exit 0 ;;
@@ -39,7 +45,12 @@ EOF
     esac
 done
 
-[ -n "$IMAGE" ] || IMAGE="${KURANI_WALLPAPER_FILE:-}"
+if [ "$AUTO" -eq 1 ] && [ "$HAS_FILE" -eq 1 ]; then
+    echo "ERRO: --auto e --file nao podem ser usados juntos." >&2
+    exit 2
+fi
+[ -n "$IMAGE" ] || { [ "$AUTO" -eq 1 ] || IMAGE="${KURANI_WALLPAPER_FILE:-}"; }
+SELF="$(readlink -f "$0" 2>/dev/null || printf '%s' "$0")"
 
 SDDM_DIR="${KURANI_SDDM_DIR:-/usr/share/sddm/themes/breeze}"
 THEME_CONF="$SDDM_DIR/theme.conf.user"
@@ -143,6 +154,21 @@ if [ -z "$IMAGE" ] || [ ! -f "$IMAGE" ]; then
     exit 1
 fi
 
+# Resolve links e confere que o modo automatico so usa imagens do proprio
+# usuario ou os wallpapers do sistema (o sudoers so libera o --auto).
+IMAGE="$(readlink -f "$IMAGE" 2>/dev/null || true)"
+if [ -z "$IMAGE" ] || [ ! -f "$IMAGE" ]; then
+    echo "ERRO: imagem de wallpaper invalida." >&2
+    exit 1
+fi
+TARGET_HOME_REAL="$(readlink -f "$TARGET_HOME" 2>/dev/null || printf '%s' "$TARGET_HOME")"
+if [ "$AUTO" -eq 1 ] && [ "$(id -u)" -eq 0 ]; then
+    case "$IMAGE" in
+        "$TARGET_HOME_REAL"/*|/usr/share/backgrounds/kurani/*|/usr/share/wallpapers/*) ;;
+        *) echo "ERRO: --auto aceita apenas imagens do usuario ou de /usr/share/backgrounds e /usr/share/wallpapers." >&2; exit 1 ;;
+    esac
+fi
+
 EXT="${IMAGE##*.}"
 EXT="$(printf '%s' "$EXT" | tr '[:upper:]' '[:lower:]')"
 case "$EXT" in
@@ -157,6 +183,16 @@ case "$IMAGE" in
         DEST="$BG_DIR/kurani-sddm-wallpaper.$EXT" ;;
 esac
 
+# Modo automatico: se o SDDM ja usa exatamente este fundo, nao reescreve nada.
+if [ "$AUTO" -eq 1 ] && [ -r "$THEME_CONF" ] && [ -r "$DEST" ]; then
+    CUR_BG="$(sed -n 's/^background=//p' "$THEME_CONF" 2>/dev/null | head -n 1)"
+    if [ "$CUR_BG" = "$DEST" ]; then
+        if [ "$DEST" = "$IMAGE" ] || cmp -s "$IMAGE" "$DEST" 2>/dev/null; then
+            exit 0
+        fi
+    fi
+fi
+
 if [ "$DRY" -eq 1 ]; then
     echo "Dry-run: wallpaper do Plasma: $IMAGE"
     echo "Dry-run: fundo do SDDM: $DEST"
@@ -165,6 +201,13 @@ if [ "$DRY" -eq 1 ]; then
 fi
 
 if [ "$(id -u)" -ne 0 ] && [ "${KURANI_WALLPAPER_SYNC_NO_SUDO:-0}" != "1" ]; then
+    if [ "$AUTO" -eq 1 ]; then
+        if command -v sudo >/dev/null 2>&1; then
+            exec sudo -n "$SELF" --auto
+        fi
+        echo "ERRO: sudo e necessario para atualizar o SDDM automaticamente." >&2
+        exit 1
+    fi
     if command -v sudo >/dev/null 2>&1; then
         exec sudo env \
             KURANI_TARGET_USER="$TARGET_USER" \
@@ -256,9 +299,11 @@ if [ "$STATUS" -ne 0 ]; then
     exit 1
 fi
 
-echo "Wallpaper do Plasma: $IMAGE"
-if [ "$DEST" != "$IMAGE" ]; then
-    echo "Copia legivel para o SDDM: $DEST"
+if [ "$AUTO" -ne 1 ]; then
+    echo "Wallpaper do Plasma: $IMAGE"
+    if [ "$DEST" != "$IMAGE" ]; then
+        echo "Copia legivel para o SDDM: $DEST"
+    fi
+    echo "SDDM Breeze atualizado: $THEME_CONF"
+    echo "O novo fundo aparece na proxima tela de login."
 fi
-echo "SDDM Breeze atualizado: $THEME_CONF"
-echo "O novo fundo aparece na proxima tela de login."

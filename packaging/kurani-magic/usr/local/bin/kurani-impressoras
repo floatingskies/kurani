@@ -1,0 +1,358 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Kurani (kurani-next) - kurani-impressoras
+=====================================================================
+Assistente simples de impressoras e scanners na Central Kurani:
+  - detecta filas de impressao (CUPS), impressoras de rede e scanners
+    (SANE/sane-airscan/avahi) em um so lugar;
+  - abre os fluxos de configuracao: Print Manager/system-config-printer,
+    painel do CUPS, Simple Scan e lista de scanners (scanimage -L);
+  - se faltar alguma ferramenta, mostra o comando de instalacao e pede
+    confirmacao antes de executar.
+
+Uso:
+  kurani-impressoras              abre o assistente (kdialog)
+  kurani-impressoras --text       mostra impressao/scanners detectados
+  kurani-impressoras --dry-run    mostra os comandos/fluxos sem abrir nada
+  kurani-impressoras --help
+"""
+
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+MAGIC = "/usr/local/bin/kurani-magic-cmd"
+CUPS_ADMIN = "http://localhost:631/admin"
+
+
+def run(cmd, timeout=6):
+    try:
+        res = subprocess.run(
+            cmd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            timeout=timeout,
+            check=False,
+        )
+        return res.returncode, res.stdout, res.stderr
+    except (OSError, subprocess.SubprocessError):
+        return 127, "", ""
+
+
+def have(cmd):
+    return bool(shutil.which(cmd))
+
+
+def detect_printers():
+    queues = []
+    if have("lpstat"):
+        code, out, _ = run(["lpstat", "-e"], timeout=4)
+        if code == 0:
+            queues = [line.strip() for line in out.splitlines() if line.strip()]
+    network = []
+    seen = set()
+    if have("lpinfo"):
+        code, out, _ = run(["lpinfo", "-v"], timeout=6)
+        if code == 0:
+            for line in out.splitlines():
+                line = line.strip()
+                # Ex.: network ipp://192.168.0.10:631/ipp/print
+                parts = line.split(None, 1)
+                if len(parts) != 2:
+                    continue
+                kind, uri = parts[0], parts[1].strip()
+                if kind != "network" and not re.match(r"^(ipp|ipps|socket|lpd|dnssd|smb)://", uri):
+                    continue
+                if uri in seen:
+                    continue
+                seen.add(uri)
+                network.append(uri)
+    # avahi ajuda quando o CUPS ainda nao listou a impressora.
+    if have("avahi-browse"):
+        code, out, _ = run(
+            ["avahi-browse", "-rt", "_ipp._tcp"], timeout=4
+        )
+        if code == 0:
+            for line in out.splitlines():
+                if not line.startswith("="):
+                    continue
+                fields = line.split(";")
+                if len(fields) >= 9:
+                    name = fields[3]
+                    host = fields[6]
+                    port = fields[8]
+                    uri = "ipp://%s:%s/" % (host, port)
+                    label = "%s (%s)" % (name, uri)
+                    if label not in seen:
+                        seen.add(label)
+                        network.append(label)
+    return queues, network
+
+
+def detect_scanners():
+    scanners = []
+    if have("scanimage"):
+        code, out, err = run(["scanimage", "-L"], timeout=8)
+        text = out or err
+        if code in (0, 5) or text:
+            for line in text.splitlines():
+                m = re.match(r"device `([^']+)' is a (.+)$", line.strip())
+                if m:
+                    scanners.append("%s — %s" % (m.group(2).strip(), m.group(1)))
+    return scanners
+
+
+def missing_tools():
+    missing = []
+    if not have("lpstat"):
+        missing.append("cups")
+    if not have("system-config-printer"):
+        missing.append("system-config-printer")
+    if not have("simple-scan"):
+        missing.append("simple-scan")
+    if not have("scanimage"):
+        missing.append("sane-airscan")
+    if not have("avahi-browse"):
+        missing.append("avahi-utils")
+    return missing
+
+
+def install_command(missing):
+    pkgs = missing or ["cups", "print-manager", "system-config-printer", "simple-scan", "sane-airscan", "avahi-utils"]
+    if "print-manager" not in pkgs:
+        pkgs = pkgs + ["print-manager"]
+    return "apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y " + " ".join(pkgs)
+
+
+def cups_running():
+    if not have("lpstat"):
+        return None
+    code, out, err = run(["lpstat", "-r"], timeout=3)
+    text = (out or err).lower()
+    return "scheduler is running" in text or "agendador está em execução" in text or "agendador esta em execucao" in text
+
+
+def detect_all():
+    queues, network = detect_printers()
+    scanners = detect_scanners()
+    return {
+        "queues": queues,
+        "network": network,
+        "scanners": scanners,
+        "missing": missing_tools(),
+        "cups_running": cups_running(),
+    }
+
+
+def summary_text(info):
+    lines = ["Impressoras e scanners do Kurani", ""]
+    lines.append("Filas de impressao (CUPS): %d" % len(info["queues"]))
+    for q in info["queues"]:
+        lines.append("  - " + q)
+    lines.append("Impressoras de rede encontradas: %d" % len(info["network"]))
+    for p in info["network"]:
+        lines.append("  - " + p)
+    lines.append("Scanners encontrados: %d" % len(info["scanners"]))
+    for s in info["scanners"]:
+        lines.append("  - " + s)
+    if info["cups_running"] is False:
+        lines.append("")
+        lines.append("Aviso: o servico CUPS nao parece estar rodando.")
+    if info["missing"]:
+        lines.append("")
+        lines.append("Ferramentas ausentes: " + ", ".join(info["missing"]))
+        lines.append("Instalar: " + install_command(info["missing"]))
+    lines.append("")
+    lines.append("Fluxos: configurar impressoras, painel do CUPS, Simple Scan, lista de scanners.")
+    return "\n".join(lines)
+
+
+def dry_run_commands(info):
+    print("# Kurani: assistente de impressoras e scanners (dry-run)")
+    print("# Filas CUPS: %d | impressoras de rede: %d | scanners: %d"
+          % (len(info["queues"]), len(info["network"]), len(info["scanners"])))
+    if info["missing"]:
+        print(install_command(info["missing"]))
+    else:
+        print("# Ferramentas presentes: cups/print-manager, system-config-printer, simple-scan, sane-airscan, avahi")
+    print("system-config-printer   # configurar impressoras (ou kcmshell6 kcm_printer_manager)")
+    print("xdg-open %s   # painel administrativo do CUPS" % CUPS_ADMIN)
+    print("simple-scan             # digitalizar documento")
+    print("scanimage -L            # listar scanners SANE")
+    if info["cups_running"] is False:
+        print("/etc/init.d/cups start")
+
+
+def launch_detached(cmd):
+    try:
+        subprocess.Popen(
+            cmd,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+            close_fds=True,
+        )
+        return True
+    except OSError:
+        return False
+
+
+def run_privileged(title, cmd):
+    if os.path.exists(MAGIC):
+        subprocess.run([MAGIC, "--confirmed", title, cmd])
+        return 0
+    print("Execute como root: " + cmd)
+    return 0
+
+
+def have_kdialog():
+    return bool(shutil.which("kdialog")) and bool(
+        os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")
+    )
+
+
+def kd(*args):
+    return subprocess.run(["kdialog"] + list(args), text=True).returncode
+
+
+def kd_yesno(msg, yes="Executar", no="Cancelar", title="Kurani — Impressoras e scanners"):
+    return kd("--yesno", msg, "--yes-label", yes, "--no-label", no, "--title", title) == 0
+
+
+def kd_msg(msg, title="Kurani — Impressoras e scanners"):
+    kd("--msgbox", msg, "--title", title)
+
+
+def open_printer_config():
+    if have("system-config-printer"):
+        if launch_detached(["system-config-printer"]):
+            return
+    if have("kcmshell6"):
+        if launch_detached(["kcmshell6", "kcm_printer_manager"]):
+            return
+    if have("xdg-open"):
+        if launch_detached(["xdg-open", CUPS_ADMIN]):
+            return
+    msg = (
+        "Nenhuma ferramenta de configuracao de impressoras encontrada.\n\n"
+        "Comando sugerido:\n\n    "
+        + install_command(["system-config-printer", "cups"])
+    )
+    if have_kdialog() and kd_yesno(msg + "\n\nInstalar agora?"):
+        run_privileged("Kurani — Instalar impressoras", install_command(["system-config-printer", "cups"]))
+
+
+def open_cups_admin():
+    if have("xdg-open"):
+        launch_detached(["xdg-open", CUPS_ADMIN])
+    elif have("firefox-esr"):
+        launch_detached(["firefox-esr", CUPS_ADMIN])
+    else:
+        kd_msg("Abra no navegador:\n\n" + CUPS_ADMIN)
+
+
+def open_scanner():
+    if have("simple-scan"):
+        if launch_detached(["simple-scan"]):
+            return
+    msg = (
+        "O Simple Scan nao esta instalado.\n\nComando sugerido:\n\n    "
+        + install_command(["simple-scan", "sane-airscan"])
+    )
+    if have_kdialog() and kd_yesno(msg + "\n\nInstalar agora?"):
+        run_privileged("Kurani — Instalar Simple Scan", install_command(["simple-scan", "sane-airscan"]))
+
+
+def show_scanners(info):
+    if info["scanners"]:
+        body = "Scanners detectados:\n\n- " + "\n- ".join(info["scanners"])
+    else:
+        body = (
+            "Nenhum scanner detectado agora.\n\n"
+            "Verifique se o scanner esta ligado na mesma rede/Wi-Fi e use "
+            "\"Detectar de novo\". Para digitalizar, abra o Simple Scan."
+        )
+    if have_kdialog():
+        kd_msg(body, "Kurani — Scanners detectados")
+    else:
+        print(body)
+
+
+def gui():
+    if not have_kdialog():
+        print(summary_text(detect_all()))
+        return 0
+    while True:
+        info = detect_all()
+        menu = [
+            "configurar", "Configurar impressoras (Print Manager / system-config-printer)",
+            "cups", "Abrir painel do CUPS no navegador (%s)" % CUPS_ADMIN,
+            "scan", "Digitalizar documento (Simple Scan)",
+            "scanners", "Ver scanners encontrados (%d)" % len(info["scanners"]),
+            "atualizar", "Detectar impressoras e scanners de novo",
+        ]
+        if info["cups_running"] is False:
+            menu.extend(["cups-start", "Iniciar o servico CUPS agora"])
+        if info["missing"]:
+            menu.extend(["instalar", "Instalar ferramentas que faltam: " + ", ".join(info["missing"])])
+        menu.extend(["0", "Sair"])
+        res = subprocess.run(
+            [
+                "kdialog", "--menu",
+                summary_text(info),
+                "--title", "Kurani — Impressoras e scanners",
+                "--cancel-label", "Sair",
+            ] + menu,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        )
+        if res.returncode != 0:
+            return 0
+        op = res.stdout.strip().splitlines()[0].strip() if res.stdout.strip() else "0"
+        if op in ("0", ""):
+            return 0
+        if op == "configurar":
+            open_printer_config()
+        elif op == "cups":
+            open_cups_admin()
+        elif op == "scan":
+            open_scanner()
+        elif op == "scanners":
+            show_scanners(info)
+        elif op == "atualizar":
+            continue
+        elif op == "cups-start":
+            if kd_yesno("Comando:\n\n    /etc/init.d/cups start\n\nIniciar o CUPS agora?"):
+                run_privileged("Kurani — Iniciar CUPS", "/etc/init.d/cups start")
+        elif op == "instalar":
+            cmd = install_command(info["missing"])
+            if kd_yesno("Comando de instalacao:\n\n    " + cmd + "\n\nExecutar agora?"):
+                run_privileged("Kurani — Instalar impressoras e scanners", cmd)
+        else:
+            return 0
+
+
+def main(argv):
+    args = argv[1:]
+    if "-h" in args or "--help" in args:
+        print(__doc__.strip())
+        return 0
+    if "--text" in args:
+        print(summary_text(detect_all()))
+        return 0
+    if "--dry-run" in args:
+        dry_run_commands(detect_all())
+        return 0
+    if not args:
+        return gui()
+    print("Uso: kurani-impressoras [--text|--dry-run|--help]", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
