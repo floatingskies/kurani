@@ -33,6 +33,8 @@ rsync
 parted
 dosfstools
 e2fsprogs
+# Calamares unpackfs precisa de unsquashfs para abrir /live/filesystem.squashfs
+squashfs-tools
 mtools
 os-prober
 pciutils

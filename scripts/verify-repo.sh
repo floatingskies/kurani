@@ -663,6 +663,11 @@ if grep -q '"id": "repo"' packaging/kurani-magic/usr/local/bin/central-kurani \
 else
     fail "Central sem ação de repositório Kurani"
 fi
+if grep -qx squashfs-tools config/packages.list && grep -q 'sourcefs: "squashfs"' packaging/kurani-calamares/etc/calamares/modules/unpackfs.conf; then
+    ok "Calamares unpackfs: squashfs-tools (unsquashfs) incluso no ISO"
+else
+    fail "squashfs-tools ausente: Calamares unpackfs falha ao descompactar o sistema"
+fi
 for util in gwenview kde-spectacle kio-extras kde-config-gtk-style p7zip-full; do
     grep -qx "$util" config/packages.list && ok "utilitário no ISO: $util" || fail "utilitário ausente do ISO: $util"
 done
