@@ -107,7 +107,7 @@ ACTIONS = [
     {
         "id": "update",
         "title": "Atualizar o sistema",
-        "desc": "apt update + upgrade + autoremove + clean. Mantém o Kurani em dia sem reinstalar nada.",
+        "desc": "apt update + upgrade + autoremove + clean. Mantém o Kurani em dia.",
         "cat": "sistema",
         "icon": "system-software-update",
         "badge": "Manutenção",
@@ -117,7 +117,7 @@ ACTIONS = [
     {
         "id": "doctor",
         "title": "Diagnóstico do sistema",
-        "desc": "Abre o kurani-doctor: init SysVinit, APT, backports, GPU, zram, serviços e ausência de systemd/snap.",
+        "desc": "Abre o kurani-doctor: SysVinit, APT, backports, GPU, zram e serviços.",
         "cat": "diagnostico",
         "icon": "utilities-system-monitor",
         "badge": "Leitura apenas",
@@ -598,7 +598,7 @@ def run_gui():
         # Somente claro OU somente escuro: barra lateral, cartões, textos e
         # ícones seguem o mesmo modo. Nada de barra lateral escura no claro.
         if dark:
-            bg, card, border, text, muted = "#121c24", "#1a2732", "#2a3a48", "#eef4f9", "#9db0bf"
+            bg, card, border, text, muted = "#121c24", "#1a2732", "#2a3a48", "#eef4f9", "#a9bdcc"
             hover = "#213442"
             sidebar_a, sidebar_b = "#0b1620", "#123349"
             sb_fg, sb_muted, sb_section = "#e8f3fb", "#bfe0f4", "#8fc3e0"
@@ -606,10 +606,10 @@ def run_gui():
             sb_tool_border, sb_tool_bg = "rgba(255,255,255,0.18)", "rgba(255,255,255,0.06)"
             sb_tool_hover, sb_tool_disabled = "rgba(255,255,255,0.16)", "#6f8fa4"
         else:
-            bg, card, border, text, muted = "#f2f6fa", "#ffffff", "#dbe5ee", "#16242f", "#5c6f7f"
+            bg, card, border, text, muted = "#f2f6fa", "#ffffff", "#dbe5ee", "#16242f", "#46596a"
             hover = "#eef5fb"
             sidebar_a, sidebar_b = "#e8f1f8", "#d3e3f1"
-            sb_fg, sb_muted, sb_section = "#16242f", "#3f5a70", "#1f6f9e"
+            sb_fg, sb_muted, sb_section = "#16242f", "#34506a", "#1f6f9e"
             sb_hover, sb_checked, sb_checked_fg = "rgba(31,111,158,0.10)", "rgba(31,111,158,0.20)", "#14324a"
             sb_tool_border, sb_tool_bg = "rgba(31,111,158,0.32)", "rgba(255,255,255,0.65)"
             sb_tool_hover, sb_tool_disabled = "rgba(31,111,158,0.14)", "#8fa3b3"
@@ -658,6 +658,7 @@ def run_gui():
         QFrame#card:hover {{ border: 1.5px solid #1f6f9e; background: {hover}; }}
         QLabel#cardTitle {{ font-size: 11pt; font-weight: 700; color: {text}; }}
         QLabel#cardDesc {{ color: {muted}; font-size: 9.5pt; }}
+        QLabel#cardHint {{ color: {muted}; font-size: 8.5pt; }}
         QLabel#badge {{
             background: rgba(31,111,158,0.16); color: {sb_section};
             border-radius: 8px; padding: 2px 8px; font-size: 8pt; font-weight: 700;
@@ -692,6 +693,7 @@ def run_gui():
         QListWidget#navList {{
             background: transparent; border: none; outline: none; color: {sb_fg};
         }}
+        QListWidget#navList QScrollBar:vertical {{ width: 0px; height: 0px; }}
         QListWidget#navList::item {{
             padding: 10px 12px; border-radius: 9px; margin: 2px 0;
             font-weight: 600;
@@ -711,11 +713,11 @@ def run_gui():
             self.action = action
             self.setObjectName("card")
             self.setCursor(Qt.CursorShape.PointingHandCursor)
-            self.setMinimumHeight(132)
-            self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+            self.setMinimumHeight(146)
+            self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.MinimumExpanding)
 
             layout = QVBoxLayout(self)
-            layout.setContentsMargins(16, 14, 16, 14)
+            layout.setContentsMargins(16, 14, 16, 16)
             layout.setSpacing(6)
 
             top = QHBoxLayout()
@@ -744,7 +746,9 @@ def run_gui():
             desc = QLabel(action["desc"])
             desc.setObjectName("cardDesc")
             desc.setWordWrap(True)
-            layout.addWidget(desc)
+            desc.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
+            desc.setMinimumHeight(36)
+            layout.addWidget(desc, 1)
 
             bottom = QHBoxLayout()
             bottom.setSpacing(8)
@@ -756,7 +760,7 @@ def run_gui():
                 bottom.addWidget(st)
             bottom.addStretch(1)
             hint = QLabel("Clique para ver o comando e executar")
-            hint.setStyleSheet("color: #7c8f9f; font-size: 8.5pt;")
+            hint.setObjectName("cardHint")
             bottom.addWidget(hint)
             layout.addLayout(bottom)
 
@@ -797,7 +801,9 @@ def run_gui():
             desc = QLabel(action["desc"])
             desc.setObjectName("pageDesc")
             desc.setWordWrap(True)
-            layout.addWidget(desc)
+            desc.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
+            desc.setMinimumHeight(36)
+            layout.addWidget(desc, 1)
 
             info = QLabel(
                 "O comando real é mostrado abaixo. Ao executar, ele abre no Konsole "
@@ -958,6 +964,12 @@ def run_gui():
                 item.setData(Qt.ItemDataRole.UserRole, cid)
                 self.nav.addItem(item)
             self.nav.currentRowChanged.connect(self.on_nav)
+            # Sem barra de rolagem: a lista tem poucos itens e cabe na lateral.
+            self.nav.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+            self.nav.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+            self.nav.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+            nav_h = sum(self.nav.sizeHintForRow(i) for i in range(self.nav.count())) + 2 * self.nav.frameWidth() + 8
+            self.nav.setFixedHeight(nav_h)
             side.addWidget(self.nav)
 
             side.addSpacing(6)
