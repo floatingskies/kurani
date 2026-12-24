@@ -225,6 +225,17 @@ fi
 
 chroot "$TARGET" update-grub || true
 
+# --- Marca de sistema instalado e remove o Instalar Kurani ---
+mkdir -p "$TARGET/etc/kurani"
+date -Is > "$TARGET/etc/kurani/installed" 2>/dev/null || echo "installed" > "$TARGET/etc/kurani/installed"
+rm -f "$TARGET/usr/share/applications/kurani-install.desktop"
+rm -f "$TARGET/etc/skel/Desktop/kurani-install.desktop"
+for h in "$TARGET"/home/*; do
+    [ -d "$h" ] || continue
+    rm -f "$h/Desktop/kurani-install.desktop" 2>/dev/null || true
+    rm -f "$h/Área de Trabalho/kurani-install.desktop" 2>/dev/null || true
+done
+
 # --- Finaliza ---
 sync
 $KD --msgbox "Instalação concluída com sucesso!\n\nRemova o pendrive e reinicie o computador." \

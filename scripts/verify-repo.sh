@@ -689,15 +689,36 @@ else
 fi
 if [ -x packaging/kurani-magic/usr/local/bin/kurani-desktop-sync ] \
     && grep -q 'boot=live' packaging/kurani-magic/usr/local/bin/kurani-desktop-sync \
-    && grep -q 'rm -f "$INSTALL_ICON"' packaging/kurani-magic/usr/local/bin/kurani-desktop-sync \
+    && grep -q 'rm -f "$d/kurani-install.desktop"' packaging/kurani-magic/usr/local/bin/kurani-desktop-sync \
+    && grep -q 'local/share/applications' packaging/kurani-magic/usr/local/bin/kurani-desktop-sync \
+    && grep -q '^Hidden=true$' packaging/kurani-magic/usr/local/bin/kurani-desktop-sync \
+    && grep -q 'Área de Trabalho' packaging/kurani-magic/usr/local/bin/kurani-desktop-sync \
     && [ -s packaging/kurani-base-config/etc/xdg/autostart/kurani-desktop-sync.desktop ] \
     && grep -q '^Exec=/usr/local/bin/kurani-desktop-sync$' packaging/kurani-base-config/etc/xdg/autostart/kurani-desktop-sync.desktop \
     && [ -s packaging/kurani-base-config/etc/skel/Desktop/kurani-install.desktop ] \
     && grep -q '/etc/kurani/installed' packaging/kurani-calamares/usr/lib/kurani/calamares-postinstall.sh \
+    && grep -q 'rm -f /usr/share/applications/kurani-install.desktop' packaging/kurani-calamares/usr/lib/kurani/calamares-postinstall.sh \
+    && grep -q 'rm -f /etc/skel/Desktop/kurani-install.desktop' packaging/kurani-calamares/usr/lib/kurani/calamares-postinstall.sh \
+    && grep -q 'rm -f "$TARGET/usr/share/applications/kurani-install.desktop"' packaging/kurani-magic/usr/local/bin/kurani-install \
     && grep -q 'kurani-desktop-sync' packaging/kurani-calamares/usr/lib/kurani/calamares-postinstall.sh; then
-    ok "ícones dinâmicos: Live mostra 'Instalar Kurani'; instalado remove o atalho (autostart + pós-instalação + /etc/kurani/installed)"
+    ok "Instalar Kurani some no sistema instalado: ícone (Desktop/Área de Trabalho), menu (Hidden=true) e pós-instalação"
 else
-    fail "sincronização dinâmica dos ícones da Área de Trabalho incompleta"
+    fail "sincronização do Instalar Kurani (ícone ou menu no sistema instalado) incompleta"
+fi
+# Teste real do kurani-desktop-sync no modo instalado, em pasta temporária
+SYNC_HOME="$TMP/sync-home"
+mkdir -p "$SYNC_HOME/Desktop" "$SYNC_HOME/Área de Trabalho"
+printf 'teste\n' > "$SYNC_HOME/Desktop/kurani-install.desktop"
+printf 'teste\n' > "$SYNC_HOME/Área de Trabalho/kurani-install.desktop"
+if KURANI_FORCE_INSTALLED=1 KURANI_SYNC_HOME="$SYNC_HOME" \
+    bash packaging/kurani-magic/usr/local/bin/kurani-desktop-sync >/dev/null 2>&1 \
+    && [ ! -e "$SYNC_HOME/Desktop/kurani-install.desktop" ] \
+    && [ ! -e "$SYNC_HOME/Área de Trabalho/kurani-install.desktop" ] \
+    && [ -s "$SYNC_HOME/.local/share/applications/kurani-install.desktop" ] \
+    && grep -q '^Hidden=true$' "$SYNC_HOME/.local/share/applications/kurani-install.desktop"; then
+    ok "kurani-desktop-sync: no sistema instalado remove o ícone das duas pastas e esconde o menu"
+else
+    fail "kurani-desktop-sync não removeu o ícone ou não escondeu o menu no modo instalado"
 fi
 if python3 - <<'PYI'
 s=open('packaging/kurani-magic/usr/local/bin/central-kurani', encoding='utf-8').read()

@@ -178,6 +178,8 @@ O instalador remove os pacotes do sistema ao vivo e o próprio pacote do Calamar
 
 O GRUB é instalado em BIOS e em UEFI.
 
+Depois da instalação, o **Instalar Kurani** some da Área de Trabalho (inclusive pastas em português, como Área de Trabalho), do menu de aplicativos, das boas-vindas e da Central. O `kurani-install` também se recusa a abrir e só mostra um aviso. Se uma atualização de pacote restaurar o arquivo do menu, o `kurani-desktop-sync` esconde o item de novo no próximo login com um arquivo local `Hidden=true`.
+
 A senha do usuário é livre. Pode ter 1 caractere ou mais, sem limite máximo e sem checagem de força.
 
 O Calamares usa uma tradução em português do Brasil corrigida pelo Kurani (`/usr/share/calamares/lang/calamares_pt_BR.qm`). Frases travadas como "irá fazer-lhe algumas perguntas" e o botão "Próximo" foram trocadas por textos naturais em pt-BR, como "Este programa fará algumas perguntas e configurará o %2 no seu computador." e "Avançar".

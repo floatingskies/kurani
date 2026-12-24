@@ -1,48 +1,93 @@
 #!/usr/bin/env bash
 # Kurani (kurani-next) - kurani-desktop-sync
 # ---------------------------------------------------------------------------
-# Mantem os icones da Area de Trabalho dinamicos:
-#   - no sistema Live (ISO): garante o atalho "Instalar Kurani";
-#   - no sistema JA INSTALADO: remove o atalho "Instalar Kurani" (nao faz
-#     sentido oferecer instalador para quem ja instalou).
+# Mantem os icones e o instalador dinamicos:
+#   - no sistema Live (ISO): garante o atalho e o menu "Instalar Kurani";
+#   - no sistema JA INSTALADO: remove o atalho da Area de Trabalho e esconde
+#     a entrada "Instalar Kurani" do menu de aplicativos (nao faz sentido
+#     oferecer instalador para quem ja instalou).
 # Roda no login (autostart) e na pos-instalacao do Calamares.
 # ---------------------------------------------------------------------------
 set -u
 
 LIVE=0
+if [ "${KURANI_FORCE_LIVE:-0}" = "1" ]; then
+    LIVE=1
+fi
 if grep -q 'boot=live' /proc/cmdline 2>/dev/null || [ -d /run/live ]; then
     LIVE=1
 fi
+if [ -e /etc/kurani/installed ] || [ "${KURANI_FORCE_INSTALLED:-0}" = "1" ]; then
+    LIVE=0
+fi
 
 TARGET_USER="${SUDO_USER:-$(id -un)}"
-TARGET_HOME="$(getent passwd "$TARGET_USER" 2>/dev/null | cut -d: -f6)"
-[ -n "$TARGET_HOME" ] || TARGET_HOME="${HOME:-/root}"
+if [ -n "${KURANI_SYNC_HOME:-}" ]; then
+    TARGET_HOME="$KURANI_SYNC_HOME"
+else
+    TARGET_HOME="$(getent passwd "$TARGET_USER" 2>/dev/null | cut -d: -f6)"
+    [ -n "$TARGET_HOME" ] || TARGET_HOME="${HOME:-/root}"
+fi
 DESKTOP_DIR="$TARGET_HOME/Desktop"
 [ -d "$DESKTOP_DIR" ] || mkdir -p "$DESKTOP_DIR" 2>/dev/null || true
 
 INSTALL_ICON="$DESKTOP_DIR/kurani-install.desktop"
 SRC_ICON="/etc/skel/Desktop/kurani-install.desktop"
 CENTRAL_ICON="$DESKTOP_DIR/central-kurani.desktop"
+LOCAL_APPS="$TARGET_HOME/.local/share/applications"
+HIDE_MENU="$LOCAL_APPS/kurani-install.desktop"
+
+fix_owner() {
+    if [ "$(id -u)" -eq 0 ] && [ "$TARGET_USER" != "root" ]; then
+        chown "$TARGET_USER:" "$1" 2>/dev/null || true
+    fi
+}
+
+# Pastas que podem ser a Area de Trabalho: Desktop, nome em pt-BR e o que
+# estiver configurado em user-dirs.dirs (XDG_DESKTOP_DIR).
+desktop_dirs() {
+    printf '%s\n' "$TARGET_HOME/Desktop" "$TARGET_HOME/Área de Trabalho"
+    if [ -f "$TARGET_HOME/.config/user-dirs.dirs" ]; then
+        sed -n 's/^XDG_DESKTOP_DIR="\$HOME\/\(.*\)"$/\1/p' \
+            "$TARGET_HOME/.config/user-dirs.dirs" 2>/dev/null \
+            | while IFS= read -r d; do
+                [ -n "$d" ] && printf '%s\n' "$TARGET_HOME/$d"
+            done
+    fi
+}
 
 if [ "$LIVE" -eq 1 ]; then
+    # No Live, o menu do sistema ja tem o atalho; remove qualquer ocultacao.
+    rm -f "$HIDE_MENU" 2>/dev/null || true
     if [ ! -e "$INSTALL_ICON" ] && [ -f "$SRC_ICON" ]; then
         cp "$SRC_ICON" "$INSTALL_ICON" 2>/dev/null || true
         chmod 0755 "$INSTALL_ICON" 2>/dev/null || true
     fi
-    if [ "$(id -u)" -eq 0 ] && [ "$TARGET_USER" != "root" ]; then
-        chown "$TARGET_USER:" "$INSTALL_ICON" 2>/dev/null || true
-    fi
+    fix_owner "$INSTALL_ICON"
 else
-    rm -f "$INSTALL_ICON" 2>/dev/null || true
+    # Instalado: remove o icone de todas as pastas possiveis e esconde o
+    # item "Instalar Kurani" do menu com um arquivo local Hidden=true.
+    while IFS= read -r d; do
+        [ -n "$d" ] && rm -f "$d/kurani-install.desktop" 2>/dev/null || true
+    done < <(desktop_dirs)
+    mkdir -p "$LOCAL_APPS" 2>/dev/null || true
+    cat > "$HIDE_MENU" <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Instalar Kurani
+Hidden=true
+NoDisplay=true
+EOF
+    chmod 0644 "$HIDE_MENU" 2>/dev/null || true
+    fix_owner "$LOCAL_APPS"
+    fix_owner "$HIDE_MENU"
 fi
 
 # Garante a Central Kurani na Area de Trabalho (live e instalado)
 if [ ! -e "$CENTRAL_ICON" ] && [ -f "/etc/skel/Desktop/central-kurani.desktop" ]; then
     cp "/etc/skel/Desktop/central-kurani.desktop" "$CENTRAL_ICON" 2>/dev/null || true
     chmod 0755 "$CENTRAL_ICON" 2>/dev/null || true
-    if [ "$(id -u)" -eq 0 ] && [ "$TARGET_USER" != "root" ]; then
-        chown "$TARGET_USER:" "$CENTRAL_ICON" 2>/dev/null || true
-    fi
+    fix_owner "$CENTRAL_ICON"
 fi
 
 # Recarrega a Area de Trabalho do Plasma, se houver sessao

@@ -46,6 +46,16 @@ update-rc.d -f networking remove >/dev/null 2>&1 || true
 # --- Marca de sistema instalado (esconde instalador na Area de Trabalho/Central) ---
 mkdir -p /etc/kurani
 date -Is > /etc/kurani/installed 2>/dev/null || echo "installed" > /etc/kurani/installed
+# O Instalar Kurani some de vez no sistema instalado: menu, atalho do skel e
+# atalhos das Areas de Trabalho (o kurani-desktop-sync abaixa tambem o menu
+# com Hidden=true para cada usuario, inclusive se um upgrade restaurar o .desktop).
+rm -f /usr/share/applications/kurani-install.desktop
+rm -f /etc/skel/Desktop/kurani-install.desktop
+for home in /home/*; do
+    [ -d "$home" ] || continue
+    rm -f "$home/Desktop/kurani-install.desktop" 2>/dev/null || true
+    rm -f "$home/Área de Trabalho/kurani-install.desktop" 2>/dev/null || true
+done
 
 # --- Idioma padrao: portugues do Brasil (se o usuario nao escolheu outro) ---
 if [ ! -s /etc/default/locale ] || ! grep -q '^LANG=' /etc/default/locale 2>/dev/null; then
@@ -66,7 +76,8 @@ fi
 
 # --- Pastas padrao XDG (Documentos, Downloads, Imagens...) e icones dinamicos ---
 # O xdg-user-dirs-update cria as pastas em pt_BR como o usuario; o
-# kurani-desktop-sync remove o atalho "Instalar Kurani" (sistema instalado).
+# kurani-desktop-sync remove o atalho "Instalar Kurani" (sistema instalado)
+# e esconde a entrada do instalador no menu de aplicativos.
 for home in /home/*; do
     [ -d "$home" ] || continue
     u="$(basename "$home")"
