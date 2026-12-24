@@ -19,7 +19,8 @@ Programas do desktop:
 - Dolphin, Konsole, Kate, KDialog, Spectacle, Ark, Okular, KCalc, KFind, Gwenview, Monitor do Sistema e KWallet;
 - tema GTK Breeze, GVFS, KIO Extras, miniaturas de vídeo e imagem;
 - impressão com Print Manager e CUPS;
-- Firefox ESR, PipeWire, WirePlumber, NetworkManager e wpa_supplicant.
+- Firefox ESR, NetworkManager e wpa_supplicant.
+- Som com PipeWire, WirePlumber, PipeWire-Pulse, ALSA, UCM (notebooks novos) e fones Bluetooth. Sem systemd, o som é iniciado no login pelo `kurani-audio`.
 
 Não entram KMail, Akregator, Kontact, `kde-full` nem outros programas de e-mail e agenda.
 

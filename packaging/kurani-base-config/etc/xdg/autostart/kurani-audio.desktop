@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Kurani Audio (PipeWire)
+Name[pt_BR]=Som do Kurani (PipeWire)
+Comment=Inicia o PipeWire, o WirePlumber e o PipeWire-Pulse no login (SysVinit).
+Comment[pt_BR]=Inicia o PipeWire, o WirePlumber e o PipeWire-Pulse no login (SysVinit).
+Exec=/usr/local/bin/kurani-audio
+Icon=audio-card
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

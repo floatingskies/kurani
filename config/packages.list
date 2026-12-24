@@ -177,11 +177,16 @@ fastfetch
 firefox-esr
 
 # --- Som ---
+# Sem systemd, o PipeWire e o WirePlumber sao iniciados no login pelo
+# /usr/local/bin/kurani-audio (autostart kurani-audio.desktop).
 pipewire
 pipewire-pulse
 pipewire-alsa
 wireplumber
+# Audio em notebooks novos (UCM/ALSA) e fones Bluetooth.
 alsa-utils
+alsa-ucm-conf
+libspa-0.2-bluetooth
 
 # --- Instalador (Calamares + configuração própria kurani-calamares) ---
 calamares

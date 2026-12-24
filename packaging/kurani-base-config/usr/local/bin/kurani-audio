@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Kurani (kurani-next) - kurani-audio
+# ---------------------------------------------------------------------------
+# Inicia o som do Kurani sem systemd: PipeWire, WirePlumber (gerenciador de
+# sessao) e PipeWire-Pulse (compativel com aplicativos PulseAudio).
+# Roda no login pelo autostart /etc/xdg/autostart/kurani-audio.desktop.
+# Pode ser chamado de novo sem problema: so inicia o que nao esta rodando.
+# ---------------------------------------------------------------------------
+set -u
+
+UID_ATUAL="$(id -u)"
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$UID_ATUAL}"
+export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNTIME_DIR/bus}"
+
+mkdir -p "$XDG_RUNTIME_DIR" 2>/dev/null || true
+chmod 700 "$XDG_RUNTIME_DIR" 2>/dev/null || true
+
+rodando() {
+    pgrep -x -u "$UID_ATUAL" "$1" >/dev/null 2>&1
+}
+
+iniciar() {
+    local bin="$1" nome="$2"
+    command -v "$bin" >/dev/null 2>&1 || return 0
+    rodando "$nome" && return 0
+    nohup "$bin" >/dev/null 2>&1 &
+}
+
+# Ordem padrao do PipeWire: servidor, gerenciador de sessao e PulseAudio.
+iniciar pipewire pipewire
+sleep 1
+iniciar wireplumber wireplumber
+iniciar pipewire-pulse pipewire-pulse
+
+exit 0

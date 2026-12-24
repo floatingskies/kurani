@@ -297,6 +297,27 @@ done
 for need in intel-microcode amd64-microcode firmware-sof-signed print-manager cups; do
     printf '%s\n' "${PKGS[@]}" | grep -qx "$need" && ok "melhoria de uso diario no ISO: $need" || fail "melhoria ausente do ISO: $need"
 done
+# Som funciona no ISO: PipeWire + WirePlumber + Pulse + ALSA, iniciado sem systemd
+for need in pipewire pipewire-pulse pipewire-alsa wireplumber libspa-0.2-bluetooth alsa-utils alsa-ucm-conf; do
+    printf '%s\n' "${PKGS[@]}" | grep -qx "$need" && ok "som no ISO: $need" || fail "pacote de som ausente do ISO: $need"
+done
+if ! printf '%s\n' "${PKGS[@]}" | grep -qx 'pulseaudio'; then
+    ok "som no ISO: sem pulseaudio (PipeWire faz o papel)"
+else
+    fail "pulseaudio na lista; o Kurani usa PipeWire"
+fi
+if [ -x packaging/kurani-base-config/usr/local/bin/kurani-audio ] \
+    && [ -s packaging/kurani-base-config/etc/xdg/autostart/kurani-audio.desktop ] \
+    && grep -q '^Exec=/usr/local/bin/kurani-audio$' packaging/kurani-base-config/etc/xdg/autostart/kurani-audio.desktop \
+    && grep -q 'iniciar pipewire pipewire' packaging/kurani-base-config/usr/local/bin/kurani-audio \
+    && grep -q 'iniciar wireplumber wireplumber' packaging/kurani-base-config/usr/local/bin/kurani-audio \
+    && grep -q 'iniciar pipewire-pulse pipewire-pulse' packaging/kurani-base-config/usr/local/bin/kurani-audio \
+    && ! grep -q 'systemctl' packaging/kurani-base-config/usr/local/bin/kurani-audio; then
+    ok "som sem systemd: kurani-audio inicia PipeWire, WirePlumber e PipeWire-Pulse no login"
+else
+    fail "autostart/servico de som (kurani-audio) ausente ou usa systemctl"
+fi
+
 # PCs de 10-15 anos, notebooks modestos e notebooks/MacBooks atuais
 for need in firmware-amd-graphics firmware-mediatek xserver-xorg-video-radeon \
     xserver-xorg-video-vesa xserver-xorg-input-libinput xserver-xorg-input-synaptics \
