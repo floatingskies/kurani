@@ -28,20 +28,21 @@ Não entram KMail, Akregator, Kontact, `kde-full` nem outros programas de e-mail
 
 A Central é feita em Python 3 com PyQt6 (Qt6).
 
-- Barra lateral com categorias: Início, Hardware, Aplicativos, Sistema, Rede, Diagnóstico e Comunidade.
+- Barra lateral com categorias: Início, Hardware, Aplicativos, Brasil, Sistema, Rede, Diagnóstico e Comunidade.
 - Busca com `Ctrl+F`, cartões com ícone, descrição e o estado Instalado ou Não instalado.
 - Clique em um cartão para ver o comando exato. Você pode copiar, cancelar ou executar no Konsole.
 - Tema claro ou escuro conforme o Plasma.
-- Ferramentas na barra lateral: Diagnóstico, Serviços, Recuperação, Ajuda e Instalar.
+- Ferramentas na barra lateral: Serviços do Brasil, Diagnóstico, Serviços, Recuperação, Ajuda e Instalar.
 - Cartões de Logs da Central e Sobre o Kurani.
 - Cada ação pode ser executada de novo sem problema e fica registrada em `/var/log/kurani/central-kurani.log`.
 - Também funciona sem interface gráfica: `central-kurani --dry-run`, `--text` e `--version`.
 
 ### O que dá para fazer pela Central
 
-- **Início:** atualizar o sistema, abrir o diagnóstico, instalar o LibreOffice Fresh, trocar de kernel, ativar zram, abrir a recuperação.
+- **Início:** atualizar o sistema, Serviços do Brasil, `kurani-trabalho`, `kurani-financas`, abrir o diagnóstico, instalar o LibreOffice Fresh, trocar de kernel, ativar zram, abrir a recuperação.
 - **Hardware:** driver NVIDIA, Wi-Fi Broadcom, firmwares, kernel atual do backports, kernel LTS, zram, TRIM em SSD.
 - **Aplicativos:** LibreOffice Fresh, codecs, Flatpak com Flathub, atualizar Flatpaks, Steam e Lutris, pacote de jogos, `kurani-extras`, `kurani-devel` e `kurani-design`.
+- **Brasil:** app Serviços do Brasil, `kurani-trabalho`, `kurani-financas` e `kurani-cidadao`.
 - **Comunidade:** wallpapers da comunidade (já instalados por padrão; o cartão reinstala).
 - **Sistema:** atualizar, reparar pacotes, limpar cache e pacotes órfãos, regenerar o GRUB, backups com Timeshift.
 - **Rede:** Flatpak com Flathub e atualizar Flatpaks.
@@ -62,6 +63,10 @@ Alguns comandos que a Central usa:
 | Kernel LTS | `apt-get install -y -t excalibur linux-image-amd64 linux-headers-amd64` e `update-grub` |
 | LibreOffice Fresh | `libreoffice-writer`, `calc`, `impress`, `draw`, `gtk3` e `l10n-pt-br` pelo backports |
 | Extras | `apt-get install -y kurani-extras` |
+| Serviços do Brasil | abre `kurani-brasil` (atalhos para bancos, Caixa, FGTS, INSS, Gov.br, IRPF, MEI, Correios, Consumidor e WhatsApp Web) |
+| Trabalho | `apt-get install -y kurani-trabalho` |
+| Finanças | `apt-get install -y kurani-financas` |
+| Cidadania | `apt-get install -y kurani-cidadao` |
 | Jogos | `apt-get install -y kurani-gaming` e `sysctl --system` |
 | Wallpapers | `apt-get install -y kurani-wallpapers` (reinstala; já vem por padrão) |
 | Desenvolvimento | `apt-get install -y kurani-devel` |
@@ -99,13 +104,24 @@ Ajuda em português, sem internet, com tópicos sobre Wi-Fi, instalar programas,
 
 ### `kurani-welcome`
 
-Janela de boas-vindas no primeiro login, mostrada uma vez só. Tem botões para a Central Kurani, Ajuda, Recuperação, Diagnóstico e, no sistema ao vivo, Instalar o Kurani.
+Janela de boas-vindas no primeiro login, mostrada uma vez só. Tem botões para a Central Kurani, Serviços do Brasil, Ajuda, Recuperação, Diagnóstico e, no sistema ao vivo, Instalar o Kurani.
 
 ## Programas extras: `kurani-extras`
 
 A ISO padrão tem cerca de 1 GB e não inclui programas pesados. LibreOffice, GIMP, Inkscape, Krita, Blender, Kdenlive, OBS Studio e ferramentas de desenvolvimento ficam no pacote `kurani-extras`, instalável pela Central ou com `apt install kurani-extras`.
 
 O LibreOffice do meta pacote é a versão 26.x do backports, com tradução em português. O botão próprio de LibreOffice Fresh na Central instala só o LibreOffice.
+
+## Dia a dia no Brasil
+
+O repositório e a Central têm pacotes para quem usa o computador para trabalhar, pagar contas e resolver documentos:
+
+- **`kurani-brasil`** já vem na ISO. É um app em Python e PyQt6 com atalhos para os sites oficiais mais usados: Caixa, Banco do Brasil, Itaú, Bradesco, Santander, Nubank, Meu INSS, FGTS, Bolsa Família e CadÚnico, seguro-desemprego, Gov.br, Receita Federal (IRPF e e-CAC), Carteira de Trabalho Digital, CNH Digital, TSE, Correios, Portal do Empreendedor (MEI), Simples Nacional, eSocial, Consumidor.gov.br, WhatsApp Web, Gmail, Outlook, Google Drive, Meet e Telegram Web. Tem busca, abre no navegador padrão e não guarda senhas nem dados. Também funciona no terminal com `kurani-brasil --text` e `--dry-run`. Fica no menu e na Área de Trabalho.
+- **`kurani-trabalho`**: Thunderbird em português do Brasil, LibreOffice Writer, Calc e Impress com corretor, Simple Scan e sane-airscan, Remmina (RDP), FileZilla, KDE Connect, PDF Arranger e configuração de impressoras.
+- **`kurani-financas`**: HomeBank, GnuCash, KMyMoney, LibreOffice Calc, PDF Arranger e Java para os programas do governo e do IRPF.
+- **`kurani-cidadao`**: app Serviços do Brasil, Chromium, Java, PDF Arranger e corretor em português.
+
+Todos são instalados pela Central, categoria Brasil, ou com `apt install`.
 
 ## Drivers
 
@@ -166,7 +182,9 @@ Os pacotes do repositório:
 - `kurani-extras`: LibreOffice Fresh, GIMP, Inkscape, Krita, Blender, Kdenlive, OBS Studio e desenvolvimento;
 - `kurani-devel`: git, build-essential, cmake, gdb, Python 3 com pip e venv, jq, tree, shellcheck e vim-tiny;
 - `kurani-design`: GIMP, Inkscape, Krita, Blender, Kdenlive e OBS Studio;
-- `kurani-rescue`: ferramentas de recuperação.
+- `kurani-rescue`: ferramentas de recuperação;
+- `kurani-trabalho`, `kurani-financas` e `kurani-cidadao`: trabalho, finanças e cidadania;
+- `kurani-brasil`: aplicativo Serviços do Brasil.
 
 Todos podem ser instalados pela Central ou com `apt install`.
 

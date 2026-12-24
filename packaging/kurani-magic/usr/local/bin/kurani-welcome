@@ -26,6 +26,7 @@ RELEASE = "13.4.1 - Araçá"
 CENTRAL = "/usr/local/bin/central-kurani"
 HELP = "/usr/local/bin/kurani-help"
 RESCUE = "/usr/local/bin/kurani-rescue"
+BRASIL = "/usr/local/bin/kurani-brasil"
 INSTALL = "/usr/local/bin/kurani-install"
 DOCTOR = "/usr/local/bin/kurani-doctor"
 MAGIC = "/usr/local/bin/kurani-magic-cmd"
@@ -60,6 +61,13 @@ def base_actions():
             "exec": [CENTRAL],
             "icon": "system-software-install",
             "primary": True,
+        },
+        {
+            "id": "brasil",
+            "title": "Serviços do Brasil",
+            "desc": "Contas, FGTS, INSS, Receita Federal (IRPF), MEI, documentos, Correios e WhatsApp Web em um só lugar.",
+            "exec": [BRASIL],
+            "icon": "internet-web-browser",
         },
         {
             "id": "update",

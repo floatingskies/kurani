@@ -107,17 +107,17 @@ bash "$SCRIPT_DIR/make-local-pkgs.sh" "$WORK_DIR/pkgs"
 rm -f "$CHROOT_DIR"/tmp/kurani-*.deb
 cp "$WORK_DIR"/pkgs/kurani-*.deb "$CHROOT_DIR/tmp/"
 
-log "Instalando kurani-archive-keyring, kurani-repo, kurani-base-config, kurani-magic, kurani-calamares e kurani-wallpapers via dpkg -i..."
+log "Instalando kurani-archive-keyring, kurani-repo, kurani-base-config, kurani-magic, kurani-calamares, kurani-wallpapers e kurani-brasil via dpkg -i..."
 # --force-confnew: /etc/issue, /etc/issue.net, /etc/motd e /etc/lsb-release
 # são conffiles do base-files desviados no preinst (dpkg os vê como "apagados
 # por um script"); sem isso o dpkg abre prompt interativo e o dpkg -i falha.
 # Com a opção, a versão nova do Kurani é usada sem perguntar.
 # O glob precisa ser expandido DENTRO do chroot (no host os .deb estão em $WORK_DIR/pkgs).
-in_chroot sh -c 'dpkg --force-confnew -i /tmp/kurani-archive-keyring_*.deb /tmp/kurani-repo_*.deb /tmp/kurani-base-config_*.deb /tmp/kurani-magic_*.deb /tmp/kurani-calamares_*.deb /tmp/kurani-wallpapers_*.deb' \
+in_chroot sh -c 'dpkg --force-confnew -i /tmp/kurani-archive-keyring_*.deb /tmp/kurani-repo_*.deb /tmp/kurani-base-config_*.deb /tmp/kurani-magic_*.deb /tmp/kurani-calamares_*.deb /tmp/kurani-wallpapers_*.deb /tmp/kurani-brasil_*.deb' \
     || die "Falha ao instalar os pacotes locais do Kurani (dpkg -i)."
 # dpkg sem apt: garante que dependências declaradas não ficaram pendentes.
 in_chroot dpkg --audit | grep -q . && die "dpkg --audit reportou problemas após os pacotes locais." || true
-for p in kurani-archive-keyring kurani-repo kurani-base-config kurani-magic kurani-calamares kurani-wallpapers; do
+for p in kurani-archive-keyring kurani-repo kurani-base-config kurani-magic kurani-calamares kurani-wallpapers kurani-brasil; do
     in_chroot dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q "install ok installed" \
         || die "Pacote local $p não ficou instalado corretamente."
 done

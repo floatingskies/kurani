@@ -14,6 +14,7 @@ Versão atual: **13.4.1 - Araçá**.
 - Dois kernels: o mais recente como padrão, para reconhecer hardware novo, e o 6.12 como opção de reserva no menu de inicialização.
 - Tudo em português do Brasil desde o primeiro boot.
 - Programas essenciais já instalados: navegador Firefox, Dolphin, Konsole, Kate, Okular, Gwenview, Ark, calculadora, captura de tela, impressão e Bluetooth.
+- App **Serviços do Brasil** já instalado, com atalhos para Caixa, Banco do Brasil, FGTS, Meu INSS, Bolsa Família, Gov.br, Receita Federal (IRPF), Carteira de Trabalho, CNH, TSE, Correios, MEI, Simples Nacional, eSocial, Consumidor.gov.br e WhatsApp Web.
 - Recuperação e diagnóstico: GParted, TestDisk, PhotoRec, smartmontools, ddrescue, Timeshift, memtest86+ e uma central de recuperação.
 - Qualquer senha é aceita na instalação. Sem tamanho mínimo obrigatório e sem limite de caracteres.
 - Drivers e firmwares para placas de vídeo, Wi-Fi, áudio e microcódigo de processador da Intel e da AMD.
@@ -23,12 +24,15 @@ Versão atual: **13.4.1 - Araçá**.
 
 Pela Central Kurani, com um clique, você instala o que quiser sem deixar o sistema pesado:
 
+- Para trabalhar: Thunderbird em português, LibreOffice, scanner, acesso remoto, FileZilla, KDE Connect e PDF Arranger (pacote `kurani-trabalho`).
+- Para pagar contas e cuidar do dinheiro: HomeBank, GnuCash, KMyMoney, Calc e Java para o IRPF (pacote `kurani-financas`).
+- Para documentos e benefícios: app Serviços do Brasil, Chromium e Java (pacote `kurani-cidadao`).
 - Programas de escritório, imagem, vídeo e desenvolvimento (pacote `kurani-extras`).
 - Recursos para jogos (pacote `kurani-gaming`).
 - Driver NVIDIA e Wi-Fi Broadcom.
 - Codecs de mídia, LibreOffice, TRIM de SSD, wallpapers da comunidade e mais. O pacote `kurani-wallpapers` já vem instalado, com o wallpaper padrão do Kurani.
 
-Também há os metapacotes `kurani-desktop`, `kurani-devel`, `kurani-design` e `kurani-rescue` no repositório.
+Também há os metapacotes `kurani-desktop`, `kurani-devel`, `kurani-design`, `kurani-rescue`, `kurani-trabalho`, `kurani-financas`, `kurani-cidadao` e o app `kurani-brasil` no repositório.
 
 ## Download e instalação
 

@@ -470,7 +470,7 @@ if python3 packaging/kurani-magic/usr/local/bin/central-kurani --dry-run >"$TMP/
     else
         ok "central-kurani --dry-run sem comandos proibidos"
     fi
-    for a in nvidia broadcom firmware codecs zram flatpak flatpak-update jogos gaming office kernel lts extras dev design trim wallpapers spectacle aptfix repo grub timeshift update clean doctor services rescue help install logs about; do
+    for a in nvidia broadcom firmware codecs zram flatpak flatpak-update jogos gaming office kernel lts extras dev design brasil trabalho financas cidadao trim wallpapers spectacle aptfix repo grub timeshift update clean doctor services rescue help install logs about; do
         if grep -qE "^${a}[[:space:]]" "$TMP/dry"; then ok "ação dry-run presente: $a"; else fail "ação dry-run ausente: $a"; fi
     done
     if python3 packaging/kurani-magic/usr/local/bin/central-kurani --dry-run office 2>/dev/null | grep -q 'libreoffice-writer'; then
@@ -764,6 +764,79 @@ if grep -q '"id": "wallpapers"' packaging/kurani-magic/usr/local/bin/central-kur
 else
     fail "faltou a ação de wallpapers da comunidade ou kurani-wallpapers fora da instalação padrão"
 fi
+# --- Brasil: app Serviços do Brasil, metapacotes e ações da Central ---
+if [ -x packaging/kurani-brasil/usr/local/bin/kurani-brasil ] \
+    && [ -s packaging/kurani-brasil/DEBIAN/control ] \
+    && grep -q '^Package: kurani-brasil$' packaging/kurani-brasil/DEBIAN/control \
+    && grep -q '^Depends:.*python3-pyqt6' packaging/kurani-brasil/DEBIAN/control \
+    && python3 -c 'compile(open("packaging/kurani-brasil/usr/local/bin/kurani-brasil", encoding="utf-8").read(), "kurani-brasil", "exec")' \
+    && python3 packaging/kurani-brasil/usr/local/bin/kurani-brasil --dry-run 2>/dev/null | grep -q 'www.caixa.gov.br' \
+    && python3 packaging/kurani-brasil/usr/local/bin/kurani-brasil --text 2>/dev/null | grep -q 'Meu INSS' \
+    && python3 packaging/kurani-brasil/usr/local/bin/kurani-brasil --text 2>/dev/null | grep -q 'Receita Federal' \
+    && python3 packaging/kurani-brasil/usr/local/bin/kurani-brasil --text 2>/dev/null | grep -q 'Consumidor.gov.br' \
+    && python3 packaging/kurani-brasil/usr/local/bin/kurani-brasil --version 2>/dev/null | grep -q '13.4.1 - Araçá'; then
+    ok "kurani-brasil: app PyQt6 com atalhos oficiais (Caixa, INSS, FGTS, IRPF, MEI, Correios, Consumidor) e modos --text/--dry-run"
+else
+    fail "kurani-brasil ausente ou incompleto (app, control, python3-pyqt6 ou atalhos)"
+fi
+if [ -s packaging/kurani-brasil/usr/share/applications/kurani-brasil.desktop ] \
+    && [ -x packaging/kurani-brasil/etc/skel/Desktop/kurani-brasil.desktop ] \
+    && grep -q '^Exec=/usr/local/bin/kurani-brasil$' packaging/kurani-brasil/usr/share/applications/kurani-brasil.desktop \
+    && grep -q '^Exec=/usr/local/bin/kurani-brasil$' packaging/kurani-brasil/etc/skel/Desktop/kurani-brasil.desktop \
+    && grep -q 'kurani-brasil_\*\.deb' scripts/02-chroot-setup.sh \
+    && grep -q 'for p in kurani-archive-keyring kurani-repo kurani-base-config kurani-magic kurani-calamares kurani-wallpapers kurani-brasil' scripts/02-chroot-setup.sh; then
+    ok "kurani-brasil entra no ISO (dpkg -i), com menu e atalho na Área de Trabalho"
+else
+    fail "kurani-brasil sem .desktop, sem atalho executável ou fora da instalação do ISO"
+fi
+if [ -s packaging/kurani-trabalho/DEBIAN/control ] \
+    && grep -q '^Package: kurani-trabalho$' packaging/kurani-trabalho/DEBIAN/control \
+    && grep -q 'thunderbird-l10n-pt-br' packaging/kurani-trabalho/DEBIAN/control \
+    && grep -q 'libreoffice-writer' packaging/kurani-trabalho/DEBIAN/control \
+    && grep -q 'simple-scan' packaging/kurani-trabalho/DEBIAN/control \
+    && grep -q 'sane-airscan' packaging/kurani-trabalho/DEBIAN/control \
+    && grep -q 'remmina' packaging/kurani-trabalho/DEBIAN/control \
+    && grep -q 'filezilla' packaging/kurani-trabalho/DEBIAN/control \
+    && grep -q 'kdeconnect' packaging/kurani-trabalho/DEBIAN/control \
+    && grep -q 'pdfarranger' packaging/kurani-trabalho/DEBIAN/control; then
+    ok "metapacote kurani-trabalho: Thunderbird pt-BR, LibreOffice, scanner, Remmina, FileZilla, KDE Connect e PDF Arranger"
+else
+    fail "metapacote kurani-trabalho ausente ou sem os programas de trabalho"
+fi
+if [ -s packaging/kurani-financas/DEBIAN/control ] \
+    && grep -q '^Package: kurani-financas$' packaging/kurani-financas/DEBIAN/control \
+    && grep -q 'homebank' packaging/kurani-financas/DEBIAN/control \
+    && grep -q 'gnucash' packaging/kurani-financas/DEBIAN/control \
+    && grep -q 'kmymoney' packaging/kurani-financas/DEBIAN/control \
+    && grep -q 'libreoffice-calc' packaging/kurani-financas/DEBIAN/control \
+    && grep -q 'default-jre' packaging/kurani-financas/DEBIAN/control; then
+    ok "metapacote kurani-financas: HomeBank, GnuCash, KMyMoney, Calc, PDF Arranger e Java para IRPF"
+else
+    fail "metapacote kurani-financas ausente ou incompleto"
+fi
+if [ -s packaging/kurani-cidadao/DEBIAN/control ] \
+    && grep -q '^Package: kurani-cidadao$' packaging/kurani-cidadao/DEBIAN/control \
+    && grep -q 'kurani-brasil' packaging/kurani-cidadao/DEBIAN/control \
+    && grep -q 'chromium' packaging/kurani-cidadao/DEBIAN/control \
+    && grep -q 'default-jre' packaging/kurani-cidadao/DEBIAN/control \
+    && grep -q 'pdfarranger' packaging/kurani-cidadao/DEBIAN/control; then
+    ok "metapacote kurani-cidadao: app Serviços do Brasil, Chromium, Java, PDF Arranger e corretor"
+else
+    fail "metapacote kurani-cidadao ausente ou incompleto"
+fi
+if grep -q '"id": "brasil"' packaging/kurani-magic/usr/local/bin/central-kurani \
+    && grep -q '"id": "trabalho"' packaging/kurani-magic/usr/local/bin/central-kurani \
+    && grep -q '"id": "financas"' packaging/kurani-magic/usr/local/bin/central-kurani \
+    && grep -q '"id": "cidadao"' packaging/kurani-magic/usr/local/bin/central-kurani \
+    && grep -q 'apt-get install -y kurani-trabalho' packaging/kurani-magic/usr/local/bin/central-kurani \
+    && grep -q 'apt-get install -y kurani-financas' packaging/kurani-magic/usr/local/bin/central-kurani \
+    && grep -q 'apt-get install -y kurani-cidadao' packaging/kurani-magic/usr/local/bin/central-kurani \
+    && python3 packaging/kurani-magic/usr/local/bin/central-kurani --dry-run brasil 2>/dev/null | grep -q '/usr/local/bin/kurani-brasil' \
+    && python3 packaging/kurani-magic/usr/local/bin/kurani-welcome --dry-run 2>/dev/null | grep -q '^brasil |'; then
+    ok "Central e boas-vindas: categoria Brasil com app, kurani-trabalho, kurani-financas e kurani-cidadao"
+else
+    fail "Central/boas-vindas sem a categoria Brasil ou sem as ações de trabalho/finanças/cidadão"
+fi
 if ! grep -q 'paleta-' packaging/kurani-magic/usr/local/bin/central-kurani \
     && ! grep -q 'kurani-look' packaging/kurani-magic/usr/local/bin/central-kurani; then
     ok "Central sem ações de paletas (KDE vanilla, sem kurani-look)"
@@ -1045,7 +1118,7 @@ if [ -n "$REPO_DIR" ]; then
         fi
     fi
     if [ -s "$RPACK" ]; then
-        for need in kurani-base-config kurani-magic kurani-calamares kurani-desktop kurani-devel kurani-design kurani-extras kurani-gaming kurani-rescue kurani-archive-keyring kurani-repo kurani-apt-guard; do
+        for need in kurani-base-config kurani-magic kurani-calamares kurani-desktop kurani-devel kurani-design kurani-extras kurani-gaming kurani-rescue kurani-archive-keyring kurani-repo kurani-apt-guard kurani-brasil kurani-trabalho kurani-financas kurani-cidadao; do
             grep -qx "Package: $need" "$RPACK" && ok "repositório contém $need" || fail "repositório sem $need"
         done
         if grep -qE '^Version: .*\+kurani[0-9]+' "$RPACK"; then

@@ -36,6 +36,7 @@ SERVICES = "/usr/local/bin/kurani-services"
 RESCUE = "/usr/local/bin/kurani-rescue"
 HELP = "/usr/local/bin/kurani-help"
 INSTALL = "/usr/local/bin/kurani-install"
+BRASIL = "/usr/local/bin/kurani-brasil"
 WELCOME = "/usr/local/bin/kurani-welcome"
 LOG_DIR = "/var/log/kurani"
 LOG_FILE = os.path.join(LOG_DIR, "central-kurani.log")
@@ -96,6 +97,7 @@ CATEGORIES = [
     ("inicio", "Início", "Ações recomendadas e atalhos rápidos"),
     ("hardware", "Hardware", "Drivers, firmwares, kernels e zram"),
     ("apps", "Aplicativos", "Escritório, desenvolvimento, design e jogos"),
+    ("brasil", "Brasil", "Serviços do Brasil, trabalho, finanças e documentos"),
     ("comunidade", "Comunidade", "Extras da comunidade (wallpapers)"),
     ("sistema", "Sistema", "Atualizações, reparos, limpeza e backups"),
     ("rede", "Rede", "Flatpak e recursos de rede"),
@@ -296,6 +298,47 @@ ACTIONS = [
         "pkgs": ["kurani-design"],
         "cmd": "apt-get update && apt-get install -y kurani-design",
     },
+    # ---------------- Brasil (trabalho, contas e cidadania) ----------------
+    {
+        "id": "brasil",
+        "title": "Serviços do Brasil (app)",
+        "desc": "Abre o app Serviços do Brasil: Caixa, Banco do Brasil, Itaú, Bradesco, Santander, Nubank, FGTS, Meu INSS, Bolsa Família, Gov.br, Receita Federal (IRPF/e-CAC), Carteira de Trabalho, CNH, TSE, Correios, MEI, Simples Nacional, eSocial, Consumidor.gov.br, WhatsApp Web, Gmail e mais, com busca.",
+        "cat": "brasil",
+        "icon": "internet-web-browser",
+        "badge": "Já instalado",
+        "pkgs": ["kurani-brasil"],
+        "tool": BRASIL,
+    },
+    {
+        "id": "trabalho",
+        "title": "Trabalho e escritório (kurani-trabalho)",
+        "desc": "Metapacote para trabalhar: Thunderbird em português, LibreOffice Writer/Calc/Impress com corretor, Simple Scan e sane-airscan (scanner), Remmina (RDP), FileZilla, KDE Connect para o celular, PDF Arranger e impressoras.",
+        "cat": "brasil",
+        "icon": "applications-office",
+        "badge": "Metapacote",
+        "pkgs": ["kurani-trabalho"],
+        "cmd": "apt-get update && apt-get install -y kurani-trabalho && echo \"kurani-trabalho instalado: Thunderbird, LibreOffice, scanner, Remmina, FileZilla, KDE Connect e PDF Arranger.\"",
+    },
+    {
+        "id": "financas",
+        "title": "Finanças e contas (kurani-financas)",
+        "desc": "Metapacote para o dinheiro: HomeBank (gastos e boletos), GnuCash e KMyMoney (contabilidade pessoal), LibreOffice Calc em pt-BR, PDF Arranger para recibos e Java para programas do governo e do IRPF.",
+        "cat": "brasil",
+        "icon": "office-chart-line",
+        "badge": "Metapacote",
+        "pkgs": ["kurani-financas"],
+        "cmd": "apt-get update && apt-get install -y kurani-financas && echo \"kurani-financas instalado: HomeBank, GnuCash, KMyMoney, Calc, PDF Arranger e Java.\"",
+    },
+    {
+        "id": "cidadao",
+        "title": "Cidadania e documentos (kurani-cidadao)",
+        "desc": "Metapacote com o app Serviços do Brasil, Chromium (sites do governo e bancos), Java para o IRPF, PDF Arranger e corretor em português. Junta o que falta para resolver contas, documentos e benefícios.",
+        "cat": "brasil",
+        "icon": "internet-web-browser",
+        "badge": "Metapacote",
+        "pkgs": ["kurani-cidadao"],
+        "cmd": "apt-get update && apt-get install -y kurani-cidadao && echo \"kurani-cidadao instalado: Serviços do Brasil, Chromium, Java, PDF Arranger e corretor.\"",
+    },
     # ---------------- Comunidade (extras opcionais) ----------------
     {
         "id": "wallpapers",
@@ -423,7 +466,7 @@ ACTIONS = [
 ]
 
 ACTIONS_BY_ID = {a["id"]: a for a in ACTIONS}
-SHORTCUT_IDS = ["update", "doctor", "office", "kernel", "zram", "rescue"]
+SHORTCUT_IDS = ["update", "brasil", "trabalho", "financas", "doctor", "office", "kernel", "rescue"]
 
 
 # ---------------------------------------------------------------------------
@@ -983,6 +1026,7 @@ def run_gui():
             side.addWidget(tools_lbl)
 
             tools = [
+                ("Serviços do Brasil", BRASIL),
                 ("Diagnóstico do sistema", DOCTOR),
                 ("Serviços SysVinit", SERVICES),
                 ("Recuperação", RESCUE),

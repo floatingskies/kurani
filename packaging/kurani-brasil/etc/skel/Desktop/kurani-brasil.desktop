@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Serviços do Brasil
+Name[pt_BR]=Serviços do Brasil
+Comment=Atalhos para contas, documentos, benefícios, trabalho e comunicação
+Comment[pt_BR]=Atalhos para contas, documentos, benefícios, trabalho e comunicação
+Exec=/usr/local/bin/kurani-brasil
+Icon=internet-web-browser
+Terminal=false
+Categories=Network;Office;Utility;
+Keywords=brasil;gov;inss;caixa;banco;boleto;pix;fgts;mei;irpf;imposto;consumidor;whatsapp;
+StartupNotify=true

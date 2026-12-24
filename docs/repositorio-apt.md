@@ -13,7 +13,7 @@ O Kurani tem um repositório de programas próprio, assinado, publicado no GitHu
 
 1. **Pacotes do Kurani**, gerados a partir de `packaging/`:
    - `kurani-base-config`, `kurani-magic`, `kurani-calamares`, `kurani-archive-keyring`, `kurani-repo` e `kurani-apt-guard`;
-   - `kurani-desktop`, `kurani-extras`, `kurani-gaming`, `kurani-devel`, `kurani-design` e `kurani-rescue`.
+   - `kurani-desktop`, `kurani-extras`, `kurani-gaming`, `kurani-devel`, `kurani-design`, `kurani-rescue`, `kurani-trabalho`, `kurani-financas`, `kurani-cidadao` e `kurani-brasil`.
 2. **Versões recompiladas de programas do Devuan**, listadas em `upstream/rebuild.conf`, com patches em `upstream/patches/`. Elas recebem a versão `<versão>+kurani1`. Hoje são:
    - `nano`, com números de linha, autoindentação, mouse, quebra de linha, barra de status e tabulação de 4 espaços por padrão;
    - `fastfetch`, com a logo do Kurani aparecendo no lugar da logo padrão.
@@ -74,7 +74,22 @@ sudo apt install kurani-gaming    # GameMode, MangoHud, GOverlay, vkBasalt, Vulk
 sudo apt install kurani-devel     # git, build-essential, cmake, gdb, Python 3, jq, shellcheck
 sudo apt install kurani-design    # GIMP, Inkscape, Krita, Blender, Kdenlive e OBS Studio
 sudo apt install kurani-rescue    # GParted, TestDisk, smartmontools, ddrescue, partclone, fsarchiver, memtest86+ e Timeshift
+sudo apt install kurani-trabalho  # Thunderbird pt-BR, LibreOffice, Simple Scan/sane-airscan, Remmina, FileZilla, KDE Connect, PDF Arranger, impressoras
+sudo apt install kurani-financas  # HomeBank, GnuCash, KMyMoney, LibreOffice Calc, PDF Arranger e Java (IRPF)
+sudo apt install kurani-cidadao  # Serviços do Brasil, Chromium, Java, PDF Arranger e corretor pt-BR
+sudo apt install kurani-brasil    # App com atalhos para Caixa, BB, FGTS, INSS, Receita/IRPF, MEI, Simples, eSocial, Correios, Consumidor e WhatsApp Web
 ```
+
+## Programas para o dia a dia no Brasil
+
+O repositório traz pacotes que juntam programas do Devuan que não entram no ISO padrão e um app próprio:
+
+- `kurani-brasil`: app em Python e PyQt6 com atalhos para os sites oficiais mais usados, com busca. Abre tudo no navegador padrão e não guarda dados. Também funciona no terminal com `kurani-brasil --text` e `kurani-brasil --dry-run`.
+- `kurani-trabalho`: para trabalhar, estudar e atender clientes, com e-mail, escritório, scanner, acesso remoto e celular conectado.
+- `kurani-financas`: para pagar contas, controlar gastos e organizar o Imposto de Renda.
+- `kurani-cidadao`: para resolver documentos e benefícios, com o app Serviços do Brasil, Chromium e Java.
+
+Os quatro também aparecem na Central Kurani, na categoria Brasil, e nas boas-vindas.
 
 ## Adicionar um programa recompilado
 

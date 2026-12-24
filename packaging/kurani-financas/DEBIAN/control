@@ -1,0 +1,13 @@
+Package: kurani-financas
+Version: 13.4.1
+Architecture: all
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 1
+Depends: homebank, gnucash, kmymoney, libreoffice-calc, libreoffice-gtk3, libreoffice-l10n-pt-br, pdfarranger, default-jre, hunspell-pt-br
+Section: metapackages
+Priority: optional
+Description: Kurani Financas: contas em dia, controle de gastos e IRPF
+ Metapacote para pagar contas e cuidar do dinheiro: HomeBank (gastos e
+ boletos), GnuCash e KMyMoney (contabilidade pessoal e pessima), LibreOffice
+ Calc com idioma portugues do Brasil, PDF Arranger para juntar recibos e
+ Java para os programas da Receita Federal e do governo.

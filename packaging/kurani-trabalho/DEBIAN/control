@@ -1,0 +1,14 @@
+Package: kurani-trabalho
+Version: 13.4.1
+Architecture: all
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 1
+Depends: thunderbird, thunderbird-l10n-pt-br, libreoffice-writer, libreoffice-calc, libreoffice-impress, libreoffice-gtk3, libreoffice-l10n-pt-br, hunspell-pt-br, hyphen-pt-br, mythes-pt-br, simple-scan, sane-airscan, remmina, remmina-plugin-rdp, filezilla, kdeconnect, pdfarranger, system-config-printer
+Section: metapackages
+Priority: optional
+Description: Kurani Trabalho: escritorio, e-mail, scanner e acesso remoto
+ Metapacote para quem usa o computador para trabalhar: Thunderbird em
+ portugues do Brasil, LibreOffice (Writer, Calc e Impress) com corretor
+ ortografico, Simple Scan e sane-airscan para digitalizar, Remmina (RDP) e
+ FileZilla para acesso remoto, KDE Connect para o celular, PDF Arranger e
+ configuracao de impressoras.

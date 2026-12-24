@@ -1,0 +1,14 @@
+Package: kurani-cidadao
+Version: 13.4.1
+Architecture: all
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 1
+Depends: kurani-brasil, chromium, default-jre, pdfarranger, hunspell-pt-br, hyphen-pt-br
+Section: metapackages
+Priority: optional
+Description: Kurani Cidadao: servicos do Brasil, documentos e IRPF
+ Metapacote para resolver o dia a dia no Brasil: aplicativo Servicos do
+ Brasil (Caixa, Banco do Brasil, FGTS, Meu INSS, gov.br, Receita Federal,
+ carteira de trabalho, MEI, Simples Nacional, eSocial, Correios,
+ Consumidor.gov.br), Chromium para sites do governo e dos bancos, Java para
+ o IRPF e programas oficiais, PDF Arranger e corretor ortografico.

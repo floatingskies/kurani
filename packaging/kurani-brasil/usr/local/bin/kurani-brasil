@@ -1,0 +1,287 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Kurani (kurani-next) - Serviços do Brasil
+Atalhos para os sites oficiais que o brasileiro mais usa no dia a dia:
+contas, benefícios, documentos, impostos, trabalho, MEI e consumo.
+Abre tudo no navegador padrão; o programa não guarda senhas nem dados.
+
+Uso:
+  kurani-brasil            # abre a janela (PyQt6)
+  kurani-brasil --text     # lista os serviços com os endereços
+  kurani-brasil --dry-run  # lista id | nome | endereço
+  kurani-brasil --version
+"""
+import os
+import sys
+import unicodedata
+
+APP_NAME = "Serviços do Brasil"
+APP_VERSION = "13.4.1"
+RELEASE = "13.4.1 - Araçá"
+
+SECTIONS = [
+    {
+        "id": "contas",
+        "title": "Contas e benefícios",
+        "desc": "Bancos, FGTS, INSS, Bolsa Família e seguro-desemprego.",
+        "links": [
+            ("Caixa Econômica Federal", "Conta, poupança, loterias e benefícios", "https://www.caixa.gov.br"),
+            ("Banco do Brasil", "Conta, PIX e serviços do banco", "https://www.bb.com.br"),
+            ("Itaú", "Conta e serviços do banco", "https://www.itau.com.br"),
+            ("Bradesco", "Conta e serviços do banco", "https://banco.bradesco"),
+            ("Santander", "Conta e serviços do banco", "https://www.santander.com.br"),
+            ("Nubank", "Conta digital e cartão", "https://nubank.com.br"),
+            ("Meu INSS", "Aposentadoria, auxílios, extratos e agendamentos", "https://meu.inss.gov.br"),
+            ("FGTS", "Saldo, saque-aniversário e extrato do FGTS", "https://www.fgts.gov.br"),
+            ("Bolsa Família e CadÚnico", "Benefícios sociais e cadastro único", "https://www.gov.br/mds/pt-br"),
+            ("Seguro-desemprego", "Pedido e consulta do benefício", "https://www.gov.br/trabalho-e-emprego/pt-br"),
+        ],
+    },
+    {
+        "id": "documentos",
+        "title": "Documentos e impostos",
+        "desc": "gov.br, Receita Federal, Imposto de Renda, CNH e título de eleitor.",
+        "links": [
+            ("Gov.br", "Portal do governo com todos os serviços", "https://www.gov.br"),
+            ("Receita Federal", "Imposto de Renda, CPF, CNPJ e certidões", "https://www.gov.br/receitafederal/pt-br"),
+            ("Meu Imposto de Renda (e-CAC)", "Declarar e consultar o IRPF", "https://cav.receita.fazenda.gov.br"),
+            ("Carteira de Trabalho Digital", "Vínculos, contratos e benefícios trabalhistas", "https://www.gov.br/trabalho-e-emprego/pt-br/servicos/carteira-de-trabalho-digital"),
+            ("CNH Digital e SENATRAN", "Habilitação, veículos e multas", "https://www.gov.br/transportes/pt-br"),
+            ("TSE", "Título de eleitor, zona e situação eleitoral", "https://www.tse.jus.br"),
+            ("Correios", "Rastreamento de encomendas e CEP", "https://rastreamento.correios.com.br"),
+        ],
+    },
+    {
+        "id": "trabalho",
+        "title": "Trabalho, MEI e consumo",
+        "desc": "Abrir o MEI, pagar o Simples, resolver problemas de compra e eSocial.",
+        "links": [
+            ("Portal do Empreendedor (MEI)", "Abrir, consultar e pagar o DAS do MEI", "https://www.gov.br/empresas-e-negocios/pt-br/empreendedor"),
+            ("Simples Nacional", "Guias e declarações do Simples", "https://www8.receita.fazenda.gov.br/SimplesNacional/"),
+            ("eSocial", "Obrigações de empregador e trabalhador", "https://www.gov.br/esocial/pt-br"),
+            ("Trabalho e Emprego", "Vagas, seguro-desemprego e carteira digital", "https://www.gov.br/trabalho-e-emprego/pt-br"),
+            ("Consumidor.gov.br", "Reclamação direta com empresas", "https://www.consumidor.gov.br"),
+            ("Procon (consumidor)", "Orientações e reclamações do consumidor", "https://www.gov.br/mj/pt-br/assuntos/consumidor"),
+        ],
+    },
+    {
+        "id": "comunicacao",
+        "title": "Comunicação e trabalho online",
+        "desc": "WhatsApp Web, e-mail, reuniões e arquivos no navegador.",
+        "links": [
+            ("WhatsApp Web", "Conversas do celular no computador", "https://web.whatsapp.com"),
+            ("Gmail", "E-mail do Google", "https://mail.google.com"),
+            ("Outlook", "E-mail da Microsoft", "https://outlook.live.com"),
+            ("Google Drive", "Documentos e arquivos na nuvem", "https://drive.google.com"),
+            ("Google Meet", "Reuniões por vídeo", "https://meet.google.com"),
+            ("Telegram Web", "Mensagens do Telegram no navegador", "https://web.telegram.org"),
+        ],
+    },
+]
+
+AVISO = ("Dica de segurança: confira sempre o endereço do site antes de digitar senha. "
+         "O Kurani não guarda seus dados e não tem ligação com bancos ou com o governo.")
+
+
+def slug(text):
+    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
+    out = "".join(c.lower() if c.isalnum() else "-" for c in text)
+    while "--" in out:
+        out = out.replace("--", "-")
+    return out.strip("-") or "servico"
+
+
+def all_links():
+    for sec in SECTIONS:
+        for title, desc, url in sec["links"]:
+            yield sec, title, desc, url
+
+
+def text_mode():
+    print(f"{APP_NAME} {APP_VERSION} — Kurani {RELEASE}")
+    print()
+    for sec in SECTIONS:
+        print(f"[{sec['title']}]")
+        for title, desc, url in sec["links"]:
+            print(f"  {title}: {desc}")
+            print(f"    {url}")
+        print()
+    print(AVISO)
+    return 0
+
+
+def dry_run():
+    print(f"release={RELEASE}")
+    for sec, title, desc, url in all_links():
+        print(f"{slug(title)} | {title} | {url}")
+    return 0
+
+
+def run_gui():
+    try:
+        from PyQt6.QtCore import Qt, QUrl
+        from PyQt6.QtGui import QDesktopServices, QGuiApplication, QIcon
+        from PyQt6.QtWidgets import (
+            QApplication, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
+            QPushButton, QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
+        )
+    except Exception:
+        return None
+
+    app = QApplication.instance() or QApplication(sys.argv)
+    app.setApplicationName(APP_NAME)
+    app.setApplicationVersion(APP_VERSION)
+
+    dark = False
+    try:
+        hints = QGuiApplication.styleHints()
+        if hasattr(hints, "colorScheme") and hints.colorScheme() == Qt.ColorScheme.Dark:
+            dark = True
+    except Exception:
+        pass
+
+    if dark:
+        bg, card, hover, border, text, muted, accent, accent_text = (
+            "#0e1115", "#171b21", "#1e242c", "#2a333d", "#eef2f6", "#9aa6b2", "#5b9dff", "#0b1220")
+    else:
+        bg, card, hover, border, text, muted, accent, accent_text = (
+            "#f4f7fb", "#ffffff", "#eef5fc", "#d7e1eb", "#16242f", "#5c6f7f", "#1f6f9e", "#ffffff")
+
+    win = QWidget()
+    win.setWindowTitle(f"{APP_NAME} — Kurani {RELEASE}")
+    win.setMinimumSize(860, 640)
+    for p in ("/usr/share/pixmaps/kurani-logo.png",
+              "/usr/share/icons/hicolor/256x256/apps/kurani-logo.png"):
+        if os.path.isfile(p):
+            win.setWindowIcon(QIcon(p))
+            break
+
+    win.setStyleSheet(f"""
+        QWidget {{ background: {bg}; color: {text}; font-family: 'Noto Sans', sans-serif; font-size: 10.5pt; }}
+        QLabel#kicker {{ color: {accent}; font-size: 9pt; font-weight: 700; letter-spacing: 1px; }}
+        QLabel#title {{ color: {text}; font-size: 21pt; font-weight: 800; }}
+        QLabel#sub {{ color: {muted}; font-size: 10pt; }}
+        QLabel#sec {{ color: {accent}; font-size: 11.5pt; font-weight: 700; padding-top: 8px; }}
+        QLabel#foot {{ color: {muted}; font-size: 9pt; }}
+        QLineEdit {{
+            background: {card}; color: {text}; border: 1px solid {border};
+            border-radius: 10px; padding: 9px 12px;
+        }}
+        QLineEdit:focus {{ border-color: {accent}; }}
+        QPushButton#link {{
+            background: {card}; color: {text}; border: 1px solid {border};
+            border-radius: 12px; padding: 12px 14px; text-align: left; font-weight: 600;
+        }}
+        QPushButton#link:hover {{ background: {hover}; border-color: {accent}; }}
+        QScrollArea {{ border: none; background: transparent; }}
+        QScrollArea > QWidget > QWidget {{ background: transparent; }}
+    """)
+
+    root = QVBoxLayout(win)
+    root.setContentsMargins(24, 20, 24, 16)
+    root.setSpacing(10)
+
+    kicker = QLabel("KURANI GNU/LINUX")
+    kicker.setObjectName("kicker")
+    title = QLabel("Serviços do Brasil")
+    title.setObjectName("title")
+    sub = QLabel("Atalhos para contas, documentos, benefícios, trabalho e comunicação. "
+                 "Tudo abre no seu navegador padrão.")
+    sub.setObjectName("sub")
+    sub.setWordWrap(True)
+    root.addWidget(kicker)
+    root.addWidget(title)
+    root.addWidget(sub)
+
+    search = QLineEdit()
+    search.setPlaceholderText("Buscar serviço (ex.: INSS, boleto, MEI, IRPF, WhatsApp)...")
+    search.setClearButtonEnabled(True)
+    root.addWidget(search)
+
+    scroll = QScrollArea()
+    scroll.setWidgetResizable(True)
+    scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+    holder = QWidget()
+    grid = QGridLayout(holder)
+    grid.setContentsMargins(0, 0, 6, 0)
+    grid.setHorizontalSpacing(10)
+    grid.setVerticalSpacing(10)
+    grid.setColumnStretch(0, 1)
+    grid.setColumnStretch(1, 1)
+
+    status = QLabel("")
+    status.setObjectName("foot")
+    status.setWordWrap(True)
+
+    sections_ui = []
+    row = 0
+    for sec in SECTIONS:
+        sec_lbl = QLabel(sec["title"])
+        sec_lbl.setObjectName("sec")
+        sec_lbl.setToolTip(sec["desc"])
+        grid.addWidget(sec_lbl, row, 0, 1, 2)
+        row += 1
+        buttons = []
+        for i, (name, desc, url) in enumerate(sec["links"]):
+            btn = QPushButton(f"{name}\n{desc}")
+            btn.setObjectName("link")
+            btn.setCursor(Qt.CursorShape.PointingHandCursor)
+            btn.setMinimumHeight(62)
+            btn.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+            btn.setToolTip(url)
+            btn.clicked.connect(
+                lambda _=False, n=name, u=url: open_link(n, u))
+            grid.addWidget(btn, row + i // 2, i % 2)
+            buttons.append((btn, f"{name} {desc} {sec['title']}".lower()))
+        row += (len(sec["links"]) + 1) // 2
+        sections_ui.append((sec_lbl, buttons))
+    grid.setRowStretch(row, 1)
+    scroll.setWidget(holder)
+    root.addWidget(scroll, 1)
+
+    def open_link(name, url):
+        status.setText(f"Abrindo {name} no navegador: {url}")
+        QDesktopServices.openUrl(QUrl(url))
+
+    def filter_links(text):
+        terms = [t for t in text.lower().split() if t]
+        for sec_lbl, buttons in sections_ui:
+            any_visible = False
+            for btn, hay in buttons:
+                visible = all(t in hay for t in terms)
+                btn.setVisible(visible)
+                any_visible = any_visible or visible
+            sec_lbl.setVisible(any_visible)
+
+    search.textChanged.connect(filter_links)
+    root.addWidget(status)
+    foot = QLabel(AVISO)
+    foot.setObjectName("foot")
+    foot.setWordWrap(True)
+    root.addWidget(foot)
+
+    win.show()
+    return app.exec()
+
+
+def main():
+    args = sys.argv[1:]
+    if "--version" in args:
+        print(f"{APP_NAME} {APP_VERSION} — Kurani {RELEASE}")
+        return 0
+    if "--dry-run" in args:
+        return dry_run()
+    if "--text" in args or not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+        return text_mode()
+    try:
+        rc = run_gui()
+    except Exception:
+        rc = None
+    if rc is None:
+        return text_mode()
+    return int(rc or 0)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

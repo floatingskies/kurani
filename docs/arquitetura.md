@@ -40,9 +40,15 @@ São gerados por `scripts/make-local-pkgs.sh` com `dpkg-deb`. O build instala es
 - Configuração em `/etc/calamares`: módulos do instalador e branding em `/etc/calamares/branding/kurani`.
 - `/usr/lib/kurani/calamares-postinstall.sh`: limpeza e ajustes depois da instalação, para SysVinit.
 
+### `kurani-brasil`
+
+- `/usr/local/bin/kurani-brasil`: app em Python e PyQt6 com atalhos para sites oficiais do Brasil, com busca e modos `--text` e `--dry-run`.
+- Atalho em `/usr/share/applications` e em `/etc/skel/Desktop`.
+- Entra na ISO e no repositório, e depende de `python3` e `python3-pyqt6`.
+
 ### Metapacotes
 
-`kurani-desktop`, `kurani-extras`, `kurani-gaming`, `kurani-devel`, `kurani-design` e `kurani-rescue`. Eles só declaram dependências e ficam no repositório.
+`kurani-desktop`, `kurani-extras`, `kurani-gaming`, `kurani-devel`, `kurani-design`, `kurani-rescue`, `kurani-trabalho`, `kurani-financas` e `kurani-cidadao`. Eles só declaram dependências e ficam no repositório; `kurani-desktop` também depende de `kurani-brasil`.
 
 ### `kurani-archive-keyring`
 

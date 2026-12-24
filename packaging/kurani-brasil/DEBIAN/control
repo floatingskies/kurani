@@ -1,0 +1,14 @@
+Package: kurani-brasil
+Version: 13.4.1
+Architecture: all
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 40
+Depends: python3, python3-pyqt6
+Section: utils
+Priority: optional
+Description: Servicos do Brasil: atalhos para contas, documentos e trabalho
+ Janela em PyQt6 com atalhos para os sites oficiais mais usados pelo
+ brasileiro: bancos, Caixa, Banco do Brasil, FGTS, Meu INSS, Bolsa Familia,
+ Gov.br, Receita Federal (IRPF), Carteira de Trabalho Digital, MEI, Simples
+ Nacional, eSocial, Correios, Consumidor.gov.br, WhatsApp Web e e-mail.
+ Abre os enderecos no navegador padrao, com busca e sem guardar dados.
