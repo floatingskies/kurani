@@ -70,6 +70,11 @@ if [ -f /etc/apt/sources.list ] || ls /etc/apt/sources.list.d/*.list >/dev/null 
 else
     fail "Nenhuma lista de repositórios APT encontrada."
 fi
+if [ -f /etc/apt/sources.list.d/kurani.list ] && grep -q 'floatingskies\.github\.io/kurani/debian' /etc/apt/sources.list.d/kurani.list 2>/dev/null; then
+    fail "Repositório Kurani aponta para o endereço antigo .../kurani/debian (404). Use a ação Repositório Kurani na Central ou kurani-update."
+else
+    ok "Repositório Kurani com o endereço oficial (.../kurani-next/debian)."
+fi
 if ls /etc/apt/trusted.gpg.d/*.asc /etc/apt/trusted.gpg.d/*.gpg /usr/share/keyrings/*.gpg >/dev/null 2>&1; then
     ok "APT: chaveiros de assinatura presentes."
 else

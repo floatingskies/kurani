@@ -1,8 +1,15 @@
 #!/bin/sh
 # Kurani (kurani-next) - pos-instalacao do repositorio APT oficial
 set -e
+LIST=/etc/apt/sources.list.d/kurani.list
+# Corrige fontes antigas que ainda apontam para o endereco quebrado
+# https://floatingskies.github.io/kurani/debian (404). O repositorio oficial
+# fica em https://floatingskies.github.io/kurani-next/debian.
+if [ -f "$LIST" ] && grep -q 'floatingskies\.github\.io/kurani/debian' "$LIST" 2>/dev/null; then
+    sed -i 's#floatingskies\.github\.io/kurani/debian#floatingskies.github.io/kurani-next/debian#g' "$LIST"
+fi
 if [ "$1" = "configure" ] && command -v apt-get >/dev/null 2>&1; then
-    if [ -s /etc/apt/sources.list.d/kurani.list ] && [ -s /usr/share/keyrings/kurani-archive-keyring.gpg ]; then
+    if [ -s "$LIST" ] && [ -s /usr/share/keyrings/kurani-archive-keyring.gpg ]; then
         # Atualiza os indices sem travar a instalacao (ex.: sem rede no chroot)
         DEBIAN_FRONTEND=noninteractive apt-get update -qq >/dev/null 2>&1 || true
     fi

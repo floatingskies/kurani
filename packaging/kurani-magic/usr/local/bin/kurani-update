@@ -42,6 +42,7 @@ fi
 if [ "$DRY" -eq 1 ]; then
     echo "# Kurani: atualizacao pelos repositorios oficiais"
     echo "test -s /etc/apt/sources.list.d/kurani.list && echo 'Repositorio Kurani presente'"
+    echo "sed -i 's#floatingskies\\.github\\.io/kurani/debian#floatingskies.github.io/kurani-next/debian#g' /etc/apt/sources.list.d/kurani.list"
     echo "test -s /usr/share/keyrings/kurani-archive-keyring.gpg && echo 'Chave do Kurani presente'"
     for c in "${CMDS[@]}"; do echo "$c"; done
     exit 0
@@ -59,6 +60,14 @@ if [ "$(id -u)" -ne 0 ]; then
 fi
 
 export DEBIAN_FRONTEND=noninteractive
+
+# Corrige o endereco antigo (404) em sistemas que ainda apontam para
+# https://floatingskies.github.io/kurani/debian.
+REPO_LIST=/etc/apt/sources.list.d/kurani.list
+if [ -f "$REPO_LIST" ] && grep -q 'floatingskies\.github\.io/kurani/debian' "$REPO_LIST" 2>/dev/null; then
+    sed -i 's#floatingskies\.github\.io/kurani/debian#floatingskies.github.io/kurani-next/debian#g' "$REPO_LIST"
+    echo "AVISO: corrigido o endereco antigo do repositorio Kurani em $REPO_LIST." >&2
+fi
 
 # Repositorio do Kurani: precisa estar configurado para receber atualizacoes.
 if [ ! -s /etc/apt/sources.list.d/kurani.list ] || [ ! -s /usr/share/keyrings/kurani-archive-keyring.gpg ]; then

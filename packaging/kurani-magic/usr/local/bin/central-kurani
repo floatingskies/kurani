@@ -385,12 +385,12 @@ ACTIONS = [
     {
         "id": "repo",
         "title": "Repositório Kurani (APT assinado)",
-        "desc": "Garante o repositório oficial do Kurani (/etc/apt/sources.list.d/kurani.list + chave assinada) e atualiza os índices. Útil para atualizações e para quem veio de versões antigas.",
+        "desc": "Garante o repositório oficial do Kurani (/etc/apt/sources.list.d/kurani.list + chave assinada), corrige o endereço antigo que dava 404 e atualiza os índices. Útil para atualizações e para quem veio de versões antigas.",
         "cat": "sistema",
         "icon": "system-software-install",
         "badge": "Repositório",
         "pkgs": [],
-        "cmd": "apt-get update && apt-get install -y --reinstall kurani-archive-keyring kurani-repo && apt-get update && echo \"Repositório Kurani pronto. Use Atualizar o sistema para receber as novidades.\"",
+        "cmd": "if [ -f /etc/apt/sources.list.d/kurani.list ]; then sed -i 's#floatingskies\\.github\\.io/kurani/debian#floatingskies.github.io/kurani-next/debian#g' /etc/apt/sources.list.d/kurani.list; fi; apt-get update && apt-get install -y --reinstall kurani-archive-keyring kurani-repo && apt-get update && echo \"Repositório Kurani pronto. Use Atualizar o sistema para receber as novidades.\"",
     },
     {
         "id": "clean",

@@ -640,6 +640,14 @@ else
     fail "repositório Kurani não está pré-instalado no ISO/sistema ou falta chave/lista/pin"
 fi
 if [ -x packaging/kurani-magic/usr/local/bin/kurani-update ] \
+    && grep -qF '/kurani/debian' packaging/kurani-repo/DEBIAN/postinst \
+    && grep -qF '/kurani-next/debian' packaging/kurani-repo/DEBIAN/postinst \
+    && grep -qF '/kurani/debian' packaging/kurani-magic/usr/local/bin/kurani-update \
+    && grep -qF '/kurani-next/debian' packaging/kurani-magic/usr/local/bin/kurani-update \
+    && grep -qF '/kurani/debian' packaging/kurani-magic/usr/local/bin/central-kurani \
+    && grep -qF '/kurani-next/debian' packaging/kurani-magic/usr/local/bin/central-kurani \
+    && grep -qF '/kurani/debian' packaging/kurani-magic/usr/local/bin/kurani-doctor \
+    && [ "$(printf '%s\n' 'deb https://floatingskies.github.io/kurani/debian excalibur main' | sed 's#floatingskies\.github\.io/kurani/debian#floatingskies.github.io/kurani-next/debian#g')" = 'deb https://floatingskies.github.io/kurani-next/debian excalibur main' ] \
     && bash packaging/kurani-magic/usr/local/bin/kurani-update --dry-run 2>/dev/null | grep -q '^apt-get update$' \
     && bash packaging/kurani-magic/usr/local/bin/kurani-update --dry-run 2>/dev/null | grep -q '/etc/apt/sources.list.d/kurani.list' \
     && grep -q 'kurani-update' packaging/kurani-base-config/etc/motd \

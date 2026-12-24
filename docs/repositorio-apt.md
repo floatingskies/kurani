@@ -49,6 +49,8 @@ sudo apt install kurani-repo kurani-apt-guard
 
 No próprio Kurani isso já vem pronto. O pacote `kurani-repo` configura a fonte assinada e coloca prioridade 600 para os pacotes do Kurani, para que entrem como atualização. O backports continua com prioridade 100 e só é usado quando você pede.
 
+O endereço antigo `https://floatingskies.github.io/kurani/debian` não existe mais e dá erro 404, porque o repositório no GitHub se chama `kurani-next`. Se uma instalação antiga ainda usar esse endereço, o `kurani-repo` e o `kurani-update` trocam sozinhos para `https://floatingskies.github.io/kurani-next/debian`. A ação **Repositório Kurani** da Central faz a mesma troca e reinstala a fonte assinada.
+
 ## Gerar o repositório localmente
 
 ```bash
