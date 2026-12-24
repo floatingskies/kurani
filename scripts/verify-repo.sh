@@ -475,16 +475,15 @@ fi
 for f in etc/issue etc/motd etc/lsb-release etc/default/grub.d/99-kurani-branding.cfg; do
     [ -s "packaging/kurani-base-config/$f" ] && ok "branding Kurani: $f" || fail "branding ausente: $f"
 done
-grep -q 'GRUB_DISTRIBUTOR="Kurani"' packaging/kurani-base-config/etc/default/grub.d/99-kurani-branding.cfg \
-    && ok "GRUB usa o nome Kurani" || fail "GRUB_DISTRIBUTOR não é Kurani"
-[ -s packaging/kurani-base-config/boot/grub/themes/kurani/theme.txt ] \
-    && grep -q 'desktop-color: "#0b1a26"' packaging/kurani-base-config/boot/grub/themes/kurani/theme.txt \
-    && grep -q 'item_font = "DejaVu Sans Regular 18"' packaging/kurani-base-config/boot/grub/themes/kurani/theme.txt \
-    && grep -q 'item_color = "#e8f0f7"' packaging/kurani-base-config/boot/grub/themes/kurani/theme.txt \
-    && ! grep -q 'desktop-image' packaging/kurani-base-config/boot/grub/themes/kurani/theme.txt \
-    && [ ! -e packaging/kurani-base-config/boot/grub/themes/kurani/background.jpg ] \
-    && grep -q 'GRUB_THEME="/boot/grub/themes/kurani/theme.txt"' packaging/kurani-base-config/etc/default/grub.d/99-kurani-branding.cfg \
-    && ok "GRUB com tema visual Kurani legível (fundo escuro liso, fonte 18, texto claro)" || fail "tema do GRUB ausente, sem contraste ou GRUB_THEME não configurado"
+GRUB_CFG="packaging/kurani-base-config/etc/default/grub.d/99-kurani-branding.cfg"
+if grep -q 'GRUB_DISTRIBUTOR="Kurani"' "$GRUB_CFG" \
+    && ! grep -qE '^[[:space:]]*GRUB_THEME=' "$GRUB_CFG" \
+    && [ ! -e packaging/kurani-base-config/boot/grub/themes ] \
+    && ! find packaging -path '*/boot/grub/themes/*' | grep -q .; then
+    ok "GRUB usa o tema padrão do GRUB/Devuan (sem tema próprio; só GRUB_DISTRIBUTOR=Kurani)"
+else
+    fail "GRUB ainda usa tema próprio (GRUB_THEME ou pasta boot/grub/themes presente)"
+fi
 # KDE vanilla: sem esquemas de cores proprios, sem kurani-look, sem tema forcado
 if [ -s packaging/kurani-base-config/etc/skel/.config/kdeglobals ] \
     && grep -q '^Theme=Kurani$' packaging/kurani-base-config/etc/skel/.config/kdeglobals \
@@ -708,9 +707,9 @@ ok "pacotes com Version: 13.4.1"
 grep -q 'Kurani GNU/Linux 13.4.1 - Araçá' packaging/kurani-base-config/etc/motd \
     && grep -q '13.4.1 - Araçá' packaging/kurani-base-config/etc/issue \
     && grep -q 'Araçá' packaging/kurani-magic/usr/local/bin/central-kurani \
-    && grep -q 'Araçá' packaging/kurani-base-config/boot/grub/themes/kurani/theme.txt \
-    && ok "motd, issue, GRUB e Central com a versão Kurani 13.4.1 - Araçá" \
-    || fail "textos de versão Kurani 13.4.1 - Araçá ausentes (motd/issue/GRUB/Central)"
+    && grep -q 'Araçá' packaging/kurani-calamares/etc/calamares/branding/kurani/branding.desc \
+    && ok "motd, issue, Calamares e Central com a versão Kurani 13.4.1 - Araçá" \
+    || fail "textos de versão Kurani 13.4.1 - Araçá ausentes (motd/issue/Calamares/Central)"
 # --- Logo do Kurani no menu Iniciar (unica mudanca visual no KDE) ---
 IT="packaging/kurani-base-config/usr/share/icons/Kurani"
 if [ -s "$IT/index.theme" ] && grep -q '^Inherits=breeze,hicolor' "$IT/index.theme"; then
