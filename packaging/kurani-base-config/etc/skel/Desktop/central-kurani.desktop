@@ -2,10 +2,11 @@
 Type=Application
 Name=Central Kurani
 Name[pt_BR]=Central Kurani
-Comment=Modern hub (Python + Qt6): drivers, kernels, LibreOffice, zram, Flatpak, dev, design, rescue.
-Comment[pt_BR]=Central moderna (Python + Qt6): drivers, kernels, LibreOffice, zram, Flatpak, dev, design, recuperação.
+Comment=Abre a Central Kurani: drivers, firmwares, jogos, extras da comunidade, manutenção, diagnóstico e recuperação.
+Comment[pt_BR]=Abre a Central Kurani: drivers, firmwares, jogos, extras da comunidade, manutenção, diagnóstico e recuperação.
 Exec=/usr/local/bin/central-kurani
-Icon=kurani-logo-symbolic
+Icon=system-software-install
 Terminal=false
 Categories=System;Settings;
+Keywords=kurani;central;drivers;firmware;jogos;extras;manutencao;diagnostico;
 StartupNotify=true

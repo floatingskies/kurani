@@ -8,4 +8,5 @@ Exec=/usr/local/bin/kurani-install
 Icon=kurani-tux
 Terminal=false
 Categories=Settings;System;
+Keywords=kurani;instalar;install;calamares;disco;
 StartupNotify=true

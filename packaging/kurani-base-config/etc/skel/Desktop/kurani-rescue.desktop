@@ -1,9 +1,12 @@
 [Desktop Entry]
 Type=Application
 Name=Recuperação do Kurani
-Comment=Ferramentas de recuperação, diagnóstico e backup (TestDisk, GParted, Timeshift)
-Exec=kdialog --yesno "As ferramentas de recuperação (TestDisk, GParted, smartctl, Timeshift) podem alterar discos e partições. Deseja abrir o Kurani Rescue?" --title "Kurani Rescue" && kurani-rescue
+Name[pt_BR]=Recuperação do Kurani
+Comment=Ferramentas de recuperação, diagnóstico e backup (TestDisk, GParted, smartctl, Timeshift)
+Comment[pt_BR]=Ferramentas de recuperação, diagnóstico e backup (TestDisk, GParted, smartctl, Timeshift)
+Exec=kdialog --yesno "As ferramentas de recuperação (TestDisk, GParted, smartctl, Timeshift) podem alterar discos e partições. Deseja abrir o Kurani Rescue?" --title "Kurani Rescue" && /usr/local/bin/kurani-rescue
 Icon=drive-harddisk
 Terminal=false
 Categories=System;Utility;
+Keywords=kurani;rescue;recuperacao;recovery;testdisk;gparted;backup;timeshift;
 StartupNotify=true

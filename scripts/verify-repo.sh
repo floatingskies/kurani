@@ -426,7 +426,7 @@ if python3 packaging/kurani-magic/usr/local/bin/central-kurani --dry-run >"$TMP/
     else
         ok "central-kurani --dry-run sem comandos proibidos"
     fi
-    for a in nvidia broadcom firmware codecs zram flatpak flatpak-update jogos gaming office kernel lts extras dev design trim wallpapers aptfix repo grub timeshift update clean doctor services rescue help install logs about; do
+    for a in nvidia broadcom firmware codecs zram flatpak flatpak-update jogos gaming office kernel lts extras dev design trim wallpapers spectacle aptfix repo grub timeshift update clean doctor services rescue help install logs about; do
         if grep -qE "^${a}[[:space:]]" "$TMP/dry"; then ok "ação dry-run presente: $a"; else fail "ação dry-run ausente: $a"; fi
     done
     if python3 packaging/kurani-magic/usr/local/bin/central-kurani --dry-run office 2>/dev/null | grep -q 'libreoffice-writer'; then
@@ -718,12 +718,20 @@ if [ -s "$IT/index.theme" ] && grep -q '^Inherits=breeze,hicolor' "$IT/index.the
 else
     fail "tema de ícones Kurani ausente ou sem Inherits=breeze,hicolor"
 fi
-for s in 22 32 48 64 128 256; do
-    for n in start-here-kde.png start-here-kde-symbolic.png start-here.png; do
-        [ -s "$IT/${s}x${s}/apps/$n" ] || fail "ícone do menu Iniciar ausente: ${s}x${s}/apps/$n"
-    done
+# Menus Iniciar (Kickoff, Kicker e Dashboard): só SVG apontando para
+# distributor-logo-symbolic.svg (currentColor + ColorScheme-Text = claro/escuro).
+MENU_OK=1
+for n in start-here-kde.svg start-here-kde-symbolic.svg start-here.svg start-here-symbolic.svg; do
+    if [ -L "$IT/scalable/apps/$n" ] && [ "$(readlink "$IT/scalable/apps/$n")" = "/usr/share/icons/hicolor/scalable/apps/distributor-logo-symbolic.svg" ]; then
+        :
+    else
+        fail "ícone do menu Iniciar não aponta para distributor-logo-symbolic.svg: $n"; MENU_OK=0
+    fi
 done
-ok "ícones start-here-kde/start-here-kde-symbolic/start-here com a logo do Kurani (6 tamanhos)"
+for d in 22x22 32x32 48x48 64x64 128x128 256x256; do
+    [ ! -d "$IT/$d" ] || { fail "tema Kurani ainda tem PNG fixo $d (encobre o SVG simbólico)"; MENU_OK=0; }
+done
+[ "$MENU_OK" -eq 1 ] && ok "3 menus Iniciar usam distributor-logo-symbolic.svg (SVG simbólico claro/escuro, sem PNG fixo)"
 if grep -q '^\[Icons\]$' packaging/kurani-base-config/etc/skel/.config/kdeglobals \
     && awk '/^\[Icons\]/{f=1;next} /^\[/{f=0} f && /^Theme=Kurani$/{ok=1} END{exit !ok}' packaging/kurani-base-config/etc/skel/.config/kdeglobals; then
     ok "kdeglobals: tema Kurani ativo (Breeze + logo nos menus Iniciar)"
@@ -755,20 +763,28 @@ def check_plain(p, mode):
 for n in ('kurani-logo.svg','kurani-logo-symbolic.svg','distributor-logo.svg','distributor-logo-symbolic.svg'):
     for base in ('usr/share/icons/hicolor/scalable/apps','usr/share/pixmaps'):
         check_plain(f'{base}/{n}', 'light')
+check_plain('usr/share/icons/hicolor/scalable/apps/distributor-logo-symbolic.svg', 'light')
 sd=root/'usr/share/icons/Kurani/scalable/apps'
-for n, tgt in (('kurani-logo-symbolic.svg','/usr/share/icons/hicolor/scalable/apps/kurani-logo-symbolic.svg'),
-               ('start-here-kde-symbolic.svg','/usr/share/icons/hicolor/scalable/apps/kurani-logo-symbolic.svg'),
-               ('start-here-symbolic.svg','/usr/share/icons/hicolor/scalable/apps/kurani-logo-symbolic.svg'),
-               ('start-here-kde.svg','kurani-logo.svg'), ('start-here.svg','kurani-logo.svg')):
+for n in ('start-here-kde.svg','start-here-kde-symbolic.svg','start-here.svg','start-here-symbolic.svg'):
     p=sd/n
+    tgt='/usr/share/icons/hicolor/scalable/apps/distributor-logo-symbolic.svg'
     assert p.is_symlink() and os.readlink(p)==tgt, (p, os.readlink(p) if p.is_symlink() else None)
-dk=(root/'etc/skel/Desktop/central-kurani.desktop').read_text()
-assert 'Icon=kurani-logo-symbolic' in dk
+it=(root/'usr/share/icons/Kurani/index.theme').read_text()
+assert 'Directories=scalable/apps' in it, 'index.theme com dirs fixos'
+# atalhos da Area de Trabalho com icones distintos (nada repetido)
+icones={}
+for name in ('central-kurani','kurani-help','kurani-rescue','kurani-install'):
+    t=(root/f'etc/skel/Desktop/{name}.desktop').read_text(encoding='utf-8')
+    m=re.search(r'(?m)^Icon=(.+)$', t)
+    assert m, name
+    icones[name]=m.group(1).strip()
+assert len(set(icones.values()))==len(icones), icones
+assert icones['central-kurani']=='system-software-install' and icones['kurani-help']=='help-contents', icones
 PYS
 then
-    ok "logos SVG dinâmicos (kurani-logo e distributor-logo): currentColor/ColorScheme-Text e -symbolic"
+    ok "logos SVG dinâmicos (currentColor/ColorScheme-Text) e ícones distintos na Área de Trabalho (Central, Ajuda, Recuperação, Instalar)"
 else
-    fail "logos SVG dinâmicos ausentes ou fora do padrão"
+    fail "logos SVG dinâmicos ausentes ou ícones repetidos na Área de Trabalho"
 fi
 # fastfetch no ISO: config do sistema usa o ASCII da raiz (sem logo Debian/Devuan)
 FFCFG="packaging/kurani-base-config/usr/share/kurani/kurani-logo.txt"

@@ -2,8 +2,8 @@
 Type=Application
 Name=Central Kurani
 Name[pt_BR]=Central Kurani
-Comment=Magic actions: NVIDIA drivers, zram, Flatpak, games and kernel.
-Comment[pt_BR]=Ações mágicas: drivers NVIDIA/Broadcom, zram, Flatpak, jogos, temas e kernel.
+Comment=Kurani hub: NVIDIA/Broadcom drivers, firmwares, zram, Flatpak, games, community extras and kernel.
+Comment[pt_BR]=Central Kurani: drivers NVIDIA/Broadcom, firmwares, zram, Flatpak, jogos, extras da comunidade e kernel.
 Exec=/usr/local/bin/central-kurani
 Icon=kurani-logo
 Terminal=false

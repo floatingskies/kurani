@@ -2,10 +2,11 @@
 Type=Application
 Name=Ajuda do Kurani
 Name[pt_BR]=Ajuda do Kurani
-Comment=Ajuda rápida em português: internet, programas, atualizações e SysVinit.
-Comment[pt_BR]=Ajuda rápida em português: internet, programas, atualizações e SysVinit.
+Comment=Guia rápido em português: internet, programas, atualizações, KDE vanilla, SysVinit e recuperação.
+Comment[pt_BR]=Guia rápido em português: internet, programas, atualizações, KDE vanilla, SysVinit e recuperação.
 Exec=/usr/local/bin/kurani-help
 Icon=help-contents
 Terminal=false
 Categories=System;Settings;
+Keywords=kurani;ajuda;help;guia;documentacao;
 StartupNotify=true

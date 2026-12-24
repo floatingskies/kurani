@@ -391,6 +391,16 @@ ACTIONS = [
         "live_only": True,
     },
     {
+        "id": "spectacle",
+        "title": "Captura de tela (Spectacle)",
+        "desc": "Abre o Spectacle (KDE vanilla) para capturar a tela inteira, uma janela, uma região ou uma tela específica (com atraso opcional).",
+        "cat": "apps",
+        "icon": "spectacle",
+        "badge": "Utilitário",
+        "pkgs": ["kde-spectacle"],
+        "tool": "/usr/bin/spectacle",
+    },
+    {
         "id": "logs",
         "title": "Logs da Central",
         "desc": "Mostra as últimas linhas de /var/log/kurani/central-kurani.log — o histórico dos comandos executados.",
