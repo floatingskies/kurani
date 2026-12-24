@@ -14,6 +14,7 @@ Versão atual: **13.4.1 - Araçá**.
 - Dois kernels: o mais recente como padrão, para reconhecer hardware novo, e o 6.12 como opção de reserva no menu de inicialização.
 - Tudo em português do Brasil desde o primeiro boot.
 - Programas essenciais já instalados: navegador Firefox, Dolphin, Konsole, Kate, Okular, Gwenview, Ark, calculadora, captura de tela, impressão e Bluetooth.
+- Loja de aplicativos do KDE (Discover), com PackageKit/APT e catálogo AppStream, para procurar, instalar e atualizar programas com interface gráfica.
 - App **Serviços do Brasil** já instalado, com atalhos para Caixa, Banco do Brasil, FGTS, Meu INSS, Bolsa Família, Gov.br, Receita Federal (IRPF), Carteira de Trabalho, CNH, TSE, Correios, MEI, Simples Nacional, eSocial, Consumidor.gov.br e WhatsApp Web.
 - Recuperação e diagnóstico: GParted, TestDisk, PhotoRec, smartmontools, ddrescue, Timeshift, memtest86+ e uma central de recuperação.
 - Qualquer senha é aceita na instalação. Sem tamanho mínimo obrigatório e sem limite de caracteres.
@@ -29,6 +30,7 @@ Pela Central Kurani, com um clique, você instala o que quiser sem deixar o sist
 - Para documentos e benefícios: app Serviços do Brasil, Chromium e Java (pacote `kurani-cidadao`).
 - Programas de escritório, imagem, vídeo e desenvolvimento (pacote `kurani-extras`).
 - Recursos para jogos (pacote `kurani-gaming`).
+- Flatpak e Flathub, com a aba Flatpak dentro da Loja (Discover) quando você quiser.
 - Driver NVIDIA e Wi-Fi Broadcom.
 - Codecs de mídia, LibreOffice, TRIM de SSD, wallpapers da comunidade e mais. O pacote `kurani-wallpapers` já vem instalado, com o wallpaper padrão do Kurani.
 

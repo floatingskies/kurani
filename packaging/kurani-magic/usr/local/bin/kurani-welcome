@@ -27,6 +27,7 @@ CENTRAL = "/usr/local/bin/central-kurani"
 HELP = "/usr/local/bin/kurani-help"
 RESCUE = "/usr/local/bin/kurani-rescue"
 BRASIL = "/usr/local/bin/kurani-brasil"
+DISCOVER = "/usr/bin/plasma-discover"
 INSTALL = "/usr/local/bin/kurani-install"
 DOCTOR = "/usr/local/bin/kurani-doctor"
 MAGIC = "/usr/local/bin/kurani-magic-cmd"
@@ -61,6 +62,13 @@ def base_actions():
             "exec": [CENTRAL],
             "icon": "system-software-install",
             "primary": True,
+        },
+        {
+            "id": "loja",
+            "title": "Loja de aplicativos",
+            "desc": "Abre a Discover: procure, instale e atualize programas do repositório e do Kurani com interface gráfica.",
+            "exec": [DISCOVER],
+            "icon": "plasma-discover",
         },
         {
             "id": "brasil",

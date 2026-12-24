@@ -72,7 +72,11 @@ driver <code>broadcom-sta-dkms</code> (wl, via DKMS), com
     ("apps", "Programas e repositórios", """\
 <h2>Instalar programas</h2>
 <ul>
-<li><b>Mais fácil:</b> Central Kurani (ícone na Área de Trabalho).</li>
+<li><b>Mais fácil:</b> Loja de aplicativos (Discover), no menu de aplicativos,
+com busca em português, capturas de tela, avaliações e atualizações. Ela usa o
+PackageKit com o APT do sistema.</li>
+<li><b>Central Kurani</b> (ícone na Área de Trabalho): também abre a Loja e
+atualiza o catálogo quando faltar algum programa.</li>
 <li><b>Terminal (repositórios do sistema):</b></li>
 </ul>
 <pre>sudo apt update
@@ -93,9 +97,18 @@ flatpak install flathub NOME_DO_APP</pre>
 <p>O Kurani <b>não</b> traz snap e <b>não</b> traz Flatpak pré-instalado; o
 Flathub fica pronto em <code>/etc/flatpak/remotes.d/</code> para quando você
 quiser.</p>
-<p>Programas já incluídos: Firefox, Dolphin (arquivos), Konsole (terminal),
-Kate (texto), Okular (PDF), Ark (zip), calculadora, visualizador de imagens e
-utilitários KDE.</p>
+<p>Loja de aplicativos (Discover): abra pelo menu Iniciar ou na Central Kurani
+&gt; Aplicativos &gt; <b>Loja de aplicativos</b>. Para atualizar o catálogo
+sem abrir a loja: <code>sudo appstreamcli refresh-cache --force</code> e
+<code>sudo apt update</code>. Pelo terminal, o <code>pkcon</code> também usa a
+mesma base: <code>pkcon search nome</code>, <code>pkcon install pacote</code>.</p>
+<p>O Flatpak não vem ativado. Se quiser a aba Flatpak dentro da Loja, use a
+Central Kurani &gt; Rede &gt; <b>Flatpak + Flathub</b>, que instala também o
+backend Flatpak do Discover. Atualizações de firmware (fwupd) ficam de fora
+porque o pacote depende de componente do systemd.</p>
+<p>Programas já incluídos: Firefox, Discover (loja), Dolphin (arquivos),
+Konsole (terminal), Kate (texto), Okular (PDF), Ark (zip), calculadora,
+visualizador de imagens e utilitários KDE.</p>
 """),
     ("update", "Atualizar sistema e kernel", """\
 <h2>Atualizar o sistema e o kernel</h2>

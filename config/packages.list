@@ -165,6 +165,18 @@ kfind
 gwenview
 # Captura de tela (Spectacle) e miniaturas de vídeo/imagens no Dolphin
 kde-spectacle
+# Loja de aplicativos do KDE (Discover) com PackageKit/APT e catalogo AppStream.
+# O PackageKit e ativado pelo dbus (sem systemd); o backend Flatpak e o fwupd
+# NAO entram no ISO (trazem flatpak/systemd-sysusers). Instale o Flatpak pela
+# Central quando quiser.
+appstream
+packagekit
+plasma-discover
+packagekit-tools
+kde-config-updates
+apt-config-icons-large
+apt-config-icons-hidpi
+apt-config-icons-large-hidpi
 ffmpegthumbs
 kdegraphics-thumbnailers
 kio-extras

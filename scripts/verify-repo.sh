@@ -470,7 +470,7 @@ if python3 packaging/kurani-magic/usr/local/bin/central-kurani --dry-run >"$TMP/
     else
         ok "central-kurani --dry-run sem comandos proibidos"
     fi
-    for a in nvidia broadcom firmware codecs zram flatpak flatpak-update jogos gaming office kernel lts extras dev design brasil trabalho financas cidadao trim wallpapers spectacle aptfix repo grub timeshift update clean doctor services rescue help install logs about; do
+    for a in loja loja-catalogo nvidia broadcom firmware codecs zram flatpak flatpak-update jogos gaming office kernel lts extras dev design brasil trabalho financas cidadao trim wallpapers spectacle aptfix repo grub timeshift update clean doctor services rescue help install logs about; do
         if grep -qE "^${a}[[:space:]]" "$TMP/dry"; then ok "ação dry-run presente: $a"; else fail "ação dry-run ausente: $a"; fi
     done
     if python3 packaging/kurani-magic/usr/local/bin/central-kurani --dry-run office 2>/dev/null | grep -q 'libreoffice-writer'; then
@@ -836,6 +836,30 @@ if grep -q '"id": "brasil"' packaging/kurani-magic/usr/local/bin/central-kurani 
     ok "Central e boas-vindas: categoria Brasil com app, kurani-trabalho, kurani-financas e kurani-cidadao"
 else
     fail "Central/boas-vindas sem a categoria Brasil ou sem as ações de trabalho/finanças/cidadão"
+fi
+# --- Loja de aplicativos (KDE Discover + PackageKit/APT + AppStream) ---
+for base in appstream packagekit plasma-discover packagekit-tools kde-config-updates \
+    apt-config-icons-large apt-config-icons-hidpi apt-config-icons-large-hidpi; do
+    grep -qx "$base" config/packages.list && ok "Loja Discover no ISO: $base" || fail "Loja Discover ausente do ISO: $base"
+done
+if grep -q 'plasma-discover' packaging/kurani-desktop/DEBIAN/control \
+    && grep -q 'packagekit-tools' packaging/kurani-desktop/DEBIAN/control \
+    && grep -q 'apt-config-icons-large' packaging/kurani-desktop/DEBIAN/control \
+    && ! grep -qE '^(plasma-discover-backend-fwupd|plasma-discover-backend-flatpak|plasma-discover-backend-snap|fwupd)$' config/packages.list; then
+    ok "kurani-desktop puxa a Loja Discover; ISO sem backend fwupd/flatpak/snap (sem systemd/flatpak por padrão)"
+else
+    fail "kurani-desktop sem Discover ou ISO com backend proibido (fwupd/flatpak/snap)"
+fi
+if grep -q '"id": "loja"' packaging/kurani-magic/usr/local/bin/central-kurani \
+    && grep -q '"id": "loja-catalogo"' packaging/kurani-magic/usr/local/bin/central-kurani \
+    && python3 packaging/kurani-magic/usr/local/bin/central-kurani --dry-run loja 2>/dev/null | grep -q '^/usr/bin/plasma-discover$' \
+    && python3 packaging/kurani-magic/usr/local/bin/central-kurani --dry-run loja-catalogo 2>/dev/null | grep -q 'appstreamcli refresh-cache --force' \
+    && grep -q 'plasma-discover-backend-flatpak' packaging/kurani-magic/usr/local/bin/central-kurani \
+    && python3 packaging/kurani-magic/usr/local/bin/kurani-welcome --dry-run 2>/dev/null | grep -q '^loja |' \
+    && python3 packaging/kurani-magic/usr/local/bin/kurani-help --text 2>/dev/null | grep -q 'Discover'; then
+    ok "Central, boas-vindas e Ajuda: Loja Discover, catálogo AppStream, PKcon e backend Flatpak opcional"
+else
+    fail "faltou a Loja Discover na Central/boas-vindas/Ajuda ou o catálogo AppStream"
 fi
 if ! grep -q 'paleta-' packaging/kurani-magic/usr/local/bin/central-kurani \
     && ! grep -q 'kurani-look' packaging/kurani-magic/usr/local/bin/central-kurani; then

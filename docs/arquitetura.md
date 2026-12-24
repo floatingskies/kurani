@@ -48,7 +48,7 @@ São gerados por `scripts/make-local-pkgs.sh` com `dpkg-deb`. O build instala es
 
 ### Metapacotes
 
-`kurani-desktop`, `kurani-extras`, `kurani-gaming`, `kurani-devel`, `kurani-design`, `kurani-rescue`, `kurani-trabalho`, `kurani-financas` e `kurani-cidadao`. Eles só declaram dependências e ficam no repositório; `kurani-desktop` também depende de `kurani-brasil`.
+`kurani-desktop`, `kurani-extras`, `kurani-gaming`, `kurani-devel`, `kurani-design`, `kurani-rescue`, `kurani-trabalho`, `kurani-financas` e `kurani-cidadao`. Eles só declaram dependências e ficam no repositório; `kurani-desktop` também depende de `kurani-brasil`, da Loja Discover (`plasma-discover`), de `packagekit-tools`, de `kde-config-updates` e dos ícones do AppStream.
 
 ### `kurani-archive-keyring`
 
@@ -57,6 +57,10 @@ Instala a chave pública do repositório em `/usr/share/keyrings/kurani-archive-
 ### `kurani-repo`
 
 Instala `/etc/apt/sources.list.d/kurani.list` com `signed-by` e o pin de prioridade 600 para os pacotes do repositório Kurani em `/etc/apt/preferences.d/99-kurani-repo`.
+
+## Loja de aplicativos
+
+A Loja é o KDE Discover (`plasma-discover`), com `packagekit`, `packagekit-tools`, `appstream`, `kde-config-updates` e os metadados de ícones (`apt-config-icons-*`). Todos vêm em `config/packages.list`, e o `kurani-desktop` também depende deles. O PackageKit é iniciado pelo D-Bus, sem systemd. Os backends Flatpak, Snap e fwupd não entram no ISO.
 
 ### `kurani-apt-guard`
 

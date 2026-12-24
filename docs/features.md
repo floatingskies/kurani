@@ -20,6 +20,7 @@ Programas do desktop:
 - tema GTK Breeze, GVFS, KIO Extras, miniaturas de vídeo e imagem;
 - impressão com Print Manager e CUPS;
 - Firefox ESR, NetworkManager e wpa_supplicant.
+- Loja de aplicativos (KDE Discover), com PackageKit/APT, catálogo AppStream e ícones grandes e HiDPI. Funciona sem systemd, porque o PackageKit é ativado pelo D-Bus. Os backends Flatpak, Snap e fwupd não entram no ISO padrão.
 - Som com PipeWire, WirePlumber, PipeWire-Pulse, ALSA, UCM (notebooks novos) e fones Bluetooth. Sem systemd, o som é iniciado no login pelo `kurani-audio`.
 
 Não entram KMail, Akregator, Kontact, `kde-full` nem outros programas de e-mail e agenda.
@@ -41,7 +42,7 @@ A Central é feita em Python 3 com PyQt6 (Qt6).
 
 - **Início:** atualizar o sistema, Serviços do Brasil, `kurani-trabalho`, `kurani-financas`, abrir o diagnóstico, instalar o LibreOffice Fresh, trocar de kernel, ativar zram, abrir a recuperação.
 - **Hardware:** driver NVIDIA, Wi-Fi Broadcom, firmwares, kernel atual do backports, kernel LTS, zram, TRIM em SSD.
-- **Aplicativos:** LibreOffice Fresh, codecs, Flatpak com Flathub, atualizar Flatpaks, Steam e Lutris, pacote de jogos, `kurani-extras`, `kurani-devel` e `kurani-design`.
+- **Aplicativos:** Loja de aplicativos (Discover), atualizar catálogo da Loja, LibreOffice Fresh, codecs, Flatpak com Flathub, atualizar Flatpaks, Steam e Lutris, pacote de jogos, `kurani-extras`, `kurani-devel` e `kurani-design`.
 - **Brasil:** app Serviços do Brasil, `kurani-trabalho`, `kurani-financas` e `kurani-cidadao`.
 - **Comunidade:** wallpapers da comunidade (já instalados por padrão; o cartão reinstala).
 - **Sistema:** atualizar, reparar pacotes, limpar cache e pacotes órfãos, regenerar o GRUB, backups com Timeshift.
@@ -62,6 +63,9 @@ Alguns comandos que a Central usa:
 | Kernel atual | `apt-get install -y -t excalibur-backports linux-image-amd64 linux-headers-amd64` e `update-grub` |
 | Kernel LTS | `apt-get install -y -t excalibur linux-image-amd64 linux-headers-amd64` e `update-grub` |
 | LibreOffice Fresh | `libreoffice-writer`, `calc`, `impress`, `draw`, `gtk3` e `l10n-pt-br` pelo backports |
+| Loja de aplicativos | abre `/usr/bin/plasma-discover` (KDE Discover) |
+| Catálogo da Loja | `apt-get update` + `appstreamcli refresh-cache --force` |
+| Flatpak | `apt-get install -y flatpak plasma-discover-backend-flatpak` e adiciona o Flathub |
 | Extras | `apt-get install -y kurani-extras` |
 | Serviços do Brasil | abre `kurani-brasil` (atalhos para bancos, Caixa, FGTS, INSS, Gov.br, IRPF, MEI, Correios, Consumidor e WhatsApp Web) |
 | Trabalho | `apt-get install -y kurani-trabalho` |
@@ -105,6 +109,22 @@ Ajuda em português, sem internet, com tópicos sobre Wi-Fi, instalar programas,
 ### `kurani-welcome`
 
 Janela de boas-vindas no primeiro login, mostrada uma vez só. Tem botões para a Central Kurani, Serviços do Brasil, Ajuda, Recuperação, Diagnóstico e, no sistema ao vivo, Instalar o Kurani.
+
+## Loja de aplicativos (Discover)
+
+O Kurani já vem com a **Loja do KDE Plasma (Discover)**, com nome e descrição em português do Brasil. Ela usa o PackageKit com o backend APT e o catálogo AppStream do sistema.
+
+- Procura programas por nome e por descrição, mostra ícones, capturas de tela e comentários em português.
+- Instala, remove e atualiza programas dos repositórios oficiais do Devuan e do repositório assinado do Kurani.
+- Também mostra as atualizações do sistema. Para atualizar direto pela Loja, clique em Atualizações e depois em Atualizar tudo.
+- Funciona com SysVinit: o `packagekitd` sobe pelo D-Bus, sem systemd.
+- O comando `kurani-update`, usado pela Central e pelas boas-vindas, também atualiza o catálogo AppStream no fim.
+
+A Central Kurani tem a ação **Loja de aplicativos (Discover)** e a ação **Atualizar catálogo da Loja** (`apt-get update` + `appstreamcli refresh-cache --force`). As boas-vindas também abrem a Loja.
+
+O Flatpak não vem ativado. Quando você escolhe **Flatpak + Flathub** na Central, o pacote `plasma-discover-backend-flatpak` também é instalado e a aba Flatpak aparece na Loja.
+
+O backend de firmware (`fwupd`) não é instalado, porque o pacote do Devuan depende de um componente do systemd (`systemd-sysusers`). O backend Snap também fica de fora, porque o Kurani não usa snap.
 
 ## Programas extras: `kurani-extras`
 

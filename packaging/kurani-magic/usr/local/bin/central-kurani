@@ -37,6 +37,7 @@ RESCUE = "/usr/local/bin/kurani-rescue"
 HELP = "/usr/local/bin/kurani-help"
 INSTALL = "/usr/local/bin/kurani-install"
 BRASIL = "/usr/local/bin/kurani-brasil"
+DISCOVER = "/usr/bin/plasma-discover"
 WELCOME = "/usr/local/bin/kurani-welcome"
 LOG_DIR = "/var/log/kurani"
 LOG_FILE = os.path.join(LOG_DIR, "central-kurani.log")
@@ -219,6 +220,26 @@ ACTIONS = [
     },
     # ---------------- Aplicativos ----------------
     {
+        "id": "loja",
+        "title": "Loja de aplicativos (Discover)",
+        "desc": "Abre a Loja do KDE Plasma (Discover) com PackageKit/APT e catálogo AppStream: procure e instale programas do repositório oficial e do Kurani, veja atualizações e telas de cada aplicativo em português. O Flatpak fica opcional pela ação Flatpak.",
+        "cat": "apps",
+        "icon": "plasma-discover",
+        "badge": "Loja",
+        "pkgs": ["plasma-discover"],
+        "tool": DISCOVER,
+    },
+    {
+        "id": "loja-catalogo",
+        "title": "Atualizar catálogo da Loja",
+        "desc": "Atualiza os índices do APT e o catálogo AppStream para a Loja (Discover) mostrar programas, ícones e atualizações novos.",
+        "cat": "apps",
+        "icon": "view-refresh",
+        "badge": "Loja",
+        "pkgs": ["appstream"],
+        "cmd": "apt-get update && (command -v appstreamcli >/dev/null 2>&1 && appstreamcli refresh-cache --force || true) && echo \"Catálogo da Loja atualizado. Abra a Loja (Discover) para ver os programas.\"",
+    },
+    {
         "id": "codecs",
         "title": "Codecs de multimídia",
         "desc": "Vídeo, áudio e streaming: ffmpeg, VLC e plugins GStreamer (bad/ugly/libav/alsa).",
@@ -231,12 +252,12 @@ ACTIONS = [
     {
         "id": "flatpak",
         "title": "Flatpak + Flathub",
-        "desc": "Instala o Flatpak e habilita o repositório Flathub. O Kurani não traz Flatpak por padrão.",
+        "desc": "Instala o Flatpak, o backend Flatpak da Loja (Discover) e habilita o repositório Flathub. O Kurani não traz Flatpak por padrão.",
         "cat": "rede",
         "icon": "system-software-install",
         "badge": "Opcional",
         "pkgs": ["flatpak"],
-        "cmd": "apt-get update && apt-get install -y flatpak && flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo && flatpak --version",
+        "cmd": "apt-get update && apt-get install -y flatpak plasma-discover-backend-flatpak && flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo && flatpak --version",
     },
     {
         "id": "flatpak-update",
@@ -466,7 +487,7 @@ ACTIONS = [
 ]
 
 ACTIONS_BY_ID = {a["id"]: a for a in ACTIONS}
-SHORTCUT_IDS = ["update", "brasil", "trabalho", "financas", "doctor", "office", "kernel", "rescue"]
+SHORTCUT_IDS = ["update", "loja", "brasil", "trabalho", "financas", "doctor", "office", "kernel", "rescue"]
 
 
 # ---------------------------------------------------------------------------
