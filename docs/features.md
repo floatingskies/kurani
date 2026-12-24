@@ -174,7 +174,7 @@ Janela de boas-vindas no primeiro login (autostart, uma única vez; marcador `~/
 ## Branding sem Debian
 
 - `/etc/issue`, `/etc/issue.net`, `/etc/motd`, `/etc/lsb-release` e `os-release`: texto e ASCII art do Kurani 13.4.1 - Araçá.
-- `GRUB_DISTRIBUTOR="Kurani"` em `/etc/default/grub.d/99-kurani-branding.cfg` (sem `GRUB_THEME`: o menu usa o tema padrão do GRUB/Devuan); `update-grub` roda no `postinst`.
+- `GRUB_DISTRIBUTOR="Kurani"` em `/etc/default/grub.d/99-kurani-branding.cfg`, com `GRUB_THEME=""` e `GRUB_BACKGROUND=""` (desliga também o tema starfield do Devuan/Debian: menu de texto padrão do GRUB); `update-grub` roda no `postinst`.
 - `/etc/os-release` e `/usr/lib/os-release` já eram do Kurani.
 - Todos esses arquivos pertencem ao `kurani-base-config` e usam `dpkg-divert` sobre os arquivos do `base-files`, preservando os originais como `*.debian`.
 - Calamares, SDDM, Plasma e a Central Kurani usam a marca Kurani.
@@ -202,7 +202,7 @@ Janela de boas-vindas no primeiro login (autostart, uma única vez; marcador `~/
 - **Português do Brasil primeiro:** Live com `LIVE_LOCALES=pt_BR.UTF-8`, teclado `br` e fuso `America/Sao_Paulo` (`live-config`); Calamares aberto com `LANG/LANGUAGE/LC_ALL=pt_BR.UTF-8` (dá para trocar no seletor); pós-instalação grava `/etc/default/locale` em pt-BR e cria as pastas XDG em português (`Documentos`, `Downloads`, `Imagens`, `Música`, `Vídeos`).
 - **Ajuda do Kurani:** reescrita em Python + PyQt6 (padrão da Central), com barra lateral de assuntos, busca, conteúdo formatado e tema claro/escuro; funciona sem Qt em `kurani-help --text`, `--dry-run` e `--topic <assunto>`.
 - **Painel:** atalhos com IDs reais dos `.desktop` (`org.kde.dolphin.desktop`, `org.kde.konsole.desktop`, `systemsettings.desktop`, `firefox-esr.desktop`) e sem duplicatas `preferred://`, eliminando ícones vazios/quebrados na barra de tarefas.
-- **Polimento do desktop:** KDE vanilla (Breeze) com a logo nos 3 menus Iniciar (`distributor-logo-symbolic.svg`) e ícones distintos na Área de Trabalho (Central, Ajuda, Recuperação, Instalar); Central Kurani com modo claro/escuro coerente; SDDM Breeze só com a logo; GRUB com o tema padrão do GRUB/Devuan (sem tema próprio) e nome "Kurani"; xdg-user-dirs criando as pastas em português.
+- **Polimento do desktop:** KDE vanilla (Breeze) com a logo nos 3 menus Iniciar (`distributor-logo-symbolic.svg`) e ícones distintos na Área de Trabalho (Central, Ajuda, Recuperação, Instalar); Central Kurani com modo claro/escuro coerente; SDDM Breeze só com a logo; GRUB sem tema visual (menu de texto padrão, nem o starfield do Devuan) e nome "Kurani"; xdg-user-dirs criando as pastas em português.
 - Ícones na Área de Trabalho: Central Kurani, Instalar Kurani, Ajuda do Kurani e Recuperação do Kurani.
 
 ## Live Boot e instalação

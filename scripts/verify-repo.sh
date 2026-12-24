@@ -477,12 +477,13 @@ for f in etc/issue etc/motd etc/lsb-release etc/default/grub.d/99-kurani-brandin
 done
 GRUB_CFG="packaging/kurani-base-config/etc/default/grub.d/99-kurani-branding.cfg"
 if grep -q 'GRUB_DISTRIBUTOR="Kurani"' "$GRUB_CFG" \
-    && ! grep -qE '^[[:space:]]*GRUB_THEME=' "$GRUB_CFG" \
+    && grep -qE '^[[:space:]]*GRUB_THEME=""' "$GRUB_CFG" \
+    && grep -qE '^[[:space:]]*GRUB_BACKGROUND=""' "$GRUB_CFG" \
     && [ ! -e packaging/kurani-base-config/boot/grub/themes ] \
     && ! find packaging -path '*/boot/grub/themes/*' | grep -q .; then
-    ok "GRUB usa o tema padrão do GRUB/Devuan (sem tema próprio; só GRUB_DISTRIBUTOR=Kurani)"
+    ok "GRUB sem tema visual (nem o starfield do Devuan): menu de texto padrão; só GRUB_DISTRIBUTOR=Kurani"
 else
-    fail "GRUB ainda usa tema próprio (GRUB_THEME ou pasta boot/grub/themes presente)"
+    fail "GRUB ainda usa tema (do Devuan/Debian ou próprio): GRUB_THEME/GRUB_BACKGROUND devem ficar vazios"
 fi
 # KDE vanilla: sem esquemas de cores proprios, sem kurani-look, sem tema forcado
 if [ -s packaging/kurani-base-config/etc/skel/.config/kdeglobals ] \
