@@ -141,6 +141,11 @@ btrfs-progs
 # lixeira/rede/celular (MTP/SFTP) no Dolphin via gvfs.
 plasma-desktop
 plasma-workspace
+# Gerenciador de janelas do Plasma (KWin) nas duas sessoes: X11 e Wayland.
+# Com --no-install-recommends o kwin-x11 nao e puxado pelos metapacos, e a
+# sessao X11 fica sem barra de titulo, sem Alt+F4 e com janelas travadas.
+kwin-x11
+kwin-wayland
 systemsettings
 kscreen
 plasma-systemmonitor
@@ -214,6 +219,11 @@ timeshift
 # kurani-base-config. zramctl vem do util-linux.
 util-linux
 
-# --- ferramentas de boot/instalação usadas pelo kurani-install ---
+# --- ferramentas de boot/instalação usadas pelo Calamares e pelo kurani-install ---
+# grub2-common traz o /usr/sbin/grub-install (sem ele o Calamares falha com
+# codigo 127 ao instalar o carregador de inicializacao). efibootmgr e o
+# recomendado do grub-efi-amd64-bin para registrar a entrada UEFI.
 grub-pc-bin
 grub-efi-amd64-bin
+grub2-common
+efibootmgr
