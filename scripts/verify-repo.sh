@@ -822,10 +822,31 @@ else
 fi
 if [ -s packaging/kurani-base-config/etc/xdg/fastfetch/config.jsonc ] \
     && grep -q '/usr/share/kurani/kurani-logo.txt' packaging/kurani-base-config/etc/xdg/fastfetch/config.jsonc \
-    && grep -q '38;5;24' packaging/kurani-base-config/etc/xdg/fastfetch/config.jsonc; then
+    && grep -q '38;5;24' packaging/kurani-base-config/etc/xdg/fastfetch/config.jsonc \
+    && grep -q '"modules"' packaging/kurani-base-config/etc/xdg/fastfetch/config.jsonc; then
     ok "fastfetch: config padrao com logo Kurani azul-marinho (sem logo Debian/Devuan)"
 else
     fail "fastfetch: config padrao ausente ou sem a logo do Kurani"
+fi
+if python3 - <<'PYFF'
+import json, re
+from pathlib import Path
+t = Path('packaging/kurani-base-config/etc/xdg/fastfetch/config.jsonc').read_text(encoding='utf-8')
+# remove comentarios de linha do JSONC antes de ler
+t = re.sub(r'(?m)^\s*//.*$', '', t)
+d = json.loads(t)
+mods = d.get('modules', [])
+names = [m if isinstance(m, str) else m.get('type', '') for m in mods]
+for need in ('title', 'os', 'host', 'kernel', 'uptime', 'packages', 'de', 'wm',
+             'icons', 'cpu', 'gpu', 'memory', 'swap', 'disk', 'locale', 'colors'):
+    assert need in names, need
+assert names.index('title') < names.index('os') < names.index('cpu'), names
+assert len(names) >= 18, len(names)
+PYFF
+then
+    ok "fastfetch: informacoes do sistema ao lado da logo (Sistema, Maquina, Kernel, Uptime, CPU, GPU, Memoria, Swap, Disco, Cores)"
+else
+    fail "fastfetch: configuracao sem as informacoes do sistema ao lado da logo"
 fi
 
 # --- Fastfetch: patch do logo Kurani + metapacote kurani-extras ---

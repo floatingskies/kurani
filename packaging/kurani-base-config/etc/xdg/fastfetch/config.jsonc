@@ -1,6 +1,7 @@
 // Kurani (kurani-next) - configuracao padrao do fastfetch
 // Logo: ASCII art do kurani-logo.txt (azul-marinho 256/24), sem logo do
 // Debian/Devuan. Cores das chaves em azul do Kurani.
+// As informacoes do sistema aparecem ao lado da logo, no estilo fastfetch.
 {
     "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
     "logo": {
@@ -13,15 +14,111 @@
         "padding": {
             "top": 2,
             "left": 2,
-            "right": 4
+            "right": 5
         }
     },
     "display": {
-        "separator": "  ",
+        "separator": ": ",
         "color": {
             "keys": "38;5;39",
             "title": "38;5;67",
             "separator": "38;5;24"
+        },
+        "key": {
+            "width": 12
         }
-    }
+    },
+    "modules": [
+        "title",
+        "separator",
+        {
+            "type": "os",
+            "key": "Sistema"
+        },
+        {
+            "type": "host",
+            "key": "Máquina"
+        },
+        {
+            "type": "kernel",
+            "key": "Kernel"
+        },
+        {
+            "type": "uptime",
+            "key": "Ligado há"
+        },
+        {
+            "type": "packages",
+            "key": "Pacotes"
+        },
+        {
+            "type": "shell",
+            "key": "Shell"
+        },
+        {
+            "type": "display",
+            "key": "Tela"
+        },
+        {
+            "type": "de",
+            "key": "Desktop"
+        },
+        {
+            "type": "wm",
+            "key": "Janelas"
+        },
+        {
+            "type": "wmtheme",
+            "key": "Tema"
+        },
+        {
+            "type": "icons",
+            "key": "Ícones"
+        },
+        {
+            "type": "font",
+            "key": "Fonte"
+        },
+        {
+            "type": "terminal",
+            "key": "Terminal"
+        },
+        {
+            "type": "cpu",
+            "key": "CPU"
+        },
+        {
+            "type": "gpu",
+            "key": "GPU"
+        },
+        {
+            "type": "memory",
+            "key": "Memória"
+        },
+        {
+            "type": "swap",
+            "key": "Swap"
+        },
+        {
+            "type": "disk",
+            "key": "Disco"
+        },
+        {
+            "type": "localip",
+            "key": "IP local"
+        },
+        {
+            "type": "battery",
+            "key": "Bateria"
+        },
+        {
+            "type": "locale",
+            "key": "Idioma"
+        },
+        "break",
+        {
+            "type": "colors",
+            "key": "Cores"
+        }
+    ]
 }
