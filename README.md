@@ -26,7 +26,7 @@ Pela Central Kurani, com um clique, você instala o que quiser sem deixar o sist
 - Programas de escritório, imagem, vídeo e desenvolvimento (pacote `kurani-extras`).
 - Recursos para jogos (pacote `kurani-gaming`).
 - Driver NVIDIA e Wi-Fi Broadcom.
-- Codecs de mídia, LibreOffice, TRIM de SSD, wallpapers da comunidade e mais.
+- Codecs de mídia, LibreOffice, TRIM de SSD, wallpapers da comunidade e mais. O pacote `kurani-wallpapers` já vem instalado, com o wallpaper padrão do Kurani.
 
 Também há os metapacotes `kurani-desktop`, `kurani-devel`, `kurani-design` e `kurani-rescue` no repositório.
 
@@ -60,4 +60,4 @@ make verify
 
 ## Licença e créditos
 
-Projeto comunitário inspirado no Kurumin, de Carlos E. Morimoto. Base Devuan GNU+Linux, derivada do Debian. Respeite as licenças dos pacotes distribuídos. Os wallpapers da comunidade vêm do pacote opcional `kurani-wallpapers`, com créditos no nome de cada arquivo, incluindo extras do Unsplash sob a Unsplash License.
+Projeto comunitário inspirado no Kurumin, de Carlos E. Morimoto. Base Devuan GNU+Linux, derivada do Debian. Respeite as licenças dos pacotes distribuídos. Os wallpapers da comunidade vêm do pacote `kurani-wallpapers`, instalado por padrão, com créditos no nome de cada arquivo, incluindo extras do Unsplash sob a Unsplash License.

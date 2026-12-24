@@ -4,7 +4,7 @@ A versão atual é a **Kurani 13.4.1 - Araçá**.
 
 | Versão | Nome | Status | Novidades |
 |--------|------|--------|-----------|
-| 13.4.1 | Araçá | Atual | KDE Plasma nos padrões do Breeze, com a logo do Kurani no menu Iniciar. Wallpapers da comunidade em pacote opcional. Base Devuan Excalibur (Debian 13) com microcódigo de CPU, áudio SOF e impressão. Instalador Calamares. Ajustes para PCs antigos e notebooks atuais. |
+| 13.4.1 | Araçá | Atual | KDE Plasma nos padrões do Breeze, com a logo do Kurani no menu Iniciar e o wallpaper kurani-christian-costa.jpg como padrão do Plasma e do SDDM. Pacote kurani-wallpapers instalado por padrão. Base Devuan Excalibur (Debian 13) com microcódigo de CPU, áudio SOF e impressão. Instalador Calamares. Ajustes para PCs antigos e notebooks atuais. |
 
 ## Onde a versão aparece
 

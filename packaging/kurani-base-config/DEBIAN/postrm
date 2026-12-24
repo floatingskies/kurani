@@ -25,6 +25,17 @@ case "$1" in
                 done
             done
         done
+        for f in \
+            /usr/share/plasma/look-and-feel/org.kde.breeze.desktop/contents/defaults \
+            /usr/share/plasma/look-and-feel/org.kde.breezedark.desktop/contents/defaults \
+            /usr/share/plasma/look-and-feel/org.kde.breezetwilight.desktop/contents/defaults \
+            /usr/share/plasma/desktoptheme/breeze-light/plasmarc \
+            /usr/share/plasma/desktoptheme/breeze-dark/plasmarc; do
+            if dpkg-divert --package kurani-base-config --listpackage "$f" >/dev/null 2>&1; then
+                dpkg-divert --package kurani-base-config \
+                    --remove --rename "$f" >/dev/null 2>&1 || true
+            fi
+        done
         update-rc.d -f zramswap remove >/dev/null 2>&1 || true
         update-rc.d -f kurani-bootcheck remove >/dev/null 2>&1 || true
         ;;

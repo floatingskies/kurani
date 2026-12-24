@@ -6,9 +6,9 @@ Installed-Size: 1
 Recommends: kurani-base-config
 Section: graphics
 Priority: optional
-Description: Wallpapers da comunidade Kurani (pacote extra, opcional)
+Description: Wallpapers da comunidade Kurani
  Colecao de papeis de parede da comunidade, com creditos no nome dos
  arquivos, e o pacote nativo de cada imagem para o seletor de wallpapers
- do KDE Plasma (/usr/share/wallpapers). Fica fora do ISO padrao para
- manter o sistema enxuto; instale quando quiser pela Central Kurani ou
- com: apt install kurani-wallpapers.
+ do KDE Plasma (/usr/share/wallpapers). Vem instalado por padrao no Kurani;
+ o wallpaper kurani-christian-costa.jpg e o papel de parede padrao do
+ Plasma e da tela de login (SDDM).

@@ -8,9 +8,11 @@ Section: admin
 Priority: optional
 Description: Kurani branding, defaults and SysVinit helpers
  Branding (os-release), sysctl tuning, zram SysVinit service, SDDM live
- autologin, skeleton files (desktop shortcuts and the Kurani logo in the
- KDE menu; Plasma stays vanilla Breeze), icons and the Flathub remote file.
+ autologin, skeleton files (desktop shortcuts, the Kurani logo in the
+ KDE menu and the Kurani default wallpaper, with Plasma otherwise on
+ Breeze defaults), icons and the Flathub remote file.
  All files are owned by this package; /etc/os-release and
  /usr/lib/os-release use dpkg-divert because base-files owns them in
- Debian/Devuan. Wallpapers are an optional community package
- (kurani-wallpapers), not part of the base ISO.
+ Debian/Devuan; the Breeze look-and-feel and Plasma theme files use
+ dpkg-divert too. Wallpapers come from kurani-wallpapers, installed by
+ default.

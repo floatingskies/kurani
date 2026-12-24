@@ -353,13 +353,30 @@ for f in etc/skel/.config/kwinrc etc/skel/.config/plasmarc etc/skel/.config/kscr
     usr/share/backgrounds usr/share/wallpapers; do
     [ ! -e "packaging/kurani-base-config/$f" ] && ok "KDE vanilla: sem $f no pacote base" || fail "KDE vanilla: $f ainda presente no pacote base"
 done
-# Os wallpapers sao um pacote extra da comunidade (fora do ISO padrao).
+# Os wallpapers ficam em kurani-wallpapers, instalado por padrao no ISO.
 if [ -d packaging/kurani-wallpapers/usr/share/backgrounds/kurani ] \
     && [ -d packaging/kurani-wallpapers/usr/share/wallpapers ] \
-    && [ -s packaging/kurani-wallpapers/DEBIAN/control ]; then
-    ok "wallpapers separados no pacote extra kurani-wallpapers (fora do ISO)"
+    && [ -s packaging/kurani-wallpapers/DEBIAN/control ] \
+    && grep -q 'kurani-wallpapers_\*\.deb' scripts/02-chroot-setup.sh \
+    && grep -q 'for p in kurani-archive-keyring kurani-repo kurani-base-config kurani-magic kurani-calamares kurani-wallpapers' scripts/02-chroot-setup.sh; then
+    ok "wallpapers no pacote kurani-wallpapers, instalado por padrao no ISO"
 else
-    fail "wallpapers deveriam estar só em kurani-wallpapers"
+    fail "wallpapers deveriam estar em kurani-wallpapers, instalado por padrao"
+fi
+# Papel de parede padrao: kurani-christian-costa.jpg no Plasma e no SDDM.
+DEFAULT_WP="kurani-christian-costa"
+if [ -s packaging/kurani-wallpapers/usr/share/backgrounds/kurani/$DEFAULT_WP.jpg ] \
+    && grep -q '^Image=Kurani-christian-costa$' packaging/kurani-base-config/usr/share/plasma/look-and-feel/org.kde.breeze.desktop/contents/defaults \
+    && grep -q '^Image=Kurani-christian-costa$' packaging/kurani-base-config/usr/share/plasma/look-and-feel/org.kde.breezedark.desktop/contents/defaults \
+    && grep -q '^Image=Kurani-christian-costa$' packaging/kurani-base-config/usr/share/plasma/look-and-feel/org.kde.breezetwilight.desktop/contents/defaults \
+    && grep -q '^defaultWallpaperTheme=Kurani-christian-costa$' packaging/kurani-base-config/usr/share/plasma/desktoptheme/breeze-light/plasmarc \
+    && grep -q '^defaultWallpaperTheme=Kurani-christian-costa$' packaging/kurani-base-config/usr/share/plasma/desktoptheme/breeze-dark/plasmarc \
+    && grep -q 'dpkg-divert' packaging/kurani-base-config/DEBIAN/preinst \
+    && grep -q 'org.kde.breeze.desktop/contents/defaults' packaging/kurani-base-config/DEBIAN/preinst \
+    && grep -q 'org.kde.breeze.desktop/contents/defaults' packaging/kurani-base-config/DEBIAN/postrm; then
+    ok "papel de parede padrao do Plasma: $DEFAULT_WP.jpg nos temas Breeze/Breeze Dark/Breeze Twilight (look-and-feel e tema, com dpkg-divert)"
+else
+    fail "papel de parede padrao do Plasma ausente ou sem dpkg-divert"
 fi
 AI_GONE=1
 for ai in kurani-amazonia.jpg kurani-lago-e-floresta.jpg kurani-montanhas.jpg kurani-praia.jpg; do
@@ -515,7 +532,7 @@ else
     fail "KDE ainda tem customizacao visual alem da logo (kdeglobals/color-schemes/kurani-look)"
 fi
 if [ -s packaging/kurani-base-config/usr/share/sddm/themes/breeze/theme.conf.user ] \
-    && ! grep -q '^background=' packaging/kurani-base-config/usr/share/sddm/themes/breeze/theme.conf.user \
+    && grep -q '^background=/usr/share/backgrounds/kurani/kurani-christian-costa.jpg$' packaging/kurani-base-config/usr/share/sddm/themes/breeze/theme.conf.user \
     && ! grep -q '^color=' packaging/kurani-base-config/usr/share/sddm/themes/breeze/theme.conf.user \
     && grep -q '^logo=/usr/share/pixmaps/kurani-logo.png$' packaging/kurani-base-config/usr/share/sddm/themes/breeze/theme.conf.user; then
     ok "SDDM Breeze vanilla: so a logo do Kurani (sem fundo/cor proprios)"
@@ -703,10 +720,10 @@ fi
 if grep -q '"id": "wallpapers"' packaging/kurani-magic/usr/local/bin/central-kurani \
     && grep -q 'apt-get install -y kurani-wallpapers' packaging/kurani-magic/usr/local/bin/central-kurani \
     && grep -q '^Package: kurani-wallpapers$' packaging/kurani-wallpapers/DEBIAN/control \
-    && ! grep -vE '^\s*(#|$)' config/packages.list | grep -qx 'kurani-wallpapers'; then
-    ok "Central: ação 'Wallpapers da comunidade' instala kurani-wallpapers (extra opcional, fora do ISO)"
+    && grep -q 'kurani-wallpapers_\*\.deb' scripts/02-chroot-setup.sh; then
+    ok "Central: ação 'Wallpapers da comunidade' reinstala kurani-wallpapers (que já vem por padrão)"
 else
-    fail "faltou a ação de wallpapers da comunidade ou kurani-wallpapers entrou no ISO"
+    fail "faltou a ação de wallpapers da comunidade ou kurani-wallpapers fora da instalação padrão"
 fi
 if ! grep -q 'paleta-' packaging/kurani-magic/usr/local/bin/central-kurani \
     && ! grep -q 'kurani-look' packaging/kurani-magic/usr/local/bin/central-kurani; then

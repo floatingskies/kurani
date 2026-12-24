@@ -41,7 +41,7 @@ A Central é feita em Python 3 com PyQt6 (Qt6).
 - **Início:** atualizar o sistema, abrir o diagnóstico, instalar o LibreOffice Fresh, trocar de kernel, ativar zram, abrir a recuperação.
 - **Hardware:** driver NVIDIA, Wi-Fi Broadcom, firmwares, kernel atual do backports, kernel LTS, zram, TRIM em SSD.
 - **Aplicativos:** LibreOffice Fresh, codecs, Flatpak com Flathub, atualizar Flatpaks, Steam e Lutris, pacote de jogos, `kurani-extras`, `kurani-devel` e `kurani-design`.
-- **Comunidade:** wallpapers da comunidade.
+- **Comunidade:** wallpapers da comunidade (já instalados por padrão; o cartão reinstala).
 - **Sistema:** atualizar, reparar pacotes, limpar cache e pacotes órfãos, regenerar o GRUB, backups com Timeshift.
 - **Rede:** Flatpak com Flathub e atualizar Flatpaks.
 - **Diagnóstico:** doctor, serviços, recuperação, ajuda, instalador, logs e sobre.
@@ -62,7 +62,7 @@ Alguns comandos que a Central usa:
 | LibreOffice Fresh | `libreoffice-writer`, `calc`, `impress`, `draw`, `gtk3` e `l10n-pt-br` pelo backports |
 | Extras | `apt-get install -y kurani-extras` |
 | Jogos | `apt-get install -y kurani-gaming` e `sysctl --system` |
-| Wallpapers | `apt-get install -y kurani-wallpapers` |
+| Wallpapers | `apt-get install -y kurani-wallpapers` (reinstala; já vem por padrão) |
 | Desenvolvimento | `apt-get install -y kurani-devel` |
 | Design | `apt-get install -y kurani-design` |
 | TRIM | `fstrim -av` |
@@ -174,9 +174,9 @@ Todos podem ser instalados pela Central ou com `apt install`.
 - O sistema aparece como Kurani em `motd`, `issue`, `lsb-release`, `os-release`, GRUB, Calamares, Central, boas-vindas e fastfetch. O `os-release` usa `ID=kurani` e `ID_LIKE="devuan debian"` para os scripts continuarem funcionando.
 - Os arquivos de identidade pertencem ao pacote `kurani-base-config` e usam `dpkg-divert` sobre os originais do `base-files`.
 - O `fastfetch` mostra a logo do Kurani à esquerda e as informações do sistema à direita: sistema, máquina, kernel, tempo ligado, pacotes, shell, tela, desktop, janelas, tema, ícones, fonte, terminal, CPU, GPU, memória, swap, disco, IP local, bateria, idioma e cores.
-- O KDE Plasma fica nos padrões do Breeze. A única mudança visual é a logo do Kurani no menu Iniciar e na tela de login do SDDM. A logo entra como patch nos próprios temas Breeze e Breeze Dark (arquivos `start-here*` com a logo simbólica, que acompanha o modo claro e o escuro), sem criar um tema de ícones separado.
+- O KDE Plasma fica nos padrões do Breeze. As mudanças visuais são a logo do Kurani no menu Iniciar e na tela de login do SDDM, e o papel de parede padrão `kurani-christian-costa.jpg` no Plasma e no SDDM. A logo e o papel de parede entram como patch nos próprios temas Breeze e Breeze Dark (arquivos `start-here*` com a logo simbólica e os arquivos de padrões do tema, com `dpkg-divert`), sem criar um tema de ícones separado.
 - O GRUB usa menu de texto, sem tema visual, com o nome Kurani.
-- Os wallpapers da comunidade ficam no pacote opcional `kurani-wallpapers`, com créditos no nome de cada arquivo. Não entram na ISO padrão. Instale pela Central ou com `apt install kurani-wallpapers`.
+- Os wallpapers da comunidade ficam no pacote `kurani-wallpapers`, instalado por padrão, com créditos no nome de cada arquivo. O `kurani-christian-costa.jpg` é o padrão do Plasma e do SDDM.
 - Calamares com cores corrigidas para o texto ficar legível, e a mesma marca Kurani 13.4.1 - Araçá.
 
 ## PC antigo, notebook modesto e notebook ou MacBook atual

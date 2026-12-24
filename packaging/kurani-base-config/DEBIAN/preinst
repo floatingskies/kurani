@@ -8,6 +8,10 @@
 #    pela logo simbolica do Kurani. Como os arquivos originais pertencem a
 #    breeze-icon-theme, cada um e desviado com dpkg-divert (*.kurani-orig)
 #    antes de descompactar os nossos.
+# 3) O papel de parede padrao do Breeze, do Breeze Dark e do Breeze Twilight
+#    no Plasma (look-and-feel e tema do Plasma) passa a ser o wallpaper do
+#    Kurani. Os originais pertencem ao plasma-workspace-data e ao
+#    plasma-desktoptheme, e tambem sao desviados com dpkg-divert.
 set -e
 
 case "$1" in
@@ -33,6 +37,20 @@ case "$1" in
                     fi
                 done
             done
+        done
+        for f in \
+            /usr/share/plasma/look-and-feel/org.kde.breeze.desktop/contents/defaults \
+            /usr/share/plasma/look-and-feel/org.kde.breezedark.desktop/contents/defaults \
+            /usr/share/plasma/look-and-feel/org.kde.breezetwilight.desktop/contents/defaults \
+            /usr/share/plasma/desktoptheme/breeze-light/plasmarc \
+            /usr/share/plasma/desktoptheme/breeze-dark/plasmarc; do
+            if [ -e "$f" ]; then
+                owner=$(dpkg-divert --listpackage "$f" 2>/dev/null || true)
+                if [ "$owner" != "kurani-base-config" ]; then
+                    dpkg-divert --package kurani-base-config \
+                        --add --divert "$f.kurani-orig" --rename "$f" >/dev/null 2>&1 || true
+                fi
+            fi
         done
         ;;
 esac

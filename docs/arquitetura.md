@@ -101,5 +101,5 @@ Antes de gerar o SquashFS:
 
 - O logo principal é o ícone `kurani-logo` e o `distributor-logo`.
 - O Tux com o Kurani é o ícone `kurani-tux`, usado no instalador e nas boas-vindas.
-- O papel de parede padrão fica em `/usr/share/backgrounds/kurani/`.
-- Os wallpapers extras da comunidade ficam no pacote opcional `kurani-wallpapers`, com créditos no nome de cada arquivo.
+- O papel de parede padrão é `kurani-christian-costa.jpg`, em `/usr/share/backgrounds/kurani/`. Ele aparece no Plasma (padrão dos temas Breeze, Breeze Dark e Breeze Twilight, com `dpkg-divert`) e na tela de login do SDDM (tema Breeze).
+- Os wallpapers da comunidade ficam no pacote `kurani-wallpapers`, instalado por padrão, com créditos no nome de cada arquivo.
