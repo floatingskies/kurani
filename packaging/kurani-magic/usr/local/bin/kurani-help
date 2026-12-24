@@ -164,8 +164,8 @@ integradas antigas (<code>~/.config/kwinrc</code>).</p>
 <li>O instalador cria a partição EFI (512 MB, FAT32) + raiz (ext4), copia o
 sistema, configura o fstab, instala o GRUB (UEFI e/ou BIOS), remove os resíduos
 do modo live e pede usuário e senha.</li>
-<li>A senha pode ter <b>2 caracteres ou mais</b> (sem limite máximo e sem
-checagem de dicionário).</li>
+<li>Você pode escolher <b>qualquer senha</b>: sem tamanho mínimo obrigatório,
+sem forçar senha longa, sem limite máximo e sem checagem de dicionário.</li>
 </ol>
 <p>Gravar a ISO em um pendrive:</p>
 <pre>lsblk                      # confira o nome do pendrive (ex.: sdb)

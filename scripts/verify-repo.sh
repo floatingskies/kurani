@@ -522,14 +522,15 @@ if [ -s packaging/kurani-base-config/usr/share/sddm/themes/breeze/theme.conf.use
 else
     fail "tema do SDDM com fundo/cor proprios ou sem a logo do Kurani"
 fi
-# Calamares: senha minima de 2 caracteres, sem limite maximo e sem dicionario
+# Calamares: qualquer senha (minimo 1 caractere), sem limite maximo e sem dicionario
 UC="packaging/kurani-calamares/etc/calamares/modules/users.conf"
-if grep -qE '^[[:space:]]*minLength:[[:space:]]*2$' "$UC" \
+if grep -qE '^[[:space:]]*minLength:[[:space:]]*1$' "$UC" \
     && grep -qE '^[[:space:]]*maxLength:[[:space:]]*-1$' "$UC" \
-    && grep -q 'dictcheck=0' "$UC" && grep -q 'usercheck=0' "$UC" && grep -q 'enforcing=0' "$UC"; then
-    ok "Calamares: senha min 2, sem maximo, sem dicionario (libpwquality dictcheck=0)"
+    && grep -q 'nonempty: false' "$UC" \
+    && grep -q 'minlen=0' "$UC" && grep -q 'dictcheck=0' "$UC" && grep -q 'usercheck=0' "$UC" && grep -q 'enforcing=0' "$UC"; then
+    ok "Calamares: qualquer senha (min 1, sem maximo, sem forcar tamanho/dicionario)"
 else
-    fail "Calamares: users.conf sem senha minima 2/sem dicionario"
+    fail "Calamares: users.conf ainda forca senha minima ou tem limite/dicionario"
 fi
 BE="packaging/kurani-calamares/etc/calamares/branding/kurani"
 if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
