@@ -152,12 +152,12 @@ set timeout=5
 insmod all_video
 
 menuentry "Kurani Live (kurani-next) — iniciar" --class kurani --class linux {
-    linux /live/vmlinuz boot=live components username=kurani quiet splash
+    linux /live/vmlinuz boot=live components username=kurani quiet splash nowatchdog zswap.enabled=0
     initrd /live/initrd.img
 }
 
 menuentry "Kurani Live — modo compatibilidade (nomodeset)" --class linux {
-    linux /live/vmlinuz boot=live components username=kurani nomodeset
+    linux /live/vmlinuz boot=live components username=kurani nomodeset nowatchdog zswap.enabled=0
     initrd /live/initrd.img
 }
 

@@ -297,6 +297,12 @@ done
 for need in intel-microcode amd64-microcode firmware-sof-signed print-manager cups; do
     printf '%s\n' "${PKGS[@]}" | grep -qx "$need" && ok "melhoria de uso diario no ISO: $need" || fail "melhoria ausente do ISO: $need"
 done
+# PCs de 10-15 anos, notebooks modestos e notebooks/MacBooks atuais
+for need in firmware-amd-graphics firmware-mediatek xserver-xorg-video-radeon \
+    xserver-xorg-video-vesa xserver-xorg-input-libinput xserver-xorg-input-synaptics \
+    bluez bluez-firmware lm-sensors fonts-noto-color-emoji ntfs-3g xfsprogs btrfs-progs; do
+    printf '%s\n' "${PKGS[@]}" | grep -qx "$need" && ok "suporte/otimizacao para PC antigo e notebook atual: $need" || fail "pacote de suporte ausente do ISO: $need"
+done
 
 # --- sem systemd nos scripts de build (só menções de proibição/checagem) ---
 if grep -rnE '\bsystemctl[[:space:]]+(enable|start|stop|restart|mask|set-default)' scripts packaging Makefile .github 2>/dev/null | grep -v 'scripts/verify-repo.sh' | grep -q .; then
@@ -479,11 +485,22 @@ GRUB_CFG="packaging/kurani-base-config/etc/default/grub.d/99-kurani-branding.cfg
 if grep -q 'GRUB_DISTRIBUTOR="Kurani"' "$GRUB_CFG" \
     && grep -qE '^[[:space:]]*GRUB_THEME=""' "$GRUB_CFG" \
     && grep -qE '^[[:space:]]*GRUB_BACKGROUND=""' "$GRUB_CFG" \
+    && grep -q 'nowatchdog' "$GRUB_CFG" && grep -q 'zswap.enabled=0' "$GRUB_CFG" \
     && [ ! -e packaging/kurani-base-config/boot/grub/themes ] \
     && ! find packaging -path '*/boot/grub/themes/*' | grep -q .; then
-    ok "GRUB sem tema visual (nem o starfield do Devuan): menu de texto padrão; só GRUB_DISTRIBUTOR=Kurani"
+    ok "GRUB sem tema visual (nem o starfield do Devuan) e com nowatchdog/zswap.enabled=0 (PCs antigos)"
 else
-    fail "GRUB ainda usa tema (do Devuan/Debian ou próprio): GRUB_THEME/GRUB_BACKGROUND devem ficar vazios"
+    fail "GRUB ainda usa tema ou sem nowatchdog/zswap.enabled=0 para PCs antigos"
+fi
+# tuning para 10-15 anos: zram como swap (swappiness alta, page-cluster=0)
+if grep -q '^vm.swappiness=150' packaging/kurani-base-config/etc/sysctl.d/99-kurani.conf \
+    && grep -q '^vm.page-cluster=0' packaging/kurani-base-config/etc/sysctl.d/99-kurani.conf \
+    && grep -q '^PERCENT=50' packaging/kurani-base-config/etc/default/zramswap \
+    && grep -q '^ALGO=zstd' packaging/kurani-base-config/etc/default/zramswap \
+    && grep -q 'nowatchdog' scripts/03-build-iso.sh; then
+    ok "otimização de baixo consumo: zram zstd 50% + swappiness 150 + page-cluster 0 + nowatchdog no Live"
+else
+    fail "otimização para PCs antigos incompleta (zram/sysctl/boot)"
 fi
 # KDE vanilla: sem esquemas de cores proprios, sem kurani-look, sem tema forcado
 if [ -s packaging/kurani-base-config/etc/skel/.config/kdeglobals ] \

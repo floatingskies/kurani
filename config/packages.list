@@ -67,10 +67,13 @@ firmware-atheros
 # Broadcom: brcmfmac (Wi-Fi BCM43xx modernos no live; o driver wl proprietario
 # broadcom-sta-dkms e instalado sob demanda pela Central Kurani).
 firmware-brcm80211
-# Áudio em notebooks modernos (DSP/sof) e microcódigo de CPU (estabilidade/segurança)
+# Áudio em notebooks modernos (DSP/sof), microcódigo de CPU (estabilidade/segurança)
+# e firmware de GPU AMD (antiga e atual) e de Wi-Fi MediaTek (notebooks recentes).
 firmware-sof-signed
 intel-microcode
 amd64-microcode
+firmware-amd-graphics
+firmware-mediatek
 
 # --- Kernel e sistema live (SysVinit) ---
 # Kernel LTS da base (6.12 no Excalibur): instalado aqui e mantido no sistema.
@@ -111,14 +114,27 @@ xdg-user-dirs
 libgl1-mesa-dri
 fonts-dejavu-core
 fonts-noto-core
+# Emoji colorido do Noto (navegador, chat, terminal) sem baixar fonte extra
+fonts-noto-color-emoji
 xserver-xorg
+# Drivers de vídeo: Intel, AMD atual (amdgpu) e AMD antiga (radeon), nouveau
+# (NVIDIA), além do fallback vesa para VMs e placas muito antigas.
 xserver-xorg-video-intel
 xserver-xorg-video-amdgpu
+xserver-xorg-video-radeon
 xserver-xorg-video-nouveau
+xserver-xorg-video-vesa
+# Entrada: libinput (MacBooks/notebooks atuais) + synaptics (touchpads antigos)
+xserver-xorg-input-libinput
+xserver-xorg-input-synaptics
 x11-xserver-utils
 xdg-utils
 xdg-desktop-portal-kde
 xdg-desktop-portal
+# Discos externos Windows/outros sistemas e sistemas de arquivos do instalador
+ntfs-3g
+xfsprogs
+btrfs-progs
 # Base vanilla do KDE para o dia a dia (enxuta, sem PIM/jogos/extras pesados)
 # Plasma, Configurações do Sistema e tela (kscreen) explícitos; monitor do
 # sistema, carteira de senhas, tema GTK combinando com o Breeze e suporte a
@@ -132,6 +148,10 @@ kwalletmanager
 breeze-gtk-theme
 gvfs
 gvfs-backends
+# Bluetooth (modern notebooks, MacBooks e fones/controles) e indicadores de hardware
+bluez
+bluez-firmware
+lm-sensors
 # Utilitários leves que melhoram o uso no dia a dia
 ark
 okular

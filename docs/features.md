@@ -182,9 +182,17 @@ Janela de boas-vindas no primeiro login (autostart, uma única vez; marcador `~/
 ## Hardware modesto
 
 - **zram:** `/etc/default/zramswap` com `ALGO=zstd`, `PERCENT=50`, `PRIORITY=100`; serviço SysVinit próprio `/etc/init.d/zramswap`.
-- **sysctl:** `vm.swappiness=100`, `vm.vfs_cache_pressure=50`, `vm.dirty_ratio=20`.
+- **sysctl:** `vm.swappiness=150`, `vm.page-cluster=0`, `vm.vfs_cache_pressure=50`, `vm.dirty_ratio=20`, `vm.watermark_boost_factor=0`, `kernel.sched_autogroup_enabled=1`.
 - **KWin:** padrão do Plasma 6 (sem `kwinrc` próprio).
 - **Baloo:** padrão do KDE Plasma 6 (sem config própria; o usuário pode desligar nas Configurações do Sistema).
+
+## PCs antigos (10-15 anos), notebooks modestos e notebooks/MacBooks atuais
+
+- **Swap e memória:** zram SysVinit com zstd e 50% da RAM, `vm.swappiness=150` e `vm.page-cluster=0` (pouca RAM e HDD/SSD lento rodam sem travar), sysctl de baixo consumo e `nowatchdog` + `zswap.enabled=0` no Live e no GRUB instalado (sem swap duplicado).
+- **Vídeo e entrada:** `xserver-xorg-video-radeon` (AMD antiga), `amdgpu`, `intel`, `nouveau`, `vesa` (fallback), `xserver-xorg-input-libinput` (notebooks atuais e MacBooks) e `xserver-xorg-input-synaptics` (touchpads antigos).
+- **Firmwares e hardware moderno:** `firmware-amd-graphics`, `firmware-mediatek`, `firmware-iwlwifi`, `firmware-realtek`, `firmware-atheros`, `firmware-brcm80211`, `firmware-sof-signed` (áudio em notebooks novos), `intel-microcode`/`amd64-microcode` e `bluez`/`bluez-firmware` (Bluetooth em notebooks e MacBooks).
+- **Dia a dia:** `fonts-noto-color-emoji`, `ntfs-3g`, `xfsprogs`, `btrfs-progs`, `lm-sensors`, kernel atual do backports 6.12+ (suporte a hardware novo) mantendo o LTS da base no GRUB.
+- **MacBooks:** `brcmfmac` + `firmware-brcm80211` para Wi-Fi Broadcom; Wi-Fi `wl` (`broadcom-sta-dkms`) pela Central Kurani; T2 (2018+) precisa de firmware extra do macOS, que não é redistribuível (instale sob demanda).
 
 ## Visual e identidade visual
 
