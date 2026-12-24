@@ -292,6 +292,7 @@ def run_gui():
     app = QApplication.instance() or QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
     app.setApplicationVersion(APP_VERSION)
+    app.setDesktopFileName("kurani-help")
 
     dark = False
     try:

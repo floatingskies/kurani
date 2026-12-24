@@ -73,7 +73,7 @@ def base_actions():
             "title": "Ajuda do Kurani",
             "desc": "Guia rápido em português: internet, programas, atualizações, SysVinit e recuperação.",
             "exec": [HELP],
-            "icon": "help-contents",
+            "icon": "help-browser",
         },
         {
             "id": "rescue",

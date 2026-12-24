@@ -837,6 +837,9 @@ for name in ('central-kurani','kurani-help','kurani-rescue','kurani-install'):
     icones[name]=m.group(1).strip()
 assert len(set(icones.values()))==len(icones), icones
 assert icones['central-kurani']=='system-software-install' and icones['kurani-help']=='help-browser', icones
+appdlg=Path('packaging/kurani-magic/usr/share/applications/kurani-help.desktop')
+assert appdlg.is_file() and re.search(r'(?m)^Icon=help-browser$', appdlg.read_text(encoding='utf-8')), 'app kurani-help sem help-browser'
+assert 'Icon=help-contents' not in appdlg.read_text(encoding='utf-8'), 'app kurani-help ainda usa help-contents (sem tamanho 48)'
 PYS
 then
     ok "logo Kurani symbolica (claro/escuro) aplicada como patch no Breeze e no Breeze Dark (menu Iniciar, com dpkg-divert) e ícones distintos na Área de Trabalho"

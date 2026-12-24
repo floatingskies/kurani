@@ -374,7 +374,7 @@ ACTIONS = [
         "title": "Ajuda do Kurani",
         "desc": "Guia rápido em português: rede, programas, atualizações, serviços SysVinit, drivers e instalação.",
         "cat": "diagnostico",
-        "icon": "help-contents",
+        "icon": "help-browser",
         "badge": "Ajuda",
         "pkgs": [],
         "tool": HELP,
