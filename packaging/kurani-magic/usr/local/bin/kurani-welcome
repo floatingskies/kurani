@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Kurani (kurani-next) - kurani-welcome
 # ---------------------------------------------------------------------------
-# Boas-vindas do Kurani 13.4.1 - Araçá: tela simples e bonita (Python 3 +
+# Boas-vindas do Kurani 26.12: tela simples e bonita (Python 3 +
 # PyQt6), em português, no estilo Linux Mint/Zorin. Mostra só o que faz
 # sentido: no sistema Live aparece "Instalar o Kurani"; no sistema já
 # instalado essa opção some e ficam só as ferramentas do dia a dia.
@@ -20,8 +20,8 @@ import sys
 from pathlib import Path
 
 APP_NAME = "Boas-vindas do Kurani"
-APP_VERSION = "13.4.1"
-RELEASE = "13.4.1 - Araçá"
+APP_VERSION = "26.12"
+RELEASE = "26.12"
 
 CENTRAL = "/usr/local/bin/central-kurani"
 HELP = "/usr/local/bin/kurani-help"

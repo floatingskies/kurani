@@ -5,10 +5,11 @@ defaultWidth=1920
 defaultHeight=1080
 
 [ContrastEffect]
+# Contraste discreto para legendas legiveis em papeis de parede claros ou escuros.
 enabled=true
-contrast=0.2
-intensity=0.6
-saturation=10
+contrast=0.35
+intensity=1.0
+saturation=4
 
 [AdaptiveTransparency]
 enabled=true

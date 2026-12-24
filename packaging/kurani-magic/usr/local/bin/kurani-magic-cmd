@@ -40,14 +40,20 @@ USER_LOG="${XDG_STATE_HOME:-$HOME/.local/state}/kurani/central-kurani.log"
 
 write_log() {
     # $1 = modo (dry-run, exec, info), $2 = detalhe
+    # Escreve em /var/log/kurani sem erro de permissao: tenta append direto,
+    # depois sudo sem senha (quando permitido) e, por fim, o log do usuario.
     local line
     line="$(date -Is 2>/dev/null || date) | ${1} | ${TITLE} | ${2} | ${CMD}"
-    if mkdir -p "$LOG_DIR" 2>/dev/null && [ -w "$LOG_DIR" ]; then
-        printf '%s\n' "$line" >> "$LOG_FILE" 2>/dev/null || true
-    else
-        mkdir -p "$(dirname "$USER_LOG")" 2>/dev/null || true
-        printf '%s\n' "$line" >> "$USER_LOG" 2>/dev/null || true
+    if mkdir -p "$LOG_DIR" 2>/dev/null && [ -w "$LOG_DIR" ] && [ -w "$LOG_FILE" -o ! -e "$LOG_FILE" ] 2>/dev/null; then
+        printf '%s\n' "$line" >> "$LOG_FILE" 2>/dev/null && return 0
     fi
+    if command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
+        if printf '%s\n' "$line" | sudo -n tee -a "$LOG_FILE" >/dev/null 2>&1; then
+            return 0
+        fi
+    fi
+    mkdir -p "$(dirname "$USER_LOG")" 2>/dev/null || true
+    printf '%s\n' "$line" >> "$USER_LOG" 2>/dev/null || true
 }
 
 # --- Interface (kdialog) ou texto puro ---
@@ -126,8 +132,9 @@ echo "--------------------------------------------------------------"
 echo "Concluído. Código de saída: \$STATUS"
 echo
 # Registra o resultado no log do sistema (quando possível).
-sudo mkdir -p /var/log/kurani 2>/dev/null || true
-printf '%s | exec | %s | exit=%s | %s\n' "\$(date -Is 2>/dev/null || date)" "\$TITLE" "\$STATUS" "\$CMD" 2>/dev/null | sudo tee -a ${LOG_FILE_Q} >/dev/null 2>&1 || true
+printf '%s | exec | %s | exit=%s | %s\n' "\$(date -Is 2>/dev/null || date)" "\$TITLE" "\$STATUS" "\$CMD" 2>/dev/null | sudo tee -a ${LOG_FILE_Q} >/dev/null 2>&1 \
+    || printf '%s | exec | %s | exit=%s | %s\n' "\$(date -Is 2>/dev/null || date)" "\$TITLE" "\$STATUS" "\$CMD" >> "\$HOME/.local/state/kurani/central-kurani.log" 2>/dev/null \
+    || true
 read -r -p "Pressione ENTER para fechar esta janela..." _ || true
 exit \$STATUS
 EOF

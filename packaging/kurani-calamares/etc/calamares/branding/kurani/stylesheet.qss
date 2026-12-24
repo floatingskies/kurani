@@ -1,4 +1,4 @@
-/* Kurani (kurani-next) - stylesheet do Calamares (Kurani 13.4.1 - Araçá)
+/* Kurani (kurani-next) - stylesheet do Calamares (Kurani 26.12)
  * Contraste alto e consistente: fundos claros, texto escuro, destaque azul
  * do Kurani (#1f6f9e). A barra lateral usa as cores de branding.desc. */
 
@@ -21,6 +21,28 @@ QWidget#sidebarApp {
 
 QWidget#logoApp {
     background-color: #eef3f9;
+}
+
+/* Itens da barra lateral: contraste forte no item ativo (azul Kurani) */
+QWidget#sidebarApp QLabel {
+    color: #16242f;
+}
+QWidget#sidebarApp QListView, QWidget#sidebarApp QListWidget, QWidget#sidebarApp QTreeView {
+    background-color: transparent;
+    border: none;
+    color: #16242f;
+}
+QWidget#sidebarApp QListView::item:selected,
+QWidget#sidebarApp QListWidget::item:selected,
+QWidget#sidebarApp QTreeView::item:selected {
+    background-color: #1f6f9e;
+    color: #ffffff;
+    font-weight: 700;
+}
+QWidget#sidebarApp QListView::item:hover,
+QWidget#sidebarApp QListWidget::item:hover {
+    background-color: #dcebf7;
+    color: #14324a;
 }
 
 QCheckBox, QRadioButton {
@@ -158,11 +180,4 @@ QTreeView::item:selected, QTableView::item:selected {
 
 QListWidget::item:hover, QListView::item:hover {
     background-color: #eef5fb;
-}
-
-QToolTip {
-    background-color: #16242f;
-    color: #ffffff;
-    border: 1px solid #1f6f9e;
-    padding: 4px;
 }

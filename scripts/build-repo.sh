@@ -28,6 +28,10 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 OUT_DIR="$REPO_ROOT/repo-out"
 EXTRA_POOL=""
 GPG_KEY="${KURANI_GPG_KEY_ID:-}"
+# Chaveiro isolado opcional (CI usa um GNUPGHOME temporario e descartavel).
+if [ -n "${KURANI_GNUPGHOME:-}" ]; then
+    export GNUPGHOME="$KURANI_GNUPGHOME"
+fi
 SUITE="excalibur"
 COMP="main"
 ARCH="amd64"
@@ -131,9 +135,36 @@ fi
 # --- 6. Arquivos auxiliares para o GitHub Pages ---
 cp "$REPO_ROOT/repo/kurani-archive-keyring.gpg" "$OUT_DIR/kurani-archive-keyring.gpg"
 cp "$REPO_ROOT/repo/kurani.list" "$OUT_DIR/kurani.list"
+cp "$REPO_ROOT/packaging/kurani-repo/etc/apt/preferences.d/99-kurani-repo" "$OUT_DIR/99-kurani-repo"
 if [ "$SIGNED" -eq 1 ]; then
     cp "$DIST/InRelease" "$OUT_DIR/InRelease"
 fi
+
+# --- 6b. Metadados consistentes do repositorio ---
+# packages.manifest: lista estavel (Pacote, Versao, Arquitetura) para auditoria.
+log "Gerando packages.manifest, backports.policy e SHA256SUMS..."
+awk '/^Package: /{p=$2} /^Version: /{v=$2} /^Architecture: /{a=$2; if (p!="" && v!="" && a!="") {printf "%s\t%s\t%s\n", p, v, a; p=v=a=""}}' \
+    "$DIST/$COMP/binary-$ARCH/Packages" | LC_ALL=C sort -u > "$OUT_DIR/packages.manifest"
+{
+    echo "# Kurani (kurani-next) - Politica de repositorios, pinning e backports"
+    echo "# Gerado em: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    echo "# Suite: $SUITE | Componente: $COMP | Arquitetura: $ARCH"
+    echo
+    echo "## Repositorio oficial do Kurani (prioridade 600)"
+    cat "$REPO_ROOT/packaging/kurani-repo/etc/apt/preferences.d/99-kurani-repo"
+    echo
+    echo "## Backports do Excalibur (prioridade 100, opt-in)"
+    cat "$REPO_ROOT/config/apt-preferences"
+    echo
+    echo "## Regras"
+    echo "- Repositorio Kurani sempre assinado (InRelease/Release.gpg) e verificado com signed-by."
+    echo "- Backports so por pedido explicito: apt -t excalibur-backports install <pacote>"
+    echo "- Proibido: testing/sid, fontes sem verificacao de assinatura e executar scripts baixados direto na shell."
+    echo "- Indices imutaveis por hash: Acquire-By-Hash: yes."
+} > "$OUT_DIR/backports.policy"
+( cd "$OUT_DIR" && find . -type f ! -name SHA256SUMS -print0 \
+    | LC_ALL=C sort -z | xargs -0 sha256sum > SHA256SUMS )
+log "Artefatos: packages.manifest ($(wc -l < "$OUT_DIR/packages.manifest") pacotes), backports.policy, SHA256SUMS"
 
 COUNT="$(grep -c '^Package: ' "$DIST/$COMP/binary-$ARCH/Packages" || true)"
 PKG_ROWS="$(awk '/^Package: /{p=$2} /^Version: /{print "<tr><td><code>" p "</code></td><td>" $2 "</td></tr>"}' "$DIST/$COMP/binary-$ARCH/Packages")"
@@ -186,4 +217,12 @@ for need in kurani-base-config kurani-magic kurani-calamares kurani-desktop kura
     grep -qx "Package: $need" "$DIST/$COMP/binary-$ARCH/Packages" \
         || die "pacote obrigatório ausente no repositório: $need"
 done
+for need in packages.manifest backports.policy SHA256SUMS 99-kurani-repo; do
+    [ -s "$OUT_DIR/$need" ] || die "artefato ausente no repositório: $need"
+done
+( cd "$OUT_DIR" && sha256sum -c SHA256SUMS >/dev/null ) || die "SHA256SUMS do repositório não confere."
+grep -q '^Acquire-By-Hash: yes$' "$DIST/Release" || die "Release sem Acquire-By-Hash: yes"
+if [ "$SIGNED" -eq 1 ]; then
+    [ -s "$DIST/InRelease" ] && [ -s "$DIST/Release.gpg" ] || die "assinatura do Release incompleta."
+fi
 log "Repositório gerado em: $OUT_DIR ($([ "$SIGNED" -eq 1 ] && echo assinado || echo 'NÃO assinado'))"

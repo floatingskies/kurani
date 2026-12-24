@@ -4,7 +4,7 @@ O Kurani é uma distribuição Linux brasileira, leve e sem complicação, feita
 
 Ele nasce do Devuan Excalibur (base do Debian 13, sem systemd) e usa SysVinit, KDE Plasma 6 enxuto e um repositório de programas próprio, já configurado de fábrica.
 
-Versão atual: **13.4.1 - Araçá**.
+Versão atual: **26.12**.
 
 ## O que você encontra no Kurani
 

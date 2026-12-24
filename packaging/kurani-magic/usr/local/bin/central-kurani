@@ -29,7 +29,7 @@ from datetime import datetime
 from pathlib import Path
 
 APP_NAME = "Central Kurani"
-APP_VERSION = "13.4.1"
+APP_VERSION = "26.12"
 MAGIC = "/usr/local/bin/kurani-magic-cmd"
 DOCTOR = "/usr/local/bin/kurani-doctor"
 SERVICES = "/usr/local/bin/kurani-services"
@@ -493,6 +493,22 @@ SHORTCUT_IDS = ["update", "loja", "brasil", "trabalho", "financas", "doctor", "o
 # ---------------------------------------------------------------------------
 # CLI (funciona sem PyQt6)
 # ---------------------------------------------------------------------------
+def append_log(line):
+    """Registra no log do sistema; se nao puder, usa o log do usuario.
+    Nunca levanta erro de permissao (falha em silencio e tenta o proximo)."""
+    stamp = datetime.now().isoformat(timespec="seconds")
+    entry = f"{stamp} | {line}"
+    for path in (LOG_FILE, os.path.expanduser("~/.local/state/kurani/central-kurani.log")):
+        try:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "a", encoding="utf-8") as fh:
+                fh.write(entry + "\n")
+            return True
+        except OSError:
+            continue
+    return False
+
+
 def cmd_for(action):
     if action.get("tool"):
         return action["tool"]
@@ -586,6 +602,8 @@ def run_gui():
 
     def init_state():
         comm = run_quiet(["ps", "-p", "1", "-o", "comm="]).strip()
+        if comm in ("init", "sysvinit", "sysvinit-core"):
+            return "SysVinit"
         return comm or "?"
 
     def pkg_installed(name):
@@ -618,8 +636,8 @@ def run_gui():
         info = os_info()
         return (
             f"Sistema:   {info.get('PRETTY_NAME', 'Kurani')}\n"
-            f"Base:      Kurani 13.4.1 - Araçá (compatível com Debian 13 Trixie, sem systemd)\n"
-            f"Init:      SysVinit (PID 1 = {init_state()}, sem systemd)\n"
+            f"Base:      Kurani 26.12 (compatível com Debian 13 Trixie, sem systemd)\n"
+            f"Init:      {init_state()} (sem systemd)\n"
             f"Desktop:   KDE Plasma 6\n"
             f"Kernel:    {kernel_version()}\n"
             f"Hostname:  {socket.gethostname()}\n"
@@ -662,7 +680,7 @@ def run_gui():
         # Somente claro OU somente escuro: barra lateral, cartões, textos e
         # ícones seguem o mesmo modo. Nada de barra lateral escura no claro.
         if dark:
-            bg, card, border, text, muted = "#121c24", "#1a2732", "#2a3a48", "#eef4f9", "#a9bdcc"
+            bg, card, border, text, muted = "#121c24", "#1a2732", "#2a3a48", "#eef4f9", "#b9ccd9"
             hover = "#213442"
             sidebar_a, sidebar_b = "#0b1620", "#123349"
             sb_fg, sb_muted, sb_section = "#e8f3fb", "#bfe0f4", "#8fc3e0"
@@ -671,7 +689,7 @@ def run_gui():
             sb_tool_border, sb_tool_bg = "rgba(255,255,255,0.18)", "rgba(255,255,255,0.06)"
             sb_tool_hover, sb_tool_disabled = "rgba(255,255,255,0.16)", "#6f8fa4"
         else:
-            bg, card, border, text, muted = "#f2f6fa", "#ffffff", "#dbe5ee", "#16242f", "#46596a"
+            bg, card, border, text, muted = "#f2f6fa", "#ffffff", "#dbe5ee", "#16242f", "#3d5163"
             hover = "#eef5fb"
             sidebar_a, sidebar_b = "#e8f1f8", "#d3e3f1"
             sb_fg, sb_muted, sb_section = "#16242f", "#34506a", "#1f6f9e"
@@ -725,6 +743,7 @@ def run_gui():
         QLabel#cardTitle {{ font-size: 11pt; font-weight: 700; color: {text}; }}
         QLabel#cardDesc {{ color: {muted}; font-size: 9.5pt; }}
         QLabel#cardHint {{ color: {muted}; font-size: 8.5pt; }}
+        QLabel#cardDesc, QLabel#cardHint, QLabel#pageDesc {{ selection-background-color: #1f6f9e; }}
         QLabel#badge {{
             background: rgba(31,111,158,0.16); color: {sb_section};
             border-radius: 8px; padding: 2px 8px; font-size: 8pt; font-weight: 700;
@@ -759,7 +778,14 @@ def run_gui():
         QListWidget#navList {{
             background: transparent; border: none; outline: none; color: {sb_fg};
         }}
-        QListWidget#navList QScrollBar:vertical {{ width: 0px; height: 0px; }}
+        QListWidget#navList QScrollBar:vertical {{
+            width: 6px; margin: 2px 0; background: transparent;
+        }}
+        QListWidget#navList QScrollBar::handle:vertical {{
+            background: {sb_accent}; border-radius: 3px; min-height: 24px;
+        }}
+        QListWidget#navList QScrollBar::add-line:vertical,
+        QListWidget#navList QScrollBar::sub-line:vertical {{ height: 0px; }}
         QListWidget#navList::item {{
             padding: 11px 14px; border-radius: 9px; margin: 3px 0;
             font-weight: 600;
@@ -782,11 +808,13 @@ def run_gui():
             self.action = action
             self.setObjectName("card")
             self.setCursor(Qt.CursorShape.PointingHandCursor)
-            self.setMinimumHeight(146)
-            self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.MinimumExpanding)
+            # Sem altura fixa: o cartao cresce conforme o texto (com quebra de
+            # linha) para nao cortar a descricao na borda inferior.
+            self.setMinimumHeight(112)
+            self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
 
             layout = QVBoxLayout(self)
-            layout.setContentsMargins(16, 14, 16, 16)
+            layout.setContentsMargins(16, 14, 16, 14)
             layout.setSpacing(6)
 
             top = QHBoxLayout()
@@ -804,6 +832,7 @@ def run_gui():
             title = QLabel(action["title"])
             title.setObjectName("cardTitle")
             title.setWordWrap(True)
+            title.setToolTip(action["title"])
             top.addWidget(title, 1)
 
             badge = QLabel(action.get("badge", ""))
@@ -815,9 +844,13 @@ def run_gui():
             desc = QLabel(action["desc"])
             desc.setObjectName("cardDesc")
             desc.setWordWrap(True)
-            desc.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
-            desc.setMinimumHeight(36)
+            desc.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+            desc.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.MinimumExpanding)
+            desc.setMinimumHeight(0)
+            desc.setTextInteractionFlags(Qt.TextInteractionFlag.NoTextInteraction)
+            desc.setToolTip(action["desc"])
             layout.addWidget(desc, 1)
+            self.desc = desc
 
             bottom = QHBoxLayout()
             bottom.setSpacing(8)
@@ -828,10 +861,29 @@ def run_gui():
                 st.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
                 bottom.addWidget(st)
             bottom.addStretch(1)
-            hint = QLabel("Clique para ver o comando e executar")
+            hint = QLabel("Ver comando e executar")
             hint.setObjectName("cardHint")
+            hint.setToolTip("Clique para ver o comando real antes de executar")
             bottom.addWidget(hint)
             layout.addLayout(bottom)
+
+        def _fit_description(self):
+            """Ajusta a altura da descricao ao texto quebrado na largura atual."""
+            if not hasattr(self, "desc"):
+                return
+            width = max(120, self.width() - 32)
+            height = self.desc.heightForWidth(width)
+            if height > 0 and self.desc.minimumHeight() != height:
+                self.desc.setMinimumHeight(height)
+                self.updateGeometry()
+
+        def showEvent(self, event):  # noqa: N802 (API Qt)
+            super().showEvent(event)
+            QTimer.singleShot(0, self._fit_description)
+
+        def resizeEvent(self, event):  # noqa: N802 (API Qt)
+            super().resizeEvent(event)
+            self._fit_description()
 
         def _state(self):
             if self.action.get("tool") or self.action.get("internal"):
@@ -933,6 +985,9 @@ def run_gui():
     def launch_tool(path):
         if not tool_exists(path):
             return False, f"Ferramenta não encontrada: {path}"
+        if os.environ.get("KURANI_DRY_RUN") == "1":
+            append_log(f"dry-run | ferramenta | {path}")
+            return True, "Modo --dry-run: ferramenta apenas indicada, nada executado."
         ok, err = spawn_detached([path])
         if not ok:
             return False, f"Não foi possível abrir {path}: {err}"
@@ -946,6 +1001,10 @@ def run_gui():
         cmd = action.get("cmd", "")
         if not cmd:
             return False, "Nenhum comando definido."
+        if os.environ.get("KURANI_DRY_RUN") == "1":
+            append_log(f"dry-run | {action['id']} | {cmd}")
+            return True, "Modo --dry-run: comando mostrado, nada executado."
+        append_log(f"acao | {action['id']} | {cmd}")
         if action.get("user"):
             # Acao do usuario comum (ex.: paletas de cores): roda direto, sem
             # privilegio de root e sem abrir o Konsole; o efeito e ao vivo.
@@ -1014,7 +1073,7 @@ def run_gui():
             brand_col.setSpacing(0)
             brand = QLabel("Central Kurani")
             brand.setObjectName("brand")
-            sub = QLabel("Kurani 13.4.1 · Araçá")
+            sub = QLabel("Kurani 26.12")
             sub.setObjectName("brandsub")
             brand_col.addWidget(brand)
             brand_col.addWidget(sub)
@@ -1035,10 +1094,13 @@ def run_gui():
             self.nav.currentRowChanged.connect(self.on_nav)
             # Sem barra de rolagem: a lista tem poucos itens e cabe na lateral.
             self.nav.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-            self.nav.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-            self.nav.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+            # Rolagem vertical apenas quando falta espaco: sem overflow a barra
+            # fica invisivel porque a lista tem exatamente a altura do conteudo.
+            self.nav.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+            self.nav.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Maximum)
             nav_h = sum(self.nav.sizeHintForRow(i) for i in range(self.nav.count())) + 2 * self.nav.frameWidth() + 8
-            self.nav.setFixedHeight(nav_h)
+            self.nav.setMaximumHeight(nav_h)
+            self.nav.setMinimumHeight(min(nav_h, 150))
             side.addWidget(self.nav)
 
             side.addSpacing(6)
@@ -1064,8 +1126,10 @@ def run_gui():
                 side.addWidget(btn)
 
             side.addStretch(1)
-            foot = QLabel(f"Kernel {kernel_version()} · init {init_state()}\nPython + Qt6 · v{APP_VERSION}")
+            foot = QLabel(f"Kernel {kernel_version()} · {init_state()}\nPython + Qt6 · v{APP_VERSION}")
             foot.setObjectName("brandsub")
+            foot.setWordWrap(True)
+            foot.setToolTip(f"Kernel {kernel_version()} · {init_state()}")
             side.addWidget(foot)
 
             root_layout.addWidget(sidebar)
@@ -1238,9 +1302,9 @@ def run_gui():
             box = QMessageBox(self)
             box.setWindowTitle("Sobre o Kurani")
             box.setIcon(QMessageBox.Icon.Information)
-            box.setText(f"{APP_NAME} {APP_VERSION} — Kurani 13.4.1 - Araçá")
+            box.setText(f"{APP_NAME} {APP_VERSION} — Kurani 26.12")
             box.setInformativeText(
-                "Sistema brasileiro, tradicional e leve: Kurani 13.4.1 - Araçá "
+                "Sistema brasileiro, tradicional e leve: Kurani 26.12 "
                 "(base Debian 13 Trixie sem systemd), com SysVinit, KDE Plasma 6 "
                 "vanilla e repositório APT próprio assinado."
             )

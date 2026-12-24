@@ -1,11 +1,9 @@
-PRETTY_NAME="Kurani 13.4.1 - Araçá"
+PRETTY_NAME="Kurani 26.12"
 NAME="Kurani"
-VERSION_ID="13.4.1"
-VERSION="13.4.1 - Araçá"
-VERSION_CODENAME=araca
+VERSION_ID="26.12"
+VERSION="26.12"
 ID=kurani
 ID_LIKE="devuan debian"
-KURANI_CODENAME="Araçá"
 HOME_URL="https://github.com/floatingskies/kurani-next"
 SUPPORT_URL="https://github.com/floatingskies/kurani-next/issues"
 BUG_REPORT_URL="https://github.com/floatingskies/kurani-next/issues"

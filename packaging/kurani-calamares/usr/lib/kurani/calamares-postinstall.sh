@@ -30,7 +30,7 @@ if [ -f /etc/default/keyboard ]; then
 fi
 
 # --- Servicos SysVinit do sistema instalado ---
-for s in network-manager sddm zramswap kurani-bootcheck cron; do
+for s in network-manager sddm zramswap kurani-bootcheck cron elogind dbus; do
     if [ -x "/etc/init.d/$s" ]; then
         update-rc.d "$s" defaults >/dev/null 2>&1 || true
     fi

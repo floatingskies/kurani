@@ -4,7 +4,7 @@ componentName: kurani
 welcomeStyleCalamares: true
 welcomeExpandingLogo: true
 windowExpanding: normal
-windowSize: 860px, 560px
+windowSize: 900px, 600px
 windowPlacement: center
 
 strings:
@@ -12,8 +12,8 @@ strings:
     shortProductName:    Kurani
     version:             2.0
     shortVersion:        2.0
-    versionedName:       Kurani 13.4.1 - Araçá
-    shortVersionedName:  Kurani 13.4.1 - Araçá
+    versionedName:       Kurani 26.12
+    shortVersionedName:  Kurani 26.12
     bootloaderEntryName: Kurani
     productUrl:          https://github.com/floatingskies/kurani-next
     supportUrl:          https://github.com/floatingskies/kurani-next/issues

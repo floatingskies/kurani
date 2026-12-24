@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Kurani (kurani-next) - kurani-help
 # ---------------------------------------------------------------------------
-# Ajuda do Kurani 13.4.1 - Araçá: guia rapido em PT-BR, sem internet.
+# Ajuda do Kurani 26.12: guia rapido em PT-BR, sem internet.
 # Interface moderna em Python 3 + Qt6 (PyQt6), com barra lateral de assuntos,
 # busca e conteudo formatado; o tema segue o modo claro/escuro do Plasma.
 # Sem PyQt6 (ou com --text/--dry-run) funciona no terminal.
@@ -17,12 +17,12 @@ import os
 import sys
 
 APP_NAME = "Ajuda do Kurani"
-APP_VERSION = "13.4.1"
-RELEASE = "13.4.1 - Araçá"
+APP_VERSION = "26.12"
+RELEASE = "26.12"
 
 TOPICS = [
     ("inicio", "Primeiros passos", """\
-<h2>Bem-vindo ao Kurani 13.4.1 - Araçá</h2>
+<h2>Bem-vindo ao Kurani 26.12</h2>
 <p>O Kurani é uma distribuição brasileira, tradicional e leve, com
 <b>SysVinit</b> (sem systemd), <b>KDE Plasma 6</b> com o tema Breeze e um
 repositório APT próprio assinado.</p>

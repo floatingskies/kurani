@@ -29,6 +29,18 @@ O Kurani trabalha em cima do upstream, sem reescrever o que já existe:
    `scripts/rebuild-upstream.sh` para cada linha do `rebuild.conf`).
 4. O pacote entra no repositório APT assinado com a versão `+kurani1`.
 
+## Quando voltar para o upstream
+
+Todo rebuild `+kurani1` precisa continuar justificado. Remova o pacote da lista
+(`upstream/rebuild.conf` e `upstream/patches/<pacote>/`) quando:
+
+- o patch foi aceito no upstream ou a mudança virou padrão; ou
+- a mudança é só configuração de usuário (arquivo em `etc/skel`), sem precisar recompilar; ou
+- o patch não aplica mais sem conflito por duas versões seguidas.
+
+Mantenha só patches pequenos e reversíveis. O `nano` precisa apenas de padrões
+amigáveis no `nanorc`; o `fastfetch` precisa da logo e de `ID=kurani`.
+
 ## Regras
 
 - Não empacote configs do KDE/Plasma no `kurani-base-config`. Ajustes visuais

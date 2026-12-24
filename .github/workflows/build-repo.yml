@@ -16,6 +16,7 @@ on:
       - "repo/**"
       - "upstream/**"
       - "config/**"
+      - "kurani-logo.txt"
       - "scripts/make-local-pkgs.sh"
       - "scripts/build-repo.sh"
       - "scripts/rebuild-upstream.sh"
@@ -100,19 +101,35 @@ jobs:
         env:
           KURANI_GPG_PRIVATE_KEY: ${{ secrets.KURANI_GPG_PRIVATE_KEY }}
         run: |
+          set -euo pipefail
+          umask 077
           if [ -z "$KURANI_GPG_PRIVATE_KEY" ]; then
             echo "::error::Secret KURANI_GPG_PRIVATE_KEY ausente. Configure a chave privada do repositório."
             exit 1
           fi
-          mkdir -p "$HOME/.gnupg" && chmod 700 "$HOME/.gnupg"
-          printf '%s' "$KURANI_GPG_PRIVATE_KEY" | gpg --batch --import
+          # Chaveiro isolado e temporario: nao reaproveita ~/.gnupg do runner
+          # e e apagado no fim do job (sempre).
+          GNUPGHOME="$RUNNER_TEMP/kurani-gnupg"
+          rm -rf "$GNUPGHOME"
+          mkdir -p "$GNUPGHOME" && chmod 700 "$GNUPGHOME"
+          export GNUPGHOME
+          printf '%s' "$KURANI_GPG_PRIVATE_KEY" | gpg --batch --pinentry-mode loopback --import
           KEYID="$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr:/{print $10; exit}')"
           [ -n "$KEYID" ] || { echo "::error::Falha ao importar a chave de assinatura."; exit 1; }
-          echo "KEYID=$KEYID" >> "$GITHUB_ENV"
+          {
+            echo "GNUPGHOME=$GNUPGHOME"
+            echo "KURANI_GNUPGHOME=$GNUPGHOME"
+            echo "KEYID=$KEYID"
+          } >> "$GITHUB_ENV"
 
       - name: Construir e assinar o repositório
         run: |
+          set -euo pipefail
           bash scripts/build-repo.sh --out public --pool-extra upstream-pool --gpg-key "$KEYID"
+
+      - name: Limpar chaveiro temporário
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/kurani-gnupg"
 
       - name: Verificar repositório gerado
         run: bash scripts/verify-repo.sh --no-iso --repo public

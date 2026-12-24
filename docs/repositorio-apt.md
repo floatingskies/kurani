@@ -132,4 +132,24 @@ O `scripts/rebuild-upstream.sh` faz o seguinte:
 
 1. **verify:** roda `verify-repo.sh --no-iso`.
 2. **upstream:** compila os programas listados em `upstream/rebuild.conf` e guarda os pacotes.
-3. **publish:** importa a chave privada, gera o repositório assinado, valida com `verify-repo.sh --no-iso --repo public` e publica na branch `gh-pages`.
+3. **publish:** importa a chave privada em um chaveiro GPG temporário e isolado (`$RUNNER_TEMP/kurani-gnupg`, apagado no fim do job), gera o repositório assinado, valida com `verify-repo.sh --no-iso --repo public` e publica na branch `gh-pages`.
+
+## Arquivos publicados
+
+Além de `Packages*`, `Release`, `InRelease` e `Release.gpg`, o repositório publica:
+
+- `packages.manifest`: lista `Pacote`, `Versão` e `Arquitetura` de todos os `.deb` indexados, ordenada;
+- `backports.policy`: regras de prioridade (repositório Kurani em `600`, `excalibur-backports` em `100`, sempre assinado);
+- `SHA256SUMS`: somas de todos os arquivos publicados;
+- `99-kurani-repo`: arquivo de pinning 600 para instalar em `/etc/apt/preferences.d/`;
+- `debian/dists/excalibur/main/binary-amd64/by-hash/SHA256/`: índices imutáveis por hash (`Acquire-By-Hash: yes`).
+
+## Voltar um patch para o upstream
+
+Um patch `+kurani1` só continua enquanto for necessário. O critério para remover o rebuild:
+
+- o patch foi aceito ou o comportamento virou padrão no upstream; ou
+- a mudança pode ser feita por configuração do usuário ou pacote menor, sem recompilar;
+- o patch deixa de aplicar sem conflito por duas versões seguidas.
+
+Para remover: apague a linha do pacote em `upstream/rebuild.conf`, remova `upstream/patches/<pacote>/` e deixe o repositório publicar a versão oficial do Devuan no próximo ciclo.

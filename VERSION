@@ -1,6 +1,5 @@
 # Kurani (kurani-next) - Plano de versoes
-# A versao atual e a 13.4.1 "Araçá".
-# (Os pacotes .deb usam Version: 13.4.1 nesta serie.)
-KURANI_VERSION="13.4.1"
-KURANI_CODENAME="Araçá"
-KURANI_RELEASE_NAME="13.4.1 - Araçá"
+# A versao atual e a 26.12.
+# (Os pacotes .deb usam Version: 26.12 nesta serie.)
+KURANI_VERSION="26.12"
+KURANI_RELEASE_NAME="26.12"

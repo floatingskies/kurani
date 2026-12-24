@@ -1,0 +1,20 @@
+#!/bin/sh
+# Kurani (kurani-next) - postinst do kurani-magic
+# Cria /var/log/kurani com escrita para root e para o grupo adm (o primeiro
+# usuario do sistema costuma estar em adm), evitando erros de permissao.
+set -e
+
+if [ "$1" = "configure" ]; then
+    mkdir -p /var/log/kurani
+    touch /var/log/kurani/central-kurani.log
+    if getent group adm >/dev/null 2>&1; then
+        chown root:adm /var/log/kurani /var/log/kurani/central-kurani.log 2>/dev/null || true
+        chmod 0775 /var/log/kurani 2>/dev/null || true
+        chmod 0664 /var/log/kurani/central-kurani.log 2>/dev/null || true
+    else
+        chmod 0755 /var/log/kurani 2>/dev/null || true
+        chmod 0644 /var/log/kurani/central-kurani.log 2>/dev/null || true
+    fi
+fi
+
+exit 0

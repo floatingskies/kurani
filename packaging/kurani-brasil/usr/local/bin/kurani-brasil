@@ -17,8 +17,8 @@ import sys
 import unicodedata
 
 APP_NAME = "Serviços do Brasil"
-APP_VERSION = "13.4.1"
-RELEASE = "13.4.1 - Araçá"
+APP_VERSION = "26.12"
+RELEASE = "26.12"
 
 SECTIONS = [
     {

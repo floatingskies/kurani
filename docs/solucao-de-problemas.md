@@ -1,5 +1,15 @@
 # Solução de problemas
 
+## Dois kernels no GRUB e rollback com Btrfs/Timeshift
+
+O Kurani instala o kernel atual do `excalibur-backports` e mantém o kernel LTS 6.12 da base. O `update-grub` gera uma entrada para cada kernel; se o kernel novo falhar, escolha o LTS no menu do GRUB. Para regenerar o menu, use a ação **Regenerar o GRUB** na Central ou `sudo update-grub`.
+
+Com a raiz em Btrfs, o **Timeshift** (ação **Backups com Timeshift** na Central) cria snapshots e permite restaurar o sistema em modo Btrfs. Em disco ext4, use o Timeshift em modo RSYNC. O `kurani-doctor` informa o sistema de arquivos da raiz e se o Timeshift está instalado.
+
+## Logs da Central sem erro de permissão
+
+O `kurani-magic` cria `/var/log/kurani/central-kurani.log` com escrita para `root` e para o grupo `adm`. Se o usuário não tiver permissão, o log vai para `~/.local/state/kurani/central-kurani.log` sem mostrar erro.
+
 ## Gerar a ISO
 
 | Problema | Motivo provável | O que fazer |

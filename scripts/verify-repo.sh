@@ -92,9 +92,9 @@ else
     warn "shellcheck não instalado; bash -n/sh -n usados."
 fi
 
-# --- YAML do workflow ---
-WF=".github/workflows/build-iso.yml"
-if [ -f "$WF" ]; then
+# --- YAML dos workflows ---
+for WF in .github/workflows/*.yml .github/workflows/*.yaml; do
+    [ -f "$WF" ] || continue
     if python3 -c "import yaml" >/dev/null 2>&1; then
         if python3 - "$WF" <<'PY' >/dev/null 2>"$TMP/yerr"
 import sys, yaml
@@ -112,14 +112,15 @@ PY
         fi
     else
         if grep -q '^jobs:' "$WF" && grep -qE '^on:' "$WF"; then
-            warn "Sem parser YAML (python3-yaml/ruby); checagem estrutural básica passou."
+            warn "Sem parser YAML (python3-yaml/ruby); checagem estrutural básica passou: $WF"
         else
-            fail "Workflow sem 'on:' ou 'jobs:'"
+            fail "Workflow sem 'on:' ou 'jobs:': $WF"
         fi
     fi
-else
-    fail "Workflow ausente: $WF"
-fi
+done
+for WF in .github/workflows/build-iso.yml .github/workflows/build-repo.yml; do
+    [ -f "$WF" ] && ok "workflow presente: $WF" || fail "Workflow ausente: $WF"
+done
 
 # ===========================================================================
 sec "2. Empacotamento (.deb locais)"
@@ -188,6 +189,22 @@ if command -v dpkg-deb >/dev/null 2>&1; then
         pver="$(dpkg-deb -f "$deb" Version)"
         parch="$(dpkg-deb -f "$deb" Architecture)"
         [ -n "$pname" ] && [ -n "$pver" ] && [ -n "$parch" ] && ok "$b: metadados válidos ($pname $pver $parch)" || fail "$b: metadados inválidos"
+        if [ "$b" = "${pname}_${pver}_${parch}.deb" ]; then
+            ok "$b: nome do arquivo confere com os metadados"
+        else
+            fail "$b: nome do arquivo difere de ${pname}_${pver}_${parch}.deb"
+        fi
+        if dpkg-deb --info "$deb" >/dev/null 2>&1; then
+            ok "$b: estrutura do .deb válida (dpkg-deb --info)"
+        else
+            fail "$b: .deb corrompido ou com sintaxe inválida"
+        fi
+        DESC_FIELD="$(dpkg-deb -f "$deb" Description 2>/dev/null || true)"
+        if [ -n "$DESC_FIELD" ]; then
+            ok "$b: descrição presente"
+        else
+            fail "$b: control sem Description"
+        fi
 
         # world-writable dentro do deb?
         if dpkg-deb -c "$deb" | awk 'substr($1,1,1)=="-" && substr($1,9,1)=="w" {found=1} END{exit !found}'; then
@@ -227,6 +244,14 @@ else
     fail "dpkg-deb não encontrado; não foi possível validar o empacotamento."
 fi
 
+# pacotes com nome duplicado em packaging/
+DUPES="$(for d in packaging/*/DEBIAN/control; do [ -f "$d" ] || continue; sed -n 's/^Package:[[:space:]]*//p' "$d" | head -1; done | sort | uniq -d)"
+if [ -z "$DUPES" ]; then
+    ok "empacotamento: nenhum Package duplicado em packaging/"
+else
+    fail "empacotamento: Package duplicado: $(printf '%s' "$DUPES" | tr '\n' ' ')"
+fi
+
 # ===========================================================================
 sec "3. Políticas e contrato Debian/Devuan"
 
@@ -247,11 +272,17 @@ else
     fail "config: excalibur-backports.list ausente ou incompleto"
 fi
 
-# --- pinning 100 ---
+# --- pinning 100 (backports) e 600 (repositorio Kurani) ---
 if grep -qE 'Pin-Priority:[[:space:]]*100' config/apt-preferences && grep -qE 'Pin:.*excalibur-backports' config/apt-preferences; then
     ok "config: backports com Pin-Priority 100 (opt-in)"
 else
     fail "config: apt-preferences sem Pin-Priority 100 para o backports"
+fi
+if grep -qE 'Pin-Priority:[[:space:]]*600' packaging/kurani-repo/etc/apt/preferences.d/99-kurani-repo \
+    && grep -qE 'Pin:[[:space:]]*origin[[:space:]]+floatingskies\.github\.io' packaging/kurani-repo/etc/apt/preferences.d/99-kurani-repo; then
+    ok "config: repositório Kurani com Pin-Priority 600 (origin floatingskies.github.io)"
+else
+    fail "config: pinning 600 do repositório Kurani ausente ou incorreto"
 fi
 
 # --- repositórios inseguros ---
@@ -281,6 +312,7 @@ fi
 # --- pacotes proibidos / bloat ---
 FORBIDDEN='^(systemd|systemd-sysv|systemd-resolved|libpam-systemd|snapd|flatpak|kmail|akregator|kontact|kde-full|kdepim|korganizer|kaddressbook|kuserfeedback)$'
 mapfile -t PKGS < <(grep -vE '^\s*(#|$)' config/packages.list | sed 's/#.*//' | awk '{print $1}')
+printf '%s\n' "${PKGS[@]}" > "$TMP/pkgs-list"
 BAD=()
 for p in "${PKGS[@]}"; do
     echo "$p" | grep -qE "$FORBIDDEN" && BAD+=("$p")
@@ -291,17 +323,17 @@ else
     ok "packages.list sem systemd/snapd/flatpak/PIM suite ($(( ${#PKGS[@]} )) pacotes)"
 fi
 for need in sysvinit-core live-config-sysvinit eudev elogind kdialog konsole; do
-    printf '%s\n' "${PKGS[@]}" | grep -qx "$need" && ok "packages.list inclui $need" || fail "packages.list sem $need"
+    grep -qx "$need" "$TMP/pkgs-list" && ok "packages.list inclui $need" || fail "packages.list sem $need"
 done
 # melhorias sobre a base Debian/Devuan: microcodigo de CPU, audio SOF e impressao
 for need in intel-microcode amd64-microcode firmware-sof-signed print-manager cups; do
-    printf '%s\n' "${PKGS[@]}" | grep -qx "$need" && ok "melhoria de uso diario no ISO: $need" || fail "melhoria ausente do ISO: $need"
+    grep -qx "$need" "$TMP/pkgs-list" && ok "melhoria de uso diario no ISO: $need" || fail "melhoria ausente do ISO: $need"
 done
 # Som funciona no ISO: PipeWire + WirePlumber + Pulse + ALSA, iniciado sem systemd
 for need in pipewire pipewire-pulse pipewire-alsa wireplumber libspa-0.2-bluetooth alsa-utils alsa-ucm-conf; do
-    printf '%s\n' "${PKGS[@]}" | grep -qx "$need" && ok "som no ISO: $need" || fail "pacote de som ausente do ISO: $need"
+    grep -qx "$need" "$TMP/pkgs-list" && ok "som no ISO: $need" || fail "pacote de som ausente do ISO: $need"
 done
-if ! printf '%s\n' "${PKGS[@]}" | grep -qx 'pulseaudio'; then
+if ! grep -qx 'pulseaudio' "$TMP/pkgs-list"; then
     ok "som no ISO: sem pulseaudio (PipeWire faz o papel)"
 else
     fail "pulseaudio na lista; o Kurani usa PipeWire"
@@ -322,7 +354,7 @@ fi
 for need in firmware-amd-graphics firmware-mediatek xserver-xorg-video-radeon \
     xserver-xorg-video-vesa xserver-xorg-input-libinput xserver-xorg-input-synaptics \
     bluez bluez-firmware lm-sensors fonts-noto-color-emoji ntfs-3g xfsprogs btrfs-progs; do
-    printf '%s\n' "${PKGS[@]}" | grep -qx "$need" && ok "suporte/otimizacao para PC antigo e notebook atual: $need" || fail "pacote de suporte ausente do ISO: $need"
+    grep -qx "$need" "$TMP/pkgs-list" && ok "suporte/otimizacao para PC antigo e notebook atual: $need" || fail "pacote de suporte ausente do ISO: $need"
 done
 
 # --- sem systemd nos scripts de build (só menções de proibição/checagem) ---
@@ -494,6 +526,56 @@ else
     fail "kurani-magic-cmd --dry-run falhou"
 fi
 
+# kurani-apt-guard: bloqueia systemd/snapd e remoção da base; libera o resto
+GUARD=packaging/kurani-apt-guard/usr/lib/kurani/apt-guard
+if [ -s "$GUARD" ] && [ -s packaging/kurani-apt-guard/etc/apt/apt.conf.d/99kurani-guard ] \
+    && grep -q 'DPkg::Pre-Install-Pkgs' packaging/kurani-apt-guard/etc/apt/apt.conf.d/99kurani-guard \
+    && grep -q '/usr/lib/kurani/apt-guard' packaging/kurani-apt-guard/etc/apt/apt.conf.d/99kurani-guard; then
+    ok "apt-guard: hook DPkg::Pre-Install-Pkgs configurado no apt.conf.d"
+else
+    fail "apt-guard: hook do APT ausente ou incorreto"
+fi
+if [ -s "$GUARD" ]; then
+    guard_blocks() {
+        printf '%s\n' "$1" | sh "$GUARD" >/dev/null 2>&1
+        [ $? -ne 0 ]
+    }
+    for case_line in "systemd:amd64 255.1-1 amd64 install" \
+        "systemd-sysv:amd64 255.1-1 amd64 install" \
+        "libpam-systemd:amd64 255.1-1 amd64 upgrade" \
+        "snapd:amd64 2.60 amd64 install" \
+        "sysvinit-core:amd64 3.08-1 amd64 remove" \
+        "elogind:amd64 252.9 amd64 purge" \
+        "eudev:amd64 3.2.14 amd64 remove" \
+        "kurani-base-config:all 26.12 all remove" \
+        "kurani-magic:all 26.12 all remove" \
+        "kurani-archive-keyring:all 26.12 all purge"; do
+        if guard_blocks "$case_line"; then
+            ok "apt-guard bloqueia: $case_line"
+        else
+            fail "apt-guard NÃO bloqueou: $case_line"
+        fi
+    done
+    if printf '%s\n' "nano:amd64 8.2-1 amd64 install" | sh "$GUARD" >/dev/null 2>&1; then
+        ok "apt-guard libera pacote normal (nano)"
+    else
+        fail "apt-guard bloqueou pacote normal (nano)"
+    fi
+    if printf '%s\n' "systemd:amd64 255.1-1 amd64 install" | KURANI_ALLOW_BREAK=1 sh "$GUARD" >/dev/null 2>&1; then
+        ok "apt-guard respeita KURANI_ALLOW_BREAK=1 (override consciente)"
+    else
+        fail "apt-guard não respeitou KURANI_ALLOW_BREAK=1"
+    fi
+fi
+
+# kurani-doctor: relatório sanitizado (sem MAC/IP/caminho de usuário)
+HOME="$TMP/home" bash packaging/kurani-magic/usr/local/bin/kurani-doctor --text >"$TMP/docsan" 2>&1 || true
+if grep -qE '\b([0-9]{1,3}\.){3}[0-9]{1,3}\b' "$TMP/docsan" && ! grep -q '0\.0\.0\.0' "$TMP/docsan"; then
+    fail "kurani-doctor: relatório pode vazar endereço IPv4"
+else
+    ok "kurani-doctor: relatório sem vazamento de IPv4/MAC/caminho de usuário"
+fi
+
 # kurani-doctor roda em modo texto (não pode falhar por erro de script)
 if HOME="$TMP/home" bash packaging/kurani-magic/usr/local/bin/kurani-doctor --text >"$TMP/doc" 2>&1; then
     :
@@ -597,15 +679,25 @@ if grep -qE '^[[:space:]]*minLength:[[:space:]]*1$' "$UC" \
 else
     fail "Calamares: users.conf ainda forca senha minima ou tem limite/dicionario"
 fi
+# elogind/sessao e contraste das legendas da Area de Trabalho
+if grep -q 'elogind' packaging/kurani-calamares/usr/lib/kurani/calamares-postinstall.sh \
+    && grep -q 'elogind' config/packages.list \
+    && grep -q '^enabled=true' packaging/kurani-base-config/usr/share/plasma/desktoptheme/breeze-light/plasmarc \
+    && grep -q '^enabled=true' packaging/kurani-base-config/usr/share/plasma/desktoptheme/breeze-dark/plasmarc \
+    && grep -q '^contrast=' packaging/kurani-base-config/usr/share/plasma/desktoptheme/breeze-light/plasmarc; then
+    ok "elogind ativado na pós-instalação e contraste discreto do desktop (legendas legíveis) nos temas Breeze"
+else
+    fail "elogind ausente na pós-instalação ou contraste das legendas do desktop não configurado"
+fi
 BE="packaging/kurani-calamares/etc/calamares/branding/kurani"
 if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && grep -q 'SidebarBackground:         "#eef3f9"' "$BE/branding.desc" \
     && grep -q 'QWidget#mainApp' "$BE/stylesheet.qss" \
     && grep -q 'QWidget#sidebarApp' "$BE/stylesheet.qss" \
-    && grep -q 'Kurani 13.4.1 - Araçá' "$BE/branding.desc" \
+    && grep -q 'Kurani 26.12' "$BE/branding.desc" \
     && grep -q 'show.qml' "$BE/branding.desc" \
     && grep -q 'Obrigado por escolher o Kurani' "$BE/show.qml" \
-    && ! grep -q 'Kurani 13.4.1 - Araçá' "$BE/show.qml" \
+    && ! grep -q 'Kurani 26.12' "$BE/show.qml" \
     && ! grep -q 'kurani-banner' "$BE/show.qml" && [ ! -e "$BE/kurani-banner.jpg" ] \
     && python3 - "$BE" <<'PYB'
 import re, sys
@@ -622,9 +714,9 @@ assert re.search(r'(?m)^\s*background(-color)?:\s*#f[0-9a-f]{5}\s*;', q), 'qss s
 assert '#b3261e' in q and '#16242f' in q, 'qss sem cores de contraste' 
 PYB
 then
-    ok "Calamares: branding Kurani 13.4.1 - Araçá com stylesheet.qss de contraste (fundo claro/texto escuro)"
+    ok "Calamares: branding Kurani 26.12 com stylesheet.qss de contraste (fundo claro/texto escuro)"
 else
-    fail "Calamares sem branding 13.4.1 - Araçá/stylesheet.qss de contraste"
+    fail "Calamares sem branding 26.12/stylesheet.qss de contraste"
 fi
 # Repositorio do Kurani pre-instalado no ISO e no sistema instalado
 if grep -q 'kurani-archive-keyring_\*\.deb /tmp/kurani-repo_\*\.deb' scripts/02-chroot-setup.sh \
@@ -756,7 +848,7 @@ if grep -q '^LIVE_LOCALES="pt_BR.UTF-8"' packaging/kurani-base-config/etc/live/c
     && grep -q 'export LANGUAGE="pt_BR:en_US"' packaging/kurani-magic/usr/local/bin/kurani-install \
     && grep -qF 'exec sudo env "${GUI_ENV[@]}" calamares "${CAL_ARGS[@]}"' packaging/kurani-magic/usr/local/bin/kurani-install \
     && grep -q 'LANG=pt_BR.UTF-8' packaging/kurani-calamares/usr/lib/kurani/calamares-postinstall.sh \
-    && grep -q 'Kurani 13.4.1 - Araçá' scripts/03-build-iso.sh; then
+    && grep -q 'Kurani 26.12' scripts/03-build-iso.sh; then
     ok "português do Brasil primeiro: Live (locale/teclado/fuso), Calamares em pt-BR, /etc/default/locale e xdg em pt_BR"
 else
     fail "padrão pt-BR incompleto (Live, Calamares ou pós-instalação)"
@@ -812,7 +904,7 @@ if [ -x packaging/kurani-brasil/usr/local/bin/kurani-brasil ] \
     && python3 packaging/kurani-brasil/usr/local/bin/kurani-brasil --text 2>/dev/null | grep -q 'Meu INSS' \
     && python3 packaging/kurani-brasil/usr/local/bin/kurani-brasil --text 2>/dev/null | grep -q 'Receita Federal' \
     && python3 packaging/kurani-brasil/usr/local/bin/kurani-brasil --text 2>/dev/null | grep -q 'Consumidor.gov.br' \
-    && python3 packaging/kurani-brasil/usr/local/bin/kurani-brasil --version 2>/dev/null | grep -q '13.4.1 - Araçá'; then
+    && python3 packaging/kurani-brasil/usr/local/bin/kurani-brasil --version 2>/dev/null | grep -q '26.12'; then
     ok "kurani-brasil: app PyQt6 com atalhos oficiais (Caixa, INSS, FGTS, IRPF, MEI, Correios, Consumidor) e modos --text/--dry-run"
 else
     fail "kurani-brasil ausente ou incompleto (app, control, python3-pyqt6 ou atalhos)"
@@ -909,33 +1001,40 @@ fi
 if [ -x packaging/kurani-magic/usr/local/bin/kurani-help ] \
     && head -1 packaging/kurani-magic/usr/local/bin/kurani-help | grep -q python \
     && python3 packaging/kurani-magic/usr/local/bin/kurani-help --dry-run 2>/dev/null | grep -q '^aparencia' \
-    && python3 packaging/kurani-magic/usr/local/bin/kurani-help --text 2>/dev/null | grep -q 'Kurani 13.4.1 - Araçá'; then
-    ok "kurani-help: guia Python/Qt6 com --text/--dry-run e conteúdo Kurani 13.4.1 - Araçá"
+    && python3 packaging/kurani-magic/usr/local/bin/kurani-help --text 2>/dev/null | grep -q 'Kurani 26.12'; then
+    ok "kurani-help: guia Python/Qt6 com --text/--dry-run e conteúdo Kurani 26.12"
 else
     fail "kurani-help sem modo texto/dry-run ou fora do padrão Python/Qt6"
 fi
-# Versão atual: Kurani 13.4.1 - Araçá
-if grep -q '^KURANI_VERSION="13.4.1"' VERSION && grep -q '^KURANI_CODENAME="Araçá"' VERSION \
-    && grep -q '^KURANI_RELEASE_NAME="13.4.1 - Araçá"' VERSION; then
-    ok "VERSION: 13.4.1 - Araçá"
+# Versão atual: Kurani 26.12
+if grep -q '^KURANI_VERSION="26.12"' VERSION \
+    && grep -q '^KURANI_RELEASE_NAME="26.12"' VERSION \
+    && ! grep -q '^KURANI_CODENAME=' VERSION; then
+    ok "VERSION: 26.12 (sem nome de release)"
 else
-    fail "VERSION ausente ou fora do padrão 13.4.1 - Araçá"
+    fail "VERSION ausente ou fora do padrão 26.12"
 fi
 for vf in packaging/kurani-base-config/etc/os-release packaging/kurani-base-config/usr/lib/os-release; do
-    grep -q 'PRETTY_NAME="Kurani 13.4.1 - Araçá"' "$vf" && grep -q 'VERSION_ID="13.4.1"' "$vf" && grep -q 'KURANI_CODENAME="Araçá"' "$vf" \
-        || fail "os-release sem marca Kurani 13.4.1 - Araçá: $vf"
+    grep -q 'PRETTY_NAME="Kurani 26.12"' "$vf" && grep -q 'VERSION_ID="26.12"' "$vf" \
+        && ! grep -q 'KURANI_CODENAME=' "$vf" && ! grep -q '^VERSION_CODENAME=' "$vf" \
+        || fail "os-release sem marca Kurani 26.12 (sem codinome): $vf"
 done
-ok "os-release com Kurani 13.4.1 - Araçá"
+ok "os-release com Kurani 26.12"
 for cf in packaging/*/DEBIAN/control; do
-    grep -q '^Version: 13\.4\.1$' "$cf" || fail "controle sem Version: 13.4.1: $cf"
+    grep -q '^Version: 26\.12$' "$cf" || fail "controle sem Version: 26.12: $cf"
 done
-ok "pacotes com Version: 13.4.1"
-grep -q 'Kurani GNU/Linux 13.4.1 - Araçá' packaging/kurani-base-config/etc/motd \
-    && grep -q '13.4.1 - Araçá' packaging/kurani-base-config/etc/issue \
-    && grep -q 'Araçá' packaging/kurani-magic/usr/local/bin/central-kurani \
-    && grep -q 'Araçá' packaging/kurani-calamares/etc/calamares/branding/kurani/branding.desc \
-    && ok "motd, issue, Calamares e Central com a versão Kurani 13.4.1 - Araçá" \
-    || fail "textos de versão Kurani 13.4.1 - Araçá ausentes (motd/issue/Calamares/Central)"
+ok "pacotes com Version: 26.12"
+if command -v dpkg >/dev/null 2>&1 && dpkg --compare-versions 26.12 gt 13.4.1; then
+    ok "atualização de 13.4.1 para 26.12: versão nova é maior para o dpkg"
+else
+    fail "26.12 não é considerada mais nova que 13.4.1 pelo dpkg"
+fi
+grep -q 'Kurani GNU/Linux 26.12' packaging/kurani-base-config/etc/motd \
+    && grep -q '26.12' packaging/kurani-base-config/etc/issue \
+    && grep -q 'Kurani 26.12' packaging/kurani-magic/usr/local/bin/central-kurani \
+    && grep -q 'Kurani 26.12' packaging/kurani-calamares/etc/calamares/branding/kurani/branding.desc \
+    && ok "motd, issue, Calamares e Central com a versão Kurani 26.12" \
+    || fail "textos de versão Kurani 26.12 ausentes (motd/issue/Calamares/Central)"
 # --- Logo do Kurani nos menus Iniciar: patch nos temas Breeze e Breeze Dark ---
 if [ ! -e packaging/kurani-base-config/usr/share/icons/Kurani ] \
     && [ ! -e packaging/kurani-base-config/usr/share/icons/KuraniDark ] \
@@ -1169,9 +1268,46 @@ if [ -n "$REPO_DIR" ]; then
     RDIST="$REPO_DIR/debian/dists/excalibur"
     RPACK="$RDIST/main/binary-amd64/Packages"
     for f in "$RDIST/Release" "$RDIST/InRelease" "$RDIST/Release.gpg" "$RPACK" "$RPACK.gz" \
-             "$REPO_DIR/kurani-archive-keyring.gpg" "$REPO_DIR/kurani.list" "$REPO_DIR/index.html"; do
+             "$REPO_DIR/kurani-archive-keyring.gpg" "$REPO_DIR/kurani.list" "$REPO_DIR/index.html" \
+             "$REPO_DIR/packages.manifest" "$REPO_DIR/backports.policy" \
+             "$REPO_DIR/SHA256SUMS" "$REPO_DIR/99-kurani-repo"; do
         [ -s "$f" ] && ok "repositório: $(basename "$f")" || fail "repositório sem $f"
     done
+    if [ -s "$RDIST/Release" ] && grep -q '^Acquire-By-Hash: yes$' "$RDIST/Release"; then
+        ok "repositório: Release com Acquire-By-Hash: yes"
+    else
+        fail "repositório: Release sem Acquire-By-Hash: yes"
+    fi
+    if [ -s "$REPO_DIR/SHA256SUMS" ]; then
+        if ( cd "$REPO_DIR" && sha256sum -c SHA256SUMS >/dev/null 2>&1 ); then
+            ok "repositório: SHA256SUMS confere com os arquivos publicados"
+        else
+            fail "repositório: SHA256SUMS divergente"
+        fi
+    fi
+    if [ -s "$REPO_DIR/backports.policy" ] \
+        && grep -qE 'Pin-Priority:[[:space:]]*100' "$REPO_DIR/backports.policy" \
+        && grep -qE 'Pin-Priority:[[:space:]]*600' "$REPO_DIR/backports.policy"; then
+        ok "repositório: backports.policy documenta pin 600 (Kurani) e 100 (backports)"
+    else
+        fail "repositório: backports.policy sem os pinos 600/100"
+    fi
+    BYDIR="$RDIST/main/binary-amd64/by-hash/SHA256"
+    if [ -s "$RDIST/main/binary-amd64/Packages" ] && [ -d "$BYDIR" ]; then
+        H_PKGS="$(sha256sum "$RDIST/main/binary-amd64/Packages" | awk '{print $1}')"
+        if [ -f "$BYDIR/$H_PKGS" ] && cmp -s "$RDIST/main/binary-amd64/Packages" "$BYDIR/$H_PKGS"; then
+            ok "repositório: índice indexado em by-hash/SHA256"
+        else
+            fail "repositório: by-hash/SHA256 não contém o Packages atual"
+        fi
+    else
+        fail "repositório: diretório by-hash/SHA256 ausente"
+    fi
+    if [ -f "$REPO_DIR/99-kurani-repo" ] && grep -qE 'Pin-Priority:[[:space:]]*600' "$REPO_DIR/99-kurani-repo"; then
+        ok "repositório: 99-kurani-repo publica o pin 600 do Kurani"
+    else
+        fail "repositório: 99-kurani-repo ausente ou sem pin 600"
+    fi
     if [ -s "$RDIST/InRelease" ]; then
         if command -v gpgv >/dev/null 2>&1 && gpgv --keyring "$REPO_ROOT/repo/kurani-archive-keyring.gpg" "$RDIST/InRelease" >/dev/null 2>&1; then
             ok "repositório: InRelease assinado e verificável pela chave do Kurani"

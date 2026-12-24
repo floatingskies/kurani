@@ -16,8 +16,7 @@ new file mode 100644
 index 0000000..44c494d
 --- /dev/null
 +++ b/src/logo/ascii/kurani-logo.txt
-@@ -0,0 +1,25 @@
-+
+@@ -0,0 +1,23 @@
 +
 +
 +$1                                %%%%
@@ -39,7 +38,6 @@ index 0000000..44c494d
 +$1           @%%      @%%%%%%%%%%%%%@
 +$1           %%%           @%%%%%%%%%%%%%%%
 +$1                                 @@%%%%
-+
 +
 +
 diff --git a/src/logo/builtin.c b/src/logo/builtin.c

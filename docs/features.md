@@ -1,5 +1,11 @@
 # Recursos do Kurani
 
+## Versão 26.12
+
+A versão atual é a **Kurani 26.12**. A partir dela o número da versão usa o ano e o mês (estilo Ubuntu): `26.12` é dezembro de 2026.
+
+Quem está na 13.4.1 atualiza pelo próprio sistema, sem reinstalar: `kurani-update` ou `sudo apt update && sudo apt full-upgrade`. Para o `dpkg`, `26.12` é mais nova que `13.4.1`, então os pacotes `kurani-*` sobem de versão e a marca do sistema é atualizada pelo `kurani-base-config`. Detalhes em [versoes.md](versoes.md).
+
 ## Sistema base
 
 - Devuan Excalibur (base do Debian 13) feito do zero com `debootstrap`.
@@ -30,13 +36,15 @@ Não entram KMail, Akregator, Kontact, `kde-full` nem outros programas de e-mail
 
 A Central é feita em Python 3 com PyQt6 (Qt6).
 
-- Barra lateral com categorias: Início, Hardware, Aplicativos, Brasil, Sistema, Rede, Diagnóstico e Comunidade.
-- Busca com `Ctrl+F`, cartões com ícone, descrição e o estado Instalado ou Não instalado.
+- Barra lateral com categorias: Início, Hardware, Aplicativos, Brasil, Sistema, Rede, Diagnóstico e Comunidade. A barra de rolagem vertical só aparece quando a lista não cabe na janela.
+- Busca com `Ctrl+F`, cartões com ícone, descrição e o estado Instalado ou Não instalado. Os cartões crescem conforme o texto (com quebra de linha) e mostram a descrição completa também na dica de tela (tooltip), sem cortar a última linha.
+- Rodapé da barra lateral com o kernel e o init em texto curto (`Kernel ... · SysVinit`), sem repetir `init init`.
 - Clique em um cartão para ver o comando exato. Você pode copiar, cancelar ou executar no Konsole.
 - Tema claro ou escuro conforme o Plasma.
 - Ferramentas na barra lateral: Serviços do Brasil, Diagnóstico, Serviços, Recuperação, Ajuda e Instalar.
 - Cartões de Logs da Central e Sobre o Kurani.
-- Cada ação pode ser executada de novo sem problema e fica registrada em `/var/log/kurani/central-kurani.log`.
+- Cada ação pode ser executada de novo sem problema e fica registrada em `/var/log/kurani/central-kurani.log`. O pacote `kurani-magic` cria essa pasta com escrita para `root` e para o grupo `adm`; se o usuário não tiver permissão, o log vai para `~/.local/state/kurani/central-kurani.log` sem mostrar erro.
+- Todas as ações mostram o comando real antes de executar e respeitam `--dry-run` (na janela, use `KURANI_DRY_RUN=1 central-kurani` para só registrar os comandos, sem executar).
 - Também funciona sem interface gráfica: `central-kurani --dry-run`, `--text` e `--version`.
 
 ### O que dá para fazer pela Central
@@ -92,12 +100,15 @@ Faz uma checagem apenas de leitura do sistema (use `--text` no terminal):
 
 - espaço livre em `/`;
 - APT sem fontes inseguras, com as chaves certas e `apt-get check` passando;
-- backports em prioridade 100;
+- backports em prioridade 100 e repositório Kurani em prioridade 600;
 - SysVinit como PID 1 e sem systemd;
 - zram e swap;
 - placa de vídeo e driver em uso, com aviso quando há NVIDIA sem driver;
 - ausência de snapd, programas de e-mail e agenda e coleta de dados;
-- serviços essenciais do SysVinit ativos: `network-manager`, `sddm` e `zramswap`.
+- serviços essenciais do SysVinit ativos: `network-manager`, `sddm` e `zramswap`;
+- `elogind` instalado e rodando (sessão, bloqueio, suspensão e hibernação), PipeWire/WirePlumber e Btrfs com Timeshift.
+
+O relatório do `kurani-doctor` é sanitizado: máscara de MAC, IPv4, caminhos de `/home` e e-mails antes de mostrar ou copiar o texto.
 
 ### `kurani-services`
 
@@ -168,14 +179,14 @@ O Kurani usa o Calamares 3.3 com configuração própria, sem `calamares-setting
 
 O comando `kurani-install` abre o Calamares com a sessão gráfica. Ainda existe o instalador simples antigo: `KURANI_USE_RSYNC=1 kurani-install`.
 
-A configuração foi feita para SysVinit, sem módulos do systemd. Depois de instalar, o script `/usr/lib/kurani/calamares-postinstall.sh` roda dentro do sistema novo e:
+A configuração foi feita para SysVinit, sem módulos do systemd. A janela usa 900x600 com posicionamento central (cabe em telas de VM/QEMU de 1024x768); a barra lateral tem fundo claro e item ativo azul Kurani com texto branco. Depois de instalar, o script `/usr/lib/kurani/calamares-postinstall.sh` roda dentro do sistema novo e:
 
-- remove o sudo sem senha do sistema ao vivo, a pasta `/etc/live`, o login automático e o serviço `live-config`;
-- ativa `network-manager`, `sddm`, `zramswap`, `kurani-bootcheck` e `cron` com `update-rc.d`;
+- remove o sudo sem senha do sistema ao vivo e a pasta `/etc/live`;
+- ativa `network-manager`, `sddm`, `zramswap`, `kurani-bootcheck`, `cron`, `elogind` e `dbus` com `update-rc.d`;
 - mantém o teclado `br` se você não trocou;
 - regenera o GRUB com o nome Kurani e os dois kernels.
 
-O instalador remove os pacotes do sistema ao vivo e o próprio pacote do Calamares. No fim, reinicia em vez de usar systemctl.
+O instalador remove os pacotes do sistema ao vivo e o próprio pacote `kurani-calamares`. No fim, reinicia com `reboot` (SysVinit).
 
 O GRUB é instalado em BIOS e em UEFI.
 
@@ -215,11 +226,12 @@ Todos podem ser instalados pela Central ou com `apt install`.
 
 - O sistema aparece como Kurani em `motd`, `issue`, `lsb-release`, `os-release`, GRUB, Calamares, Central, boas-vindas e fastfetch. O `os-release` usa `ID=kurani` e `ID_LIKE="devuan debian"` para os scripts continuarem funcionando.
 - Os arquivos de identidade pertencem ao pacote `kurani-base-config` e usam `dpkg-divert` sobre os originais do `base-files`.
-- O `fastfetch` mostra a logo do Kurani à esquerda e as informações do sistema à direita: sistema, máquina, kernel, tempo ligado, pacotes, shell, tela, desktop, janelas, tema, ícones, fonte, terminal, CPU, GPU, memória, swap, disco, IP local, bateria, idioma e cores.
+- O `fastfetch` mostra a logo do Kurani à esquerda e as informações do sistema à direita: sistema, máquina, kernel, tempo ligado, pacotes, shell, tela, desktop, janelas, tema, ícones, fonte, terminal, CPU, GPU, memória, swap, disco, IP local, bateria, idioma e cores. O ASCII não tem espaços sobrando no fim das linhas e usa margem lateral menor para não quebrar em terminais estreitos.
+- O contraste discreto dos temas Breeze e Breeze Dark (`[ContrastEffect]` no `plasmarc`) ajuda a ler as legendas dos ícones da Área de Trabalho sobre papéis de parede claros.
 - O KDE Plasma fica nos padrões do Breeze. As mudanças visuais são a logo do Kurani no menu Iniciar e na tela de login do SDDM, e o papel de parede padrão `kurani-christian-costa.jpg` no Plasma e no SDDM. A logo e o papel de parede entram como patch nos próprios temas Breeze e Breeze Dark (arquivos `start-here*` com a logo simbólica e os arquivos de padrões do tema, com `dpkg-divert`), sem criar um tema de ícones separado.
 - O GRUB usa menu de texto, sem tema visual, com o nome Kurani.
 - Os wallpapers da comunidade ficam no pacote `kurani-wallpapers`, instalado por padrão, com créditos no nome de cada arquivo. O `kurani-christian-costa.jpg` é o padrão do Plasma e do SDDM.
-- Calamares com cores corrigidas para o texto ficar legível, e a mesma marca Kurani 13.4.1 - Araçá.
+- Calamares com cores corrigidas para o texto ficar legível, e a mesma marca Kurani 26.12.
 
 ## PC antigo, notebook modesto e notebook ou MacBook atual
 
@@ -241,9 +253,11 @@ Todos podem ser instalados pela Central ou com `apt install`.
 ## Repositório e proteção do sistema
 
 - O repositório fica em `https://floatingskies.github.io/kurani-next/debian`, com assinatura própria. Detalhes em [repositorio-apt.md](repositorio-apt.md).
-- O `kurani-apt-guard` bloqueia instalar systemd ou snap, e bloqueia remover partes essenciais do sistema, como `sysvinit-core`, `eudev`, `elogind` e os pacotes do Kurani. Para permitir de propósito, use `KURANI_ALLOW_BREAK=1`.
+- O `kurani-apt-guard` bloqueia instalar systemd ou snap, e bloqueia remover partes essenciais do sistema, como `sysvinit-core`, `eudev`, `elogind` e os pacotes do Kurani. Para permitir de propósito, use `KURANI_ALLOW_BREAK=1`. O `verify-repo.sh` testa esses bloqueios e a liberação de pacotes normais.
 - O `kurani-repo` configura a fonte assinada e a prioridade 600 dos pacotes do Kurani.
-- Alguns programas do Devuan são recompilados com patches do Kurani e ganham a versão `+kurani1`. Hoje são o nano e o fastfetch.
+- Alguns programas do Devuan são recompilados com patches do Kurani e ganham a versão `+kurani1`. Hoje são o nano e o fastfetch. O critério para voltar ao upstream está em `upstream/README.md`.
+- O `kurani-doctor` gera um relatório local sanitizado (veja a seção dele acima) e confere `elogind`, PipeWire/WirePlumber e Btrfs/Timeshift.
+- O pacote `kurani-magic` cria `/var/log/kurani` com escrita para `root:adm`; o `kurani-magic-cmd` usa escrita direta, `sudo -n` ou o log do usuário, sempre sem erro de permissão.
 
 ## SysVinit no lugar do systemd
 

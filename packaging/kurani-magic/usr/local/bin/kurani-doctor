@@ -25,6 +25,15 @@ FAILS=0
 WARNS=0
 
 add() { OUT="${OUT}$1"$'\n'; }
+# Relatorios de suporte nao devem expor dados que identificam a maquina/usuario:
+# mascara MAC, IPv4, caminhos de /home e e-mails antes de mostrar ou copiar.
+sanitize() {
+    printf '%s' "$1" | sed -E \
+        -e 's/([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}/XX:XX:XX:XX:XX:XX/g' \
+        -e 's/([0-9]{1,3}\.){3}[0-9]{1,3}/0.0.0.0/g' \
+        -e 's#/home/[^/[:space:]]+#/home/usuario#g' \
+        -e 's#[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}#usuario@exemplo.invalid#g'
+}
 ok()   { add "[ OK ]    $*"; }
 warn() { add "[ AVISO ] $*"; WARNS=$((WARNS + 1)); }
 fail() { add "[ FALHA ] $*"; FAILS=$((FAILS + 1)); }
@@ -87,10 +96,17 @@ if command -v apt-get >/dev/null 2>&1; then
         fail "APT: 'apt-get check' encontrou problemas (rode: sudo apt --fix-broken install)."
     fi
 fi
-if [ -f /etc/apt/preferences.d/99-backports ] && grep -qE 'Pin-Priority:[[:space:]]*100' /etc/apt/preferences.d/99-backports; then
+if grep -qE 'Pin-Priority:[[:space:]]*100' /etc/apt/preferences.d/99-backports /etc/apt/preferences.d/99-kurani-backports 2>/dev/null; then
+    ok "Backports com pinning 100 (opt-in)."
+elif [ -f /etc/apt/preferences.d/99-backports ] && grep -qE 'Pin-Priority:[[:space:]]*100' /etc/apt/preferences.d/99-backports; then
     ok "Backports com pinning 100 (opt-in)."
 else
     warn "Pinning do backports (prioridade 100) não encontrado."
+fi
+if [ -f /etc/apt/preferences.d/99-kurani-repo ] && grep -qE 'Pin-Priority:[[:space:]]*600' /etc/apt/preferences.d/99-kurani-repo; then
+    ok "Repositório Kurani com pinning 600."
+else
+    warn "Pinning do repositório Kurani (prioridade 600) não encontrado."
 fi
 
 # --- 4. zram / swap ---
@@ -159,8 +175,39 @@ for svc in network-manager sddm zramswap; do
     fi
 done
 
+# --- 8. elogind, audio (PipeWire) e Btrfs/Timeshift ---
+if command -v dpkg-query >/dev/null 2>&1; then
+    if dpkg-query -W -f='${Status}' elogind 2>/dev/null | grep -q "install ok installed"; then
+        ok "Pacote elogind instalado (sessao, bloqueio e energia sem systemd)."
+    else
+        fail "elogind não está instalado (sessão/bloqueio/suspensão dependem dele)."
+    fi
+fi
+if pgrep -x elogind >/dev/null 2>&1; then
+    ok "elogind em execução (loginctl disponível para suspender/hibernar)."
+else
+    warn "elogind não está em execução (suspensão/hibernação e bloqueio podem falhar)."
+fi
+if pgrep -x pipewire >/dev/null 2>&1 && pgrep -x wireplumber >/dev/null 2>&1; then
+    ok "Áudio ativo: PipeWire e WirePlumber em execução."
+else
+    warn "PipeWire/WirePlumber não estão rodando. Rode: /usr/local/bin/kurani-audio"
+fi
+ROOT_FS="$(findmnt -n -o FSTYPE / 2>/dev/null || true)"
+if [ "$ROOT_FS" = "btrfs" ]; then
+    ok "Raiz em Btrfs: snapshots e rollback rápidos com Timeshift."
+    if command -v timeshift >/dev/null 2>&1; then
+        ok "Timeshift instalado para criar/restaurar snapshots do Btrfs."
+    else
+        warn "Raiz em Btrfs sem Timeshift instalado (use a Central Kurani > Backups com Timeshift)."
+    fi
+else
+    ok "Sistema de arquivos da raiz: ${ROOT_FS:-desconhecido} (rollback com Timeshift em modo RSYNC)."
+fi
+
 # --- Saída ---
-RESUMO="Kurani Doctor — FALHAS: $FAILS | AVISOS: $WARNS"
+OUT="$(sanitize "$OUT")"
+RESUMO="Kurani Doctor — FALHAS: $FAILS | AVISOS: $WARNS (relatório sanitizado)"
 FULL="$RESUMO
 ──────────────────────────────────────────────────────────────
 $OUT
