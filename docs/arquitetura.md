@@ -3,7 +3,7 @@
 ## Pastas do repositório
 
 ```text
-.github/workflows/   build-iso.yml, build-repo.yml e migrate-test.yml
+.github/workflows/   build-iso.yml e build-repo.yml
 config/              listas de pacotes, fontes do Devuan, backports, pinning e chave do Devuan
 packaging/           pacotes .deb locais e metapacotes
 repo/                chave pública e linha do repositório para os usuários

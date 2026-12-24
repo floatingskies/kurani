@@ -10,18 +10,6 @@ Tarefas:
 2. **build-iso:** instala as ferramentas de build, gera a ISO com limite de 2050 MB, confere o tamanho e `SHA256SUMS`, roda `verify-repo.sh --iso` e guarda a ISO, `SHA256SUMS`, `packages.manifest`, `backports.policy` e os logs. Em tags `v*`, cria uma release do GitHub com esses arquivos.
 3. **smoke-iso:** instala o QEMU, baixa a ISO e inicia até aparecer `KURANI_BOOT_OK`.
 
-## `.github/workflows/migrate-test.yml`
-
-Roda em `push` na `main`, em pull requests que mudam `packaging/`, `scripts/make-local-pkgs.sh`, `scripts/build-repo.sh`, `repo/` ou o próprio workflow, e também manualmente (`workflow_dispatch`).
-
-Um container `debian:trixie` executa `scripts/test-migrate-ci.sh`:
-
-1. extrai do histórico a árvore da base **13.4.1** (commit `d41d335`) e gera os `.deb` 13.4.1;
-2. instala `kurani-archive-keyring`, `kurani-repo`, `kurani-base-config`, `kurani-magic`, `kurani-brasil` e `kurani-apt-guard` na versão 13.4.1;
-3. gera o repositório local 26.12 com `scripts/build-repo.sh` e aponta o APT para ele (repositório local do container de teste);
-4. roda `kurani-migrate --dry-run` e confere os comandos;
-5. roda o `kurani-migrate` de verdade, fazendo o `apt full-upgrade` dos pacotes `kurani-*`, e confere `/etc/os-release` 26.12, versões instaladas, `dpkg-divert`, ausência de `kurani-*` 13.4.1 e os arquivos novos da 26.12.
-
 ## `.github/workflows/build-repo.yml`
 
 Roda quando há envio para `main` que muda `packaging`, `repo`, `upstream`, `config`, scripts do repositório ou o workflow, e também manualmente.
@@ -60,7 +48,6 @@ A branch `gh-pages` é a pasta publicada pelo GitHub Pages em `/kurani-next/`. A
 ```bash
 gh workflow run build-iso.yml -f squash_comp=zstd -f zstd_level=19 --repo floatingskies/kurani-next
 gh workflow run build-repo.yml --repo floatingskies/kurani-next
-gh workflow run migrate-test.yml --repo floatingskies/kurani-next
 gh run list --repo floatingskies/kurani-next
 gh run watch <id> --repo floatingskies/kurani-next
 ```

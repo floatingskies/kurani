@@ -96,10 +96,6 @@ kurani-wallpaper-sync --dry-run
 kurani-wallpaper-sync --file ~/Imagens/meu-wallpaper.jpg
 ```
 
-## Teste da migração no CI
-
-O workflow `.github/workflows/migrate-test.yml` roda um container Debian 13 (`debian:trixie`) e executa `scripts/test-migrate-ci.sh`: extrai a base 13.4.1 do commit histórico, instala os pacotes 13.4.1, roda `kurani-migrate --dry-run`, gera um repositório local 26.12 e roda o `kurani-migrate` de verdade (upgrade dos pacotes `kurani-*`), conferindo `/etc/os-release`, versões, `dpkg-divert` e os arquivos novos da 26.12. Ele roda em `push` na `main`, em pull requests que mudam `packaging/`/scripts e manualmente (`workflow_dispatch`).
-
 ## Se algo der errado
 
 - **`apt update` com 404:** o endereço antigo ainda está na lista; repita o passo 1.

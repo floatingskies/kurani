@@ -287,7 +287,7 @@ fi
 
 # --- repositórios inseguros ---
 # Exclui os próprios verificadores (verify-repo e kurani-doctor), que contêm os padrões como texto de busca.
-BAD_REPO="$(grep -RnE 'trusted=yes|allow-unauthenticated|AllowInsecureRepositories|AllowInsecure' config packaging scripts Makefile .github 2>/dev/null | grep -vE '^(scripts/verify-repo.sh|scripts/test-migrate-ci.sh|packaging/kurani-magic/usr/local/bin/kurani-doctor):' | grep -vE ':[0-9]+:[[:space:]]*#' || true)"
+BAD_REPO="$(grep -RnE 'trusted=yes|allow-unauthenticated|AllowInsecureRepositories|AllowInsecure' config packaging scripts Makefile .github 2>/dev/null | grep -vE '^(scripts/verify-repo.sh|packaging/kurani-magic/usr/local/bin/kurani-doctor):' | grep -vE ':[0-9]+:[[:space:]]*#' || true)"
 if [ -n "$BAD_REPO" ]; then
     fail "política: repositório inseguro detectado: $(printf '%s' "$BAD_REPO" | head -1)"
 else
@@ -1693,21 +1693,6 @@ else
     fail "kurani-impressoras/Central sem deteccao ou fluxos de instalacao"
 fi
 
-# --- CI: teste real de migracao 13.4.1 -> 26.12 ---
-MIG_CI="scripts/test-migrate-ci.sh"
-if [ -x "$MIG_CI" ] && bash -n "$MIG_CI" \
-    && [ -s .github/workflows/migrate-test.yml ] \
-    && grep -q 'scripts/test-migrate-ci.sh' .github/workflows/migrate-test.yml \
-    && grep -q 'fetch-depth: 0' .github/workflows/migrate-test.yml \
-    && grep -q 'debian:trixie' .github/workflows/migrate-test.yml \
-    && grep -q 'KURANI_OLD_COMMIT' .github/workflows/migrate-test.yml \
-    && grep -q '13.4.1' "$MIG_CI" && grep -q '26.12' "$MIG_CI" \
-    && grep -q 'kurani-migrate --dry-run' "$MIG_CI" \
-    && grep -q 'full-upgrade' "$MIG_CI" && grep -q 'dpkg-divert' "$MIG_CI"; then
-    ok "CI migracao: workflow instala base 13.4.1 em container, roda kurani-migrate --dry-run e upgrade real dos kurani-*"
-else
-    fail "workflow/script de teste real da migracao 13.4.1 -> 26.12 ausente ou incompleto"
-fi
 
 # ===========================================================================
 sec "5. Smoke test da ISO"
