@@ -5,6 +5,10 @@
 #   GParted, TestDisk/PhotoRec, smartctl, ddrescue/partclone/fsarchiver,
 #   Timeshift, memtest86+, terminal de recuperacao e pacote de diagnostico.
 #
+# As ferramentas abrem direto: as graficas pedem a senha pelo polkit e as de
+# texto abrem no Konsole ja com sudo. Nada e executado como root dentro da
+# sessao grafica (o que quebraria tela/Wayland).
+#
 # Uso:
 #   kurani-rescue                 # abre o menu (kdialog)
 #   kurani-rescue --text          # lista as acoes (terminal/CI)
@@ -13,28 +17,116 @@
 # ---------------------------------------------------------------------------
 set -u
 
-MAGIC="/usr/local/bin/kurani-magic-cmd"
 KD="kdialog"
 
-action_cmd() {
-    case "$1" in
-        gparted)
-            echo 'gparted' ;;
-        testdisk)
-            echo 'konsole -e testdisk' ;;
-        smart)
-            echo 'for d in /dev/sd? /dev/nvme?n1; do [ -b "$d" ] && echo "===== $d =====" && smartctl -H -A "$d"; done' ;;
-        clone)
-            echo 'konsole -e sh -c "echo \"Use: ddrescue -d -r3 /dev/ORIGEM /dev/DESTINO mapa.log; ou fsarchiver savefs /caminho/backup.fsa /dev/PARTICAO\"; exec bash"' ;;
-        timeshift)
-            echo 'timeshift-gtk' ;;
-        diagnose)
-            echo '/usr/local/bin/kurani-rescue --diagnostico' ;;
-        terminal)
-            echo 'konsole' ;;
-        *)
-            return 1 ;;
-    esac
+have() {
+    command -v "$1" >/dev/null 2>&1
+}
+
+notify() {
+    if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && have kdialog; then
+        kdialog --msgbox "$1" --title "Kurani Rescue"
+    else
+        printf '%s\n' "$1" >&2
+    fi
+}
+
+# Abre um terminal grafico rodando um comando. O comando roda como usuario
+# normal; o sudo pede a senha dentro do proprio terminal.
+open_terminal() {
+    local title="$1"
+    shift
+    if have konsole; then
+        nohup konsole --title "Kurani - $title" --hold -e "$@" >/dev/null 2>&1 &
+    elif have x-terminal-emulator; then
+        nohup x-terminal-emulator -e "$@" >/dev/null 2>&1 &
+    else
+        notify "Nenhum terminal grafico encontrado (Konsole ou x-terminal-emulator)."
+        return 1
+    fi
+    disown 2>/dev/null || true
+    return 0
+}
+
+run_gparted() {
+    local bin=""
+    if [ -x /usr/sbin/gparted ]; then
+        bin="/usr/sbin/gparted"
+    elif have gparted; then
+        bin="$(command -v gparted)"
+    else
+        notify "O GParted nao esta instalado (pacote gparted)."
+        return 1
+    fi
+    # O GParted chama o pkexec e pede a senha pelo agente do polkit.
+    nohup "$bin" >/dev/null 2>&1 &
+    disown 2>/dev/null || true
+    return 0
+}
+
+run_testdisk() {
+    if ! have testdisk; then
+        notify "O TestDisk nao esta instalado (pacote testdisk)."
+        return 1
+    fi
+    open_terminal "TestDisk / PhotoRec" sudo testdisk
+}
+
+run_smart() {
+    if ! have smartctl; then
+        notify "O smartctl nao esta instalado (pacote smartmontools)."
+        return 1
+    fi
+    open_terminal "Saude dos discos" sudo bash -c '
+        for d in /dev/sd? /dev/nvme?n1; do
+            if [ -b "$d" ]; then
+                echo "===== $d ====="
+                smartctl -H -A "$d"
+                echo
+            fi
+        done
+        echo "Fim da verificacao."
+    '
+}
+
+run_clone() {
+    local msg
+    msg="Use ddrescue para clonar disco e fsarchiver/partclone para copiar particoes.
+Exemplos (confira os nomes dos discos com lsblk antes):
+
+  sudo ddrescue -d -r3 /dev/ORIGEM /dev/DESTINO mapa.log
+  sudo fsarchiver savefs /caminho/backup.fsa /dev/PARTICAO
+  sudo fsarchiver restfs /caminho/backup.fsa id=0,dest=/dev/PARTICAO
+
+Digite os comandos abaixo ou feche esta janela quando terminar."
+    open_terminal "Clonar disco / backup" bash -c 'printf "%s\n\n" "$1"; exec bash' _ "$msg"
+}
+
+run_timeshift() {
+    if have timeshift-launcher; then
+        # O launcher do Timeshift usa o pkexec (e xhost no Wayland).
+        nohup timeshift-launcher >/dev/null 2>&1 &
+    elif have timeshift-gtk; then
+        nohup timeshift-gtk >/dev/null 2>&1 &
+    else
+        notify "O Timeshift nao esta instalado (pacote timeshift)."
+        return 1
+    fi
+    disown 2>/dev/null || true
+    return 0
+}
+
+run_terminal() {
+    if have konsole; then
+        nohup konsole >/dev/null 2>&1 &
+    elif have x-terminal-emulator; then
+        nohup x-terminal-emulator >/dev/null 2>&1 &
+    else
+        notify "Nenhum terminal grafico encontrado (Konsole ou x-terminal-emulator)."
+        return 1
+    fi
+    disown 2>/dev/null || true
+    return 0
 }
 
 make_diagnostico() {
@@ -70,15 +162,33 @@ make_diagnostico() {
     echo "$out"
 }
 
+run_diagnose() {
+    local out
+    out="$(make_diagnostico)"
+    if [ -s "$out" ]; then
+        notify "Pacote de diagnostico salvo em:
+
+$out"
+    else
+        notify "Nao foi possivel gerar o pacote de diagnostico."
+        return 1
+    fi
+    return 0
+}
+
 MODE="${1:-gui}"
 case "$MODE" in
     --diagnostico)
         make_diagnostico
         exit 0 ;;
     --dry-run)
-        for a in gparted testdisk smart clone timeshift diagnose terminal; do
-            printf '%-9s %s\n' "$a" "$(action_cmd "$a")"
-        done
+        printf '%-9s %s\n' gparted   '/usr/sbin/gparted'
+        printf '%-9s %s\n' testdisk  'konsole --hold -e sudo testdisk'
+        printf '%-9s %s\n' smart     'konsole --hold -e sudo bash -c "smartctl -H -A /dev/sd?"'
+        printf '%-9s %s\n' clone     'konsole --hold -e bash  (instrucoes de ddrescue/fsarchiver)'
+        printf '%-9s %s\n' timeshift 'timeshift-launcher'
+        printf '%-9s %s\n' diagnose  '/usr/local/bin/kurani-rescue --diagnostico'
+        printf '%-9s %s\n' terminal  'konsole'
         exit 0 ;;
     --text)
         echo "kurani-rescue — ferramentas de recuperação e manutenção"
@@ -92,15 +202,15 @@ case "$MODE" in
         exit 0 ;;
     gui|"") : ;;
     -h|--help)
-        sed -n '2,14p' "$0"
+        sed -n '2,18p' "$0"
         exit 0 ;;
     *)
         echo "Uso: kurani-rescue [--text|--dry-run|--diagnostico|--help]" >&2
         exit 2 ;;
 esac
 
-if [ ! -x "$MAGIC" ]; then
-    echo "kurani-magic-cmd não encontrado em $MAGIC." >&2
+if [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] || ! have "$KD"; then
+    echo "kurani-rescue precisa de um ambiente gráfico com kdialog." >&2
     exit 1
 fi
 
@@ -118,9 +228,21 @@ while true; do
         3>&1 1>&2 2>&3)" || exit 0
 
     case "$ESCOLHA" in
-        gparted|testdisk|smart|clone|timeshift|diagnose|terminal)
-            "$MAGIC" "Kurani Rescue: $ESCOLHA" "$(action_cmd "$ESCOLHA")"
-            ;;
-        *) exit 0 ;;
+        gparted)
+            run_gparted && exit 0 ;;
+        testdisk)
+            run_testdisk && exit 0 ;;
+        smart)
+            run_smart && exit 0 ;;
+        clone)
+            run_clone && exit 0 ;;
+        timeshift)
+            run_timeshift && exit 0 ;;
+        diagnose)
+            run_diagnose && exit 0 ;;
+        terminal)
+            run_terminal && exit 0 ;;
+        *)
+            exit 0 ;;
     esac
 done

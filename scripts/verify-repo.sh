@@ -514,6 +514,17 @@ if bash packaging/kurani-magic/usr/local/bin/kurani-rescue --text >"$TMP/rescue"
 else
     fail "kurani-rescue --text/--dry-run falhou"
 fi
+# kurani-rescue abre as ferramentas direto (sem o wrapper de comandos):
+# GParted/Timeshift pelo polkit e TestDisk/smartctl no Konsole com sudo.
+if grep -q '/usr/sbin/gparted' packaging/kurani-magic/usr/local/bin/kurani-rescue \
+    && grep -q 'timeshift-launcher' packaging/kurani-magic/usr/local/bin/kurani-rescue \
+    && grep -q 'sudo testdisk' packaging/kurani-magic/usr/local/bin/kurani-rescue \
+    && grep -q 'konsole --title' packaging/kurani-magic/usr/local/bin/kurani-rescue \
+    && ! grep -q 'kurani-magic-cmd' packaging/kurani-magic/usr/local/bin/kurani-rescue; then
+    ok "kurani-rescue: abre GParted/Timeshift pelo polkit e TestDisk/smartctl no Konsole com sudo"
+else
+    fail "kurani-rescue ainda depende do kurani-magic-cmd ou nao abre as ferramentas direto"
+fi
 
 # branding sem Debian: issue/motd/lsb-release/GRUB do Kurani presentes
 for f in etc/issue etc/motd etc/lsb-release etc/default/grub.d/99-kurani-branding.cfg; do
