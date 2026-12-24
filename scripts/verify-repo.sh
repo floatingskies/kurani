@@ -585,6 +585,8 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && grep -q 'QWidget#sidebarApp' "$BE/stylesheet.qss" \
     && grep -q 'Kurani 2.0 (Gato Preto)' "$BE/branding.desc" \
     && grep -q 'show.qml' "$BE/branding.desc" && grep -q 'Kurani 2.0 (Gato Preto)' "$BE/show.qml" \
+    && grep -q 'Obrigado por escolher o Kurani' "$BE/show.qml" \
+    && ! grep -q 'kurani-banner' "$BE/show.qml" && [ ! -e "$BE/kurani-banner.jpg" ] \
     && python3 - "$BE" <<'PYB'
 import re, sys
 from pathlib import Path

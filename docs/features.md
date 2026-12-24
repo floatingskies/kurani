@@ -142,7 +142,7 @@ Janela de boas-vindas no primeiro login (autostart, uma única vez; marcador `~/
   - mantém teclado `br` quando o usuário não trocou;
   - regenera o GRUB com o nome Kurani e os dois kernels.
 - Módulo `packages` (backend apt) remove `live-boot`, `live-config`, `live-config-sysvinit`, `live-tools`, `user-setup` e `kurani-calamares` do sistema instalado.
-- Branding próprio (`branding.desc`, `show.qml`, logo, Tux e wallpaper) e `finished.conf` com `reboot` em vez de `systemctl`.
+- Branding próprio (`branding.desc`, `show.qml`, logo e Tux) e `finished.conf` com `reboot` em vez de `systemctl`.
 - Bootloader: GRUB para BIOS e UEFI (`efiBootLoader: grub`, `installEFIFallback: true`).
 
 ## Recuperação e manutenção
