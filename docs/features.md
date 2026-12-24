@@ -4,7 +4,9 @@
 
 A versão atual é a **Kurani 26.12**. A partir dela o número da versão usa o ano e o mês (estilo Ubuntu): `26.12` é dezembro de 2026.
 
-Quem está na 13.4.1 atualiza pelo próprio sistema, sem reinstalar: `kurani-update` ou `sudo apt update && sudo apt full-upgrade`. Para o `dpkg`, `26.12` é mais nova que `13.4.1`, então os pacotes `kurani-*` sobem de versão e a marca do sistema é atualizada pelo `kurani-base-config`. Detalhes em [versoes.md](versoes.md).
+Quem está na 13.4.1 atualiza pelo próprio sistema, sem reinstalar: `sudo apt update && sudo apt full-upgrade -y` e depois `sudo kurani-migrate` (ou Central > Sistema > **Migrar 13.4.1 para 26.12**). Para o `dpkg`, `26.12` é mais nova que `13.4.1`, então os pacotes `kurani-*` sobem de versão e a marca do sistema é atualizada pelo `kurani-base-config`. O guia completo está em [migracao-26.12.md](migracao-26.12.md).
+
+A 26.12 traz os novos wallpapers da comunidade (com as variantes **Kurani Calma**, de zona calma para painel e rótulos), tipografia/hinting/DPI alinhados entre Qt6, GTK3/4 e Konsole, perfil do Konsole de baixo brilho com margem interna, o `kurani-migrate` (migração 13.4.1 → 26.12 sem reinstalar) e o `kurani-wallpaper-sync` (leva o wallpaper atual do Plasma para a tela de login SDDM, tema Breeze).
 
 ## Sistema base
 
@@ -21,6 +23,10 @@ O desktop usa KDE Plasma 6 nos padrões do Breeze, com o pacote `kde-plasma-desk
 Programas do desktop:
 
 - Plasma, Configurações do Sistema, KScreen, SDDM e tema Breeze;
+- Konsole com perfil **Kurani** (margem interna 7 px, DejaVu Sans Mono 10 e esquema **Kurani Low Contrast** de baixo brilho);
+- tipografia alinhada: Noto Sans 10 em Qt6/GTK3/GTK4, DejaVu Sans Mono 10 no Konsole, hinting `hintslight`/RGB e 96 DPI em `/etc/fonts/conf.d/99-kurani-hinting.conf`, `/etc/gtk-3.0/settings.ini`, `/etc/gtk-4.0/settings.ini` e no `kdeglobals`;
+- painel inferior no layout padrão do Plasma 6, sem lançadores duplicados ou `appletsrc` customizado, com relógio e datas em `pt_BR.UTF-8`;
+- sessão gráfica, bloqueio de tela, OSD de brilho/volume, notificações e energia via `elogind`/Powerdevil/KWin, sem unidades do systemd;
 - Módulos de configuração (KCM) no Configurações do Sistema: monitores e brilho (KScreen, Powerdevil com DDC/CI e KGAMMA), Bluetooth (Bluedevil), energia (Powerdevil), tela de login (SDDM), tablet Wacom, discos SMART, Thunderbolt, firewall (plasma-firewall com UFW), tarefas agendadas (cron), informações do sistema (KinFocenter) e editor de menu (KMenuEdit);
 - gerenciador de rede e de áudio do Plasma, agente Polkit do KDE;
 - Dolphin, Konsole, Kate, KDialog, Spectacle, Ark, Okular, KCalc, KFind, Gwenview, Monitor do Sistema e KWallet;
@@ -81,7 +87,9 @@ Alguns comandos que a Central usa:
 | Finanças | `apt-get install -y kurani-financas` |
 | Cidadania | `apt-get install -y kurani-cidadao` |
 | Jogos | `apt-get install -y kurani-gaming` e `sysctl --system` |
-| Wallpapers | `apt-get install -y kurani-wallpapers` (reinstala; já vem por padrão) |
+| Wallpapers | `apt-get install -y kurani-wallpapers` (reinstala; já vem por padrão, com os wallpapers novos) |
+| Wallpaper do Plasma no SDDM | `kurani-wallpaper-sync` (copia o wallpaper atual do Plasma para o SDDM Breeze, mantendo a logo) |
+| Migrar 13.4.1 → 26.12 | `kurani-migrate` (corrige o repositório, roda `apt full-upgrade`, garante wallpapers, sincroniza o SDDM e confere a versão, sem reinstalar) |
 | Desenvolvimento | `apt-get install -y kurani-devel` |
 | Design | `apt-get install -y kurani-design` |
 | TRIM | `fstrim -av` |
@@ -106,7 +114,8 @@ Faz uma checagem apenas de leitura do sistema (use `--text` no terminal):
 - placa de vídeo e driver em uso, com aviso quando há NVIDIA sem driver;
 - ausência de snapd, programas de e-mail e agenda e coleta de dados;
 - serviços essenciais do SysVinit ativos: `network-manager`, `sddm` e `zramswap`;
-- `elogind` instalado e rodando (sessão, bloqueio, suspensão e hibernação), PipeWire/WirePlumber e Btrfs com Timeshift.
+- `elogind` instalado e rodando (sessão, bloqueio, suspensão e hibernação), PipeWire/WirePlumber e Btrfs com Timeshift;
+- tipografia/hinting/DPI do sistema e do padrão de novos utilizadores, além do perfil `~/.config/kdeglobals` do **utilizador ativo** (mostra OK se alinhado, ou avisa se faltam chaves ou se há preferências próprias preservadas).
 
 O relatório do `kurani-doctor` é sanitizado: máscara de MAC, IPv4, caminhos de `/home` e e-mails antes de mostrar ou copiar o texto.
 
@@ -121,6 +130,18 @@ Ajuda em português, sem internet, com tópicos sobre Wi-Fi, instalar programas,
 ### `kurani-welcome`
 
 Janela de boas-vindas no primeiro login, mostrada uma vez só. Tem botões para a Central Kurani, Serviços do Brasil, Ajuda, Recuperação, Diagnóstico e, no sistema ao vivo, Instalar o Kurani.
+
+### `kurani-migrate`
+
+Guia a migração de uma instalação 13.4.1 para a 26.12 sem reinstalar. Corrige o endereço antigo do repositório, garante chave e lista assinada, roda `apt-get update` e `apt-get full-upgrade -y`, instala `kurani-wallpapers`, limpa pacotes e cache, atualiza o catálogo da Loja, aplica os arquivos de identidade 26.12 (se o DPkg tiver mantido os antigos), preenche a tipografia/hinting/DPI de todos os utilizadores existentes sem sobrescrever preferências, atualiza o perfil do Konsole/pastas XDG e sincroniza o wallpaper do Plasma com o SDDM. Aceita `--check` e `--dry-run`. Também está na Central, em **Sistema > Migrar 13.4.1 para 26.12**.
+
+### `kurani-typography-sync`
+
+Aplica tipografia, hinting e DPI ao perfil do utilizador atual (ou de `KURANI_HOME`): adiciona somente as chaves ausentes em `[General]` do `~/.config/kdeglobals` e nos `~/.config/gtk-3.0/settings.ini` e `gtk-4.0/settings.ini` que já existam. Fontes, DPI, hinting ou outras preferências já definidas pelo utilizador ficam como estão. É chamado pelo `kurani-migrate` para todos os utilizadores de `/home` e pelo `kurani-desktop-sync` no login.
+
+### `kurani-wallpaper-sync`
+
+Lê o papel de parede atual do KDE Plasma em `~/.config/plasma-org.kde.plasma.desktop-appletsrc` e o coloca como fundo da tela de login (SDDM, tema Breeze), mantendo a logo do Kurani. Imagens do usuário são copiadas para `/usr/share/backgrounds/kurani/` com leitura para o usuário `sddm`. Aceita `--dry-run` e `--file IMAGEM`. Também está na Central, em **Comunidade > Wallpaper do Plasma no SDDM**, e no menu de aplicativos como **Usar wallpaper do Plasma no SDDM**. O novo fundo aparece na próxima tela de login.
 
 ## Loja de aplicativos (Discover)
 
@@ -226,12 +247,14 @@ Todos podem ser instalados pela Central ou com `apt install`.
 
 - O sistema aparece como Kurani em `motd`, `issue`, `lsb-release`, `os-release`, GRUB, Calamares, Central, boas-vindas e fastfetch. O `os-release` usa `ID=kurani` e `ID_LIKE="devuan debian"` para os scripts continuarem funcionando.
 - Os arquivos de identidade pertencem ao pacote `kurani-base-config` e usam `dpkg-divert` sobre os originais do `base-files`.
-- O `fastfetch` mostra a logo do Kurani à esquerda e as informações do sistema à direita: sistema, máquina, kernel, tempo ligado, pacotes, shell, tela, desktop, janelas, tema, ícones, fonte, terminal, CPU, GPU, memória, swap, disco, IP local, bateria, idioma e cores. O ASCII não tem espaços sobrando no fim das linhas e usa margem lateral menor para não quebrar em terminais estreitos.
-- O contraste discreto dos temas Breeze e Breeze Dark (`[ContrastEffect]` no `plasmarc`) ajuda a ler as legendas dos ícones da Área de Trabalho sobre papéis de parede claros.
-- O KDE Plasma fica nos padrões do Breeze. As mudanças visuais são a logo do Kurani no menu Iniciar e na tela de login do SDDM, e o papel de parede padrão `kurani-christian-costa.jpg` no Plasma e no SDDM. A logo e o papel de parede entram como patch nos próprios temas Breeze e Breeze Dark (arquivos `start-here*` com a logo simbólica e os arquivos de padrões do tema, com `dpkg-divert`), sem criar um tema de ícones separado.
+- O `fastfetch` mostra a logo do Kurani à esquerda e as informações do sistema à direita: sistema, máquina, kernel, tempo ligado, pacotes, shell, tela, desktop, janelas, tema, ícones, fonte, terminal, CPU, GPU, memória, swap, disco, IP local, bateria, idioma e cores. O ASCII é compacto (até 24 colunas), sem espaços sobrando no fim das linhas, com margens curtas e cores de baixo brilho para caber em janelas estreitas.
+- O contraste discreto dos temas Breeze e Breeze Dark (`[ContrastEffect]` no `plasmarc`, contraste 0,38) ajuda a ler as legendas dos ícones da Área de Trabalho sobre papéis de parede claros. O Plasma já desenha o rótulo em branco com sombra; os wallpapers **Kurani Calma** reforçam a leitura com uma zona calma (gradiente inferior e vinheta suave no canto dos ícones).
+- O KDE Plasma fica nos padrões do Breeze. As mudanças visuais são a logo do Kurani no menu Iniciar e na tela de login do SDDM, e o papel de parede padrão `kurani-christian-costa.jpg` no Plasma e no SDDM. A logo e o papel de parede entram como patch nos próprios temas Breeze e Breeze Dark (arquivos `start-here*` com a logo simbólica e os arquivos de padrões do tema, com `dpkg-divert`), sem criar um tema de ícones separado. O único perfil visual extra é o do Konsole (baixo brilho e margem), para leitura confortável no terminal.
 - O GRUB usa menu de texto, sem tema visual, com o nome Kurani.
-- Os wallpapers da comunidade ficam no pacote `kurani-wallpapers`, instalado por padrão, com créditos no nome de cada arquivo. O `kurani-christian-costa.jpg` é o padrão do Plasma e do SDDM.
-- Calamares com cores corrigidas para o texto ficar legível, e a mesma marca Kurani 26.12.
+- Os wallpapers da comunidade ficam no pacote `kurani-wallpapers`, instalado por padrão, com créditos no nome de cada arquivo: são 42 imagens, incluindo os 12 wallpapers novos (Amazonian Village, Bamboo Forest, Boreal Cabin Forest, Copacabana, Everest Snow, Low Poly Dog 2 e 3, Mt Fuji and Cherry Grove, Plains, Road to Hexa, Snowy Taiga e Ype Forest) e as 4 variantes **Kurani Calma** (Christian Costa, Copacabana, Mt Fuji e Plains), todas com pacote nativo no seletor do KDE Plasma. O `kurani-christian-costa.jpg` é o padrão do Plasma e do SDDM.
+- O `kurani-wallpaper-sync` coloca o wallpaper escolhido no Plasma também na tela de login (SDDM, tema Breeze), mantendo a logo do Kurani.
+- Calamares com cores corrigidas para o texto ficar legível, barra lateral com item ativo azul Kurani e padding reforçado, janela 900x600 centrada para caber em VM/QEMU 1024x768, e a mesma marca Kurani 26.12.
+- Depois de instalar no disco, o Calamares remove/oculta o atalho **Instalar Kurani** da Área de Trabalho e do menu, e a Central esconde a ação de instalação pelo marcador `/etc/kurani/installed`; as pastas XDG e o perfil do Konsole ficam iguais para utilizadores novos.
 
 ## PC antigo, notebook modesto e notebook ou MacBook atual
 
@@ -256,7 +279,7 @@ Todos podem ser instalados pela Central ou com `apt install`.
 - O `kurani-apt-guard` bloqueia instalar systemd ou snap, e bloqueia remover partes essenciais do sistema, como `sysvinit-core`, `eudev`, `elogind` e os pacotes do Kurani. Para permitir de propósito, use `KURANI_ALLOW_BREAK=1`. O `verify-repo.sh` testa esses bloqueios e a liberação de pacotes normais.
 - O `kurani-repo` configura a fonte assinada e a prioridade 600 dos pacotes do Kurani.
 - Alguns programas do Devuan são recompilados com patches do Kurani e ganham a versão `+kurani1`. Hoje são o nano e o fastfetch. O critério para voltar ao upstream está em `upstream/README.md`.
-- O `kurani-doctor` gera um relatório local sanitizado (veja a seção dele acima) e confere `elogind`, PipeWire/WirePlumber e Btrfs/Timeshift.
+- O `kurani-doctor` gera um relatório local sanitizado (veja a seção dele acima) e confere `elogind`, D-Bus, `pam_elogind`, bloqueio/energia, tipografia, perfil do Konsole, idioma `pt_BR.UTF-8`, painel sem duplicados, PipeWire/WirePlumber e Btrfs/Timeshift.
 - O pacote `kurani-magic` cria `/var/log/kurani` com escrita para `root:adm`; o `kurani-magic-cmd` usa escrita direta, `sudo -n` ou o log do usuário, sempre sem erro de permissão.
 
 ## SysVinit no lugar do systemd

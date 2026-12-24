@@ -38,6 +38,95 @@ ok()   { add "[ OK ]    $*"; }
 warn() { add "[ AVISO ] $*"; WARNS=$((WARNS + 1)); }
 fail() { add "[ FALHA ] $*"; FAILS=$((FAILS + 1)); }
 
+# --- 0. Versao e migracao ---
+KURANI_VER=""
+if [ -r /etc/os-release ]; then
+    KURANI_VER="$(. /etc/os-release 2>/dev/null; printf '%s' "${VERSION_ID:-}")"
+fi
+if [ "$KURANI_VER" = "26.12" ]; then
+    ok "Versao do Kurani: 26.12."
+elif [ -n "$KURANI_VER" ]; then
+    warn "Versao do Kurani: $KURANI_VER (use kurani-migrate ou sudo apt update && sudo apt full-upgrade para ir para a 26.12 sem reinstalar)."
+else
+    warn "Nao foi possivel detectar a versao do Kurani (/etc/os-release)."
+fi
+
+# --- 0b. Desktop/UX: tipografia, Konsole, idioma e painel ---
+if [ -s /etc/fonts/conf.d/99-kurani-hinting.conf ] \
+    && grep -q 'hintslight' /etc/fonts/conf.d/99-kurani-hinting.conf \
+    && [ -s /etc/gtk-3.0/settings.ini ] && grep -q '^gtk-xft-dpi=98304$' /etc/gtk-3.0/settings.ini \
+    && [ -s /etc/gtk-4.0/settings.ini ] && grep -q '^gtk-xft-dpi=98304$' /etc/gtk-4.0/settings.ini \
+    && grep -q '^forceFontDPI=96$' /etc/skel/.config/kdeglobals 2>/dev/null; then
+    ok "Tipografia do sistema e padrao de novos utilizadores: fontconfig hintslight/rgb, GTK 96 DPI e Qt forceFontDPI=96."
+else
+    warn "Tipografia/hinting/DPI diferente entre Qt, GTK ou fontconfig (veja /etc/fonts/conf.d/99-kurani-hinting.conf)."
+fi
+# Perfil do utilizador ativo: confere as chaves de tipografia no kdeglobals dele.
+ACTIVE_USER="$(id -un)"
+if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ]; then
+    ACTIVE_USER="$SUDO_USER"
+elif [ -n "${DOAS_USER:-}" ] && [ "$DOAS_USER" != "root" ]; then
+    ACTIVE_USER="$DOAS_USER"
+elif [ -n "${PKEXEC_UID:-}" ]; then
+    _pk_user="$(getent passwd "$PKEXEC_UID" 2>/dev/null | cut -d: -f1)"
+    [ -n "$_pk_user" ] && ACTIVE_USER="$_pk_user"
+fi
+ACTIVE_HOME="$(getent passwd "$ACTIVE_USER" 2>/dev/null | cut -d: -f6)"
+[ -n "$ACTIVE_HOME" ] || ACTIVE_HOME="${HOME:-/root}"
+ACTIVE_KDE="$ACTIVE_HOME/.config/kdeglobals"
+kde_ini_value() {
+    awk -v section="[$2]" -v key="$3" '
+        /^\[/ { in_section = ($0 == section); next }
+        in_section && index($0, key "=") == 1 { print substr($0, length(key) + 2); exit }
+    ' "$1" 2>/dev/null
+}
+if [ ! -f "$ACTIVE_KDE" ]; then
+    warn "Perfil do utilizador ativo sem ~/.config/kdeglobals (rode kurani-desktop-sync ou sudo kurani-migrate)."
+else
+    ACTIVE_MISSING=""
+    for key in font fixed XftAntialias XftHintStyle XftSubPixel forceFontDPI; do
+        [ -n "$(kde_ini_value "$ACTIVE_KDE" General "$key")" ] || ACTIVE_MISSING="$ACTIVE_MISSING $key"
+    done
+    if [ -n "$ACTIVE_MISSING" ]; then
+        warn "Perfil do utilizador ativo sem chaves de tipografia:$ACTIVE_MISSING (rode kurani-desktop-sync ou sudo kurani-migrate)."
+    else
+        ACTIVE_AA="$(kde_ini_value "$ACTIVE_KDE" General XftAntialias)"
+        ACTIVE_HINT="$(kde_ini_value "$ACTIVE_KDE" General XftHintStyle)"
+        ACTIVE_SUB="$(kde_ini_value "$ACTIVE_KDE" General XftSubPixel)"
+        ACTIVE_DPI="$(kde_ini_value "$ACTIVE_KDE" General forceFontDPI)"
+        if [ "$ACTIVE_AA" = "true" ] && [ "$ACTIVE_HINT" = "hintslight" ] \
+            && [ "$ACTIVE_SUB" = "rgb" ] && [ "$ACTIVE_DPI" = "96" ]; then
+            ok "Perfil do utilizador ativo alinhado: Qt forceFontDPI=96, hintslight e RGB (preferencias de fonte preservadas)."
+        else
+            warn "Perfil do utilizador ativo tem preferencias proprias de tipografia (DPI=${ACTIVE_DPI:-?}, hinting=${ACTIVE_HINT:-?}, subpixel=${ACTIVE_SUB:-?}); preferencias preservadas."
+        fi
+    fi
+fi
+if [ -s /usr/share/konsole/Kurani.profile ] && [ -s /usr/share/konsole/KuraniLowContrast.colorscheme ] \
+    && grep -q '^TerminalMargin=7$' /usr/share/konsole/Kurani.profile \
+    && grep -q '^ColorScheme=KuraniLowContrast$' /usr/share/konsole/Kurani.profile; then
+    ok "Konsole: perfil Kurani com margem interna 7 e esquema de baixo brilho."
+else
+    warn "Perfil/esquema do Konsole ausente em /usr/share/konsole."
+fi
+if [ -f /etc/default/locale ] && grep -q '^LANG=pt_BR.UTF-8' /etc/default/locale \
+    && grep -q '^LC_TIME=pt_BR.UTF-8' /etc/default/locale; then
+    ok "Idioma padrao: pt_BR.UTF-8 (relogio e datas em portugues)."
+else
+    warn "Idioma padrao nao esta em pt_BR.UTF-8 (/etc/default/locale)."
+fi
+APPLETS="${HOME:-/root}/.config/plasma-org.kde.plasma.desktop-appletsrc"
+if [ -f "$APPLETS" ]; then
+    KICKOFFS="$(grep -c '^plugin=org.kde.plasma.kickoff$' "$APPLETS" 2>/dev/null || true)"
+    if [ "${KICKOFFS:-0}" -gt 1 ]; then
+        warn "Painel com $KICKOFFS lancadores Kickoff: remova os duplicados no Plasma."
+    else
+        ok "Painel do Plasma sem lancadores duplicados (Kickoff unico)."
+    fi
+else
+    ok "Painel no layout padrao do Plasma 6 (sem appletsrc customizado)."
+fi
+
 # --- 1. Init e systemd ---
 INIT_NAME="$(cat /proc/1/comm 2>/dev/null || echo desconhecido)"
 case "$INIT_NAME" in
@@ -175,6 +264,26 @@ for svc in network-manager sddm zramswap; do
     fi
 done
 
+# --- 7b. Wallpapers e fundo do SDDM ---
+if command -v dpkg-query >/dev/null 2>&1; then
+    if dpkg-query -W -f='${Status}' kurani-wallpapers 2>/dev/null | grep -q "install ok installed"; then
+        ok "Pacote kurani-wallpapers instalado (wallpapers no seletor do Plasma)."
+    else
+        warn "kurani-wallpapers nao esta instalado (sudo apt install kurani-wallpapers)."
+    fi
+fi
+SDDM_CONF="/usr/share/sddm/themes/breeze/theme.conf.user"
+if [ -f "$SDDM_CONF" ]; then
+    SDDM_BG="$(sed -n 's/^background=//p' "$SDDM_CONF" 2>/dev/null | head -1)"
+    if [ -n "$SDDM_BG" ] && [ -r "$SDDM_BG" ]; then
+        ok "SDDM (Breeze) com fundo legivel: $SDDM_BG."
+    else
+        warn "Fundo do SDDM ausente ou sem leitura ($SDDM_BG). Rode: sudo kurani-wallpaper-sync"
+    fi
+else
+    warn "Tema Breeze do SDDM sem configuracao em $SDDM_CONF."
+fi
+
 # --- 8. elogind, audio (PipeWire) e Btrfs/Timeshift ---
 if command -v dpkg-query >/dev/null 2>&1; then
     if dpkg-query -W -f='${Status}' elogind 2>/dev/null | grep -q "install ok installed"; then
@@ -203,6 +312,31 @@ if [ "$ROOT_FS" = "btrfs" ]; then
     fi
 else
     ok "Sistema de arquivos da raiz: ${ROOT_FS:-desconhecido} (rollback com Timeshift em modo RSYNC)."
+fi
+
+# --- 9. Sessao grafica: D-Bus, elogind/PAM, bloqueio e energia ---
+if command -v loginctl >/dev/null 2>&1; then
+    ok "loginctl disponivel (elogind) para sessao, bloqueio e energia."
+else
+    warn "loginctl nao encontrado (verifique o pacote elogind)."
+fi
+if pgrep -x dbus-daemon >/dev/null 2>&1 || pgrep -x dbus >/dev/null 2>&1; then
+    ok "D-Bus ativo na sessao (notificacoes, OSD e energia)."
+else
+    warn "D-Bus nao parece estar rodando (notificacoes/OSD podem falhar)."
+fi
+if grep -Rqs 'pam_elogind' /etc/pam.d 2>/dev/null; then
+    ok "PAM com pam_elogind (sessao e bloqueio sem systemd)."
+else
+    warn "pam_elogind nao encontrado em /etc/pam.d (instale/libpam-elogind)."
+fi
+if command -v dpkg-query >/dev/null 2>&1; then
+    if dpkg-query -W -f='${Status}' kde-config-screenlocker 2>/dev/null | grep -q "install ok installed" \
+        && dpkg-query -W -f='${Status}' powerdevil 2>/dev/null | grep -q "install ok installed"; then
+        ok "Bloqueio de tela e energia instalados (kde-config-screenlocker e powerdevil via elogind)."
+    else
+        warn "kde-config-screenlocker ou powerdevil ausente (bloqueio/energia/OSD)."
+    fi
 fi
 
 # --- Saída ---

@@ -7,9 +7,9 @@ defaultHeight=1080
 [ContrastEffect]
 # Contraste discreto para legendas legiveis em papeis de parede claros ou escuros.
 enabled=true
-contrast=0.35
-intensity=1.0
-saturation=4
+contrast=0.38
+intensity=1.02
+saturation=3
 
 [AdaptiveTransparency]
 enabled=true

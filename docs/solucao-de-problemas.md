@@ -6,6 +6,30 @@ O Kurani instala o kernel atual do `excalibur-backports` e mantém o kernel LTS 
 
 Com a raiz em Btrfs, o **Timeshift** (ação **Backups com Timeshift** na Central) cria snapshots e permite restaurar o sistema em modo Btrfs. Em disco ext4, use o Timeshift em modo RSYNC. O `kurani-doctor` informa o sistema de arquivos da raiz e se o Timeshift está instalado.
 
+## Migrar da 13.4.1 para a 26.12
+
+| Problema | Motivo provável | O que fazer |
+|----------|-----------------|-------------|
+| `apt update` dá 404 | A lista ainda aponta para `.../kurani/debian` | Corrija o endereço conforme [migracao-26.12.md](migracao-26.12.md) ou use a Central > Sistema > Repositório Kurani |
+| `kurani-migrate` não existe | Está rodando na 13.4.1 antiga | Atualize primeiro com `sudo apt update && sudo apt full-upgrade -y`; o comando chega no pacote `kurani-magic` 26.12 |
+| O sistema ainda mostra 13.4.1 depois de atualizar | O DPkg manteve os arquivos de identidade antigos | Rode `sudo kurani-migrate` de novo; ele aplica `/etc/os-release.dpkg-dist` se existir |
+| A tela de login ficou sem fundo | O caminho do `background` não é legível pelo SDDM | `sudo kurani-wallpaper-sync --file /usr/share/backgrounds/kurani/kurani-christian-costa.jpg` |
+
+## Desktop, fontes, Konsole e sessão
+
+| Problema | Motivo provável | O que fazer |
+|----------|-----------------|-------------|
+| Rótulos da Área de Trabalho difíceis de ler em fundo claro | Wallpaper muito claro atrás dos ícones | Escolha um wallpaper **Kurani Calma** em Configurar Área de Trabalho > Papel de parede; o tema Breeze já usa texto branco com sombra e o `plasmarc` tem contraste discreto |
+| Texto serrilhado ou tamanhos diferentes entre Qt, GTK e Konsole | Configuração de hinting/DPI divergente ou perfil antigo | Rode `sudo kurani-migrate` (ou `kurani-desktop-sync` no seu utilizador) para preencher só as chaves ausentes do `~/.config/kdeglobals` e dos `settings.ini` GTK; depois confira `kurani-doctor --text`, que lê o perfil do utilizador ativo |
+| Konsole sem margem ou muito brilhante | Perfil antigo do usuário | Em Configurar Perfil do Konsole, escolha **Kurani**; para usuários novos o `konsolerc` já aponta para ele |
+| Painel com lançador repetido ou relógio fora do padrão | Perfil antigo do Plasma | O Kurani não traz `appletsrc` customizado; remova o lançador extra pelo próprio Plasma e rode `kurani-doctor --text` |
+| Notificações, OSD, bloqueio ou energia falhando | `elogind`, D-Bus ou `pam_elogind` ausente/parado | `/etc/init.d/elogind start`, `/etc/init.d/dbus start`, confira `loginctl` e rode `kurani-doctor --text` |
+| Atalho "Instalar Kurani" aparece no sistema instalado | Um upgrade restaurou o arquivo do menu | O `kurani-desktop-sync` roda no login e oculta o item; para aplicar agora rode `kurani-desktop-sync` |
+
+## Wallpaper do Plasma no SDDM
+
+O comando `kurani-wallpaper-sync` lê o papel de parede atual do Plasma e grava `/usr/share/sddm/themes/breeze/theme.conf.user`, mantendo a logo do Kurani. Também está na Central > Comunidade > Wallpaper do Plasma no SDDM. O novo fundo só aparece na próxima tela de login, porque o SDDM não é reiniciado durante a sessão. Para testar sem alterar nada, use `kurani-wallpaper-sync --dry-run`. Para escolher uma imagem específica, use `kurani-wallpaper-sync --file ~/Imagens/wallpaper.jpg` (JPG, JPEG ou PNG).
+
 ## Logs da Central sem erro de permissão
 
 O `kurani-magic` cria `/var/log/kurani/central-kurani.log` com escrita para `root` e para o grupo `adm`. Se o usuário não tiver permissão, o log vai para `~/.local/state/kurani/central-kurani.log` sem mostrar erro.

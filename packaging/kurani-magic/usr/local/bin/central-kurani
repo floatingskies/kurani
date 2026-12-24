@@ -364,14 +364,34 @@ ACTIONS = [
     {
         "id": "wallpapers",
         "title": "Wallpapers da comunidade",
-        "desc": "Reinstala o pacote kurani-wallpapers, que já vem por padrão: papéis de parede da comunidade (com créditos) no seletor de wallpapers do KDE Plasma. O padrão é o kurani-christian-costa.jpg; o resto do KDE continua nos padrões do Breeze.",
+        "desc": "Reinstala o pacote kurani-wallpapers, que já vem por padrão: papéis de parede da comunidade, incluindo a coleção nova, no seletor nativo do KDE Plasma. O padrão é o kurani-christian-costa.jpg; o resto do KDE continua nos padrões do Breeze.",
         "cat": "comunidade",
         "icon": "preferences-desktop-wallpaper",
         "badge": "Já instalado",
         "pkgs": ["kurani-wallpapers"],
         "cmd": "apt-get update && apt-get install -y kurani-wallpapers && echo \"Wallpapers da comunidade instalados. Abra Configurar Area de Trabalho > Papel de parede.\"",
     },
+    {
+        "id": "sddm-wallpaper",
+        "title": "Wallpaper do Plasma no SDDM",
+        "desc": "Copia o papel de parede atual do KDE Plasma para a tela de login (SDDM, tema Breeze), mantendo a logo do Kurani. O novo fundo aparece na próxima tela de login.",
+        "cat": "comunidade",
+        "icon": "preferences-desktop-wallpaper",
+        "badge": "Sincronizar",
+        "pkgs": [],
+        "cmd": "/usr/local/bin/kurani-wallpaper-sync",
+    },
     # ---------------- Sistema ----------------
+    {
+        "id": "migrar",
+        "title": "Migrar 13.4.1 para 26.12",
+        "desc": "Atualiza uma instalação existente para o Kurani 26.12 sem reinstalar: corrige o repositório, roda apt full-upgrade, garante os wallpapers novos, sincroniza o SDDM e confere a versão. Seus arquivos e programas continuam.",
+        "cat": "sistema",
+        "icon": "system-software-update",
+        "badge": "Sem reinstalar",
+        "pkgs": [],
+        "cmd": "/usr/local/bin/kurani-migrate",
+    },
     {
         "id": "aptfix",
         "title": "Reparar pacotes (APT/dpkg)",
@@ -871,11 +891,16 @@ def run_gui():
             """Ajusta a altura da descricao ao texto quebrado na largura atual."""
             if not hasattr(self, "desc"):
                 return
-            width = max(120, self.width() - 32)
+            # 32 px de margem interna (16+16) + 2 px de borda: evita cortar
+            # a ultima linha (ex.: "nada.") quando o cartao cresce.
+            width = max(120, self.width() - 34)
             height = self.desc.heightForWidth(width)
-            if height > 0 and self.desc.minimumHeight() != height:
-                self.desc.setMinimumHeight(height)
-                self.updateGeometry()
+            if height > 0:
+                target = height + 2
+                if self.desc.minimumHeight() != target:
+                    self.desc.setMinimumHeight(target)
+                    self.desc.updateGeometry()
+                    self.updateGeometry()
 
         def showEvent(self, event):  # noqa: N802 (API Qt)
             super().showEvent(event)
@@ -1098,9 +1123,7 @@ def run_gui():
             # fica invisivel porque a lista tem exatamente a altura do conteudo.
             self.nav.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
             self.nav.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Maximum)
-            nav_h = sum(self.nav.sizeHintForRow(i) for i in range(self.nav.count())) + 2 * self.nav.frameWidth() + 8
-            self.nav.setMaximumHeight(nav_h)
-            self.nav.setMinimumHeight(min(nav_h, 150))
+            self._fit_nav()
             side.addWidget(self.nav)
 
             side.addSpacing(6)
@@ -1193,6 +1216,23 @@ def run_gui():
             QShortcut(QKeySequence("F5"), self, activated=self.rebuild_cards)
 
             self.nav.setCurrentRow(0)
+
+        def _fit_nav(self):
+            """Deixa a lista da lateral com a altura exata do conteudo.
+            Sem overflow a scrollbar vertical nao aparece; com overflow o
+            Qt mostra a barra (AsNeeded). Recalcula ao redimensionar."""
+            if not hasattr(self, "nav"):
+                return
+            total = sum(self.nav.sizeHintForRow(i) for i in range(self.nav.count()))
+            total += 2 * self.nav.frameWidth() + 8
+            self.nav.setMaximumHeight(total)
+            self.nav.setMinimumHeight(min(total, 150))
+            self.nav.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+
+        def showEvent(self, event):  # noqa: N802 (API Qt)
+            super().showEvent(event)
+            QTimer.singleShot(0, self._fit_nav)
+
         # -------------------------------------------------------------------
         def focus_search(self):
             self.search.setFocus()
@@ -1348,6 +1388,7 @@ def run_gui():
 
         def resizeEvent(self, event):  # noqa: N802
             super().resizeEvent(event)
+            self._fit_nav()
             if hasattr(self, "cards_grid"):
                 self.rebuild_cards()
 

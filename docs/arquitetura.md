@@ -25,14 +25,22 @@ São gerados por `scripts/make-local-pkgs.sh` com `dpkg-deb`. O build instala es
 - `/etc/default/zramswap`, `/etc/init.d/zramswap` e `/etc/init.d/kurani-bootcheck`.
 - `/etc/sysctl.d/99-kurani.conf` e `/etc/sysctl.d/99-kurani-gaming.conf`.
 - `/etc/sudoers.d/kurani-live`, `/etc/live/config.conf.d/10-kurani.conf`, `/etc/sddm.conf.d/10-kurani.conf` e `/etc/flatpak/remotes.d/flathub.flatpakrepo`.
-- Arquivos em `/etc/skel`: atalhos da Área de Trabalho e autostart das boas-vindas.
+- Arquivos em `/etc/skel`: atalhos da Área de Trabalho, `kdeglobals` (tipografia e 96 DPI), `konsolerc` (perfil Kurani do Konsole) e autostart das boas-vindas.
+- Tipografia e terminal: `/etc/fonts/conf.d/99-kurani-hinting.conf` (hinting `hintslight`, RGB), `/etc/gtk-3.0/settings.ini` e `/etc/gtk-4.0/settings.ini` (Noto Sans 10, 96 DPI), `/usr/share/konsole/Kurani.profile` (margem interna 7, DejaVu Sans Mono 10) e `/usr/share/konsole/KuraniLowContrast.colorscheme` (baixo brilho).
+- `/usr/local/bin/kurani-typography-sync`: completa apenas as chaves de tipografia/hinting/DPI ausentes no `~/.config/kdeglobals` e nos `settings.ini` GTK já existentes do utilizador; o `kurani-migrate` roda esse auxiliar para todos os utilizadores de `/home` e o `kurani-desktop-sync` no login, sem sobrescrever preferências.
 - Ícones e logos em `/usr/share/icons` e `/usr/share/pixmaps`. A logo do menu Iniciar é um patch nos temas Breeze e Breeze Dark: o pacote substitui os arquivos `start-here*` com `dpkg-divert` (`*.kurani-orig`) e instala a logo simbólica do Kurani, com cor padrão escura no Breeze e clara no Breeze Dark.
 
 ### `kurani-magic`
 
-- Programas em `/usr/local/bin`: `central-kurani`, `kurani-magic-cmd`, `kurani-services`, `kurani-doctor`, `kurani-rescue`, `kurani-help`, `kurani-welcome`, `kurani-install` e `kurani-desktop-sync`.
+- Programas em `/usr/local/bin`: `central-kurani`, `kurani-magic-cmd`, `kurani-services`, `kurani-doctor`, `kurani-rescue`, `kurani-help`, `kurani-welcome`, `kurani-install`, `kurani-desktop-sync`, `kurani-migrate` e `kurani-wallpaper-sync`.
 - Atalhos em `/usr/share/applications`.
 - Depende de `kdialog`, `konsole`, `bash`, `python3`, `python3-pyqt6`, `coreutils` e `apt`. Recomenda `polkitd`.
+
+### `kurani-wallpapers`
+
+- `/usr/share/backgrounds/kurani/`: 42 imagens da comunidade (incluindo os 12 wallpapers novos e as 4 variantes **Kurani Calma** de 26.12, com zona calma para painel e rótulos), com créditos no nome dos arquivos e o `kurani-wordmark.png`.
+- `/usr/share/wallpapers/Kurani-*/`: pacote nativo de cada imagem para o seletor de papéis de parede do KDE Plasma (`metadata.json` + `contents/images/<WxH>.<ext>` + `contents/screenshot.<ext>`, estes últimos como links simbólicos para `/usr/share/backgrounds/kurani/`).
+- Vem instalado por padrão no ISO; o comando `kurani-wallpaper-sync` copia o wallpaper atual do Plasma para o SDDM (tema Breeze), mantendo a logo.
 
 ### `kurani-calamares`
 
@@ -112,4 +120,5 @@ Antes de gerar o SquashFS:
 - O logo principal é o ícone `kurani-logo` e o `distributor-logo`.
 - O Tux com o Kurani é o ícone `kurani-tux`, usado no instalador e nas boas-vindas.
 - O papel de parede padrão é `kurani-christian-costa.jpg`, em `/usr/share/backgrounds/kurani/`. Ele aparece no Plasma (padrão dos temas Breeze, Breeze Dark e Breeze Twilight, com `dpkg-divert`) e na tela de login do SDDM (tema Breeze).
-- Os wallpapers da comunidade ficam no pacote `kurani-wallpapers`, instalado por padrão, com créditos no nome de cada arquivo.
+- Os wallpapers da comunidade ficam no pacote `kurani-wallpapers`, instalado por padrão, com créditos no nome de cada arquivo. A 26.12 inclui os novos wallpapers, as variantes Kurani Calma (gradiente inferior e vinheta suave) e o `kurani-wallpaper-sync`, que atualiza `/usr/share/sddm/themes/breeze/theme.conf.user` com o wallpaper atual do Plasma.
+- O painel inferior fica no layout padrão do Plasma 6 (sem `appletsrc` no pacote ou no skel); o `kurani-doctor` alerta se houver lançadores Kickoff duplicados no perfil do usuário e confere `pt_BR.UTF-8` e a sessão via `elogind`/D-Bus.

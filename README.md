@@ -4,7 +4,7 @@ O Kurani é uma distribuição Linux brasileira, leve e sem complicação, feita
 
 Ele nasce do Devuan Excalibur (base do Debian 13, sem systemd) e usa SysVinit, KDE Plasma 6 enxuto e um repositório de programas próprio, já configurado de fábrica.
 
-Versão atual: **26.12**.
+Versão atual: **26.12**. Quem está na 13.4.1 atualiza sem reinstalar: veja [docs/migracao-26.12.md](docs/migracao-26.12.md).
 
 ## O que você encontra no Kurani
 
@@ -32,7 +32,7 @@ Pela Central Kurani, com um clique, você instala o que quiser sem deixar o sist
 - Recursos para jogos (pacote `kurani-gaming`).
 - Flatpak e Flathub, com a aba Flatpak dentro da Loja (Discover) quando você quiser.
 - Driver NVIDIA e Wi-Fi Broadcom.
-- Codecs de mídia, LibreOffice, TRIM de SSD, wallpapers da comunidade e mais. O pacote `kurani-wallpapers` já vem instalado, com o wallpaper padrão do Kurani.
+- Codecs de mídia, LibreOffice, TRIM de SSD, wallpapers da comunidade (incluindo a coleção nova) e mais. O pacote `kurani-wallpapers` já vem instalado, com o wallpaper padrão do Kurani e os novos wallpapers no seletor do Plasma.
 
 Também há os metapacotes `kurani-desktop`, `kurani-devel`, `kurani-design`, `kurani-rescue`, `kurani-trabalho`, `kurani-financas`, `kurani-cidadao` e o app `kurani-brasil` no repositório.
 
@@ -46,6 +46,8 @@ Para gravar em um pendrive, use o Balena Etcher ou o comando `dd`. Depois é só
 
 - **Central Kurani:** instale programas, drivers e extras, atualize o sistema e faça reparos.
 - **Atualizar o sistema:** um clique na tela de boas-vindas ou o comando `kurani-update`.
+- **Migrar da 13.4.1 para a 26.12:** `sudo kurani-migrate` ou Central > Sistema > Migrar 13.4.1 para 26.12. Atualiza sem reinstalar, garante os wallpapers novos e leva o wallpaper do Plasma para o SDDM.
+- **Tela de login com o seu wallpaper:** `kurani-wallpaper-sync` copia o papel de parede atual do Plasma para o SDDM (tema Breeze), mantendo a logo do Kurani.
 - **Ajuda:** tópicos em português sobre o sistema.
 - **Diagnóstico:** o comando `kurani-doctor` mostra o que pode estar com problema.
 

@@ -8,9 +8,9 @@ defaultHeight=1080
 # Sombra/contraste discreto do papel de parede para as legendas dos icones
 # da Area de Trabalho continuarem legiveis sobre imagens claras.
 enabled=true
-contrast=0.32
+contrast=0.38
 intensity=1.05
-saturation=4
+saturation=3
 
 [AdaptiveTransparency]
 enabled=true

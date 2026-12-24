@@ -1,0 +1,264 @@
+#!/usr/bin/env bash
+# Kurani (kurani-next) - kurani-wallpaper-sync
+# ---------------------------------------------------------------------------
+# Copia o papel de parede atual do KDE Plasma para a tela de login (SDDM),
+# no tema Breeze, mantendo a logo do Kurani. O fundo fica legivel pelo
+# usuario sddm.
+#
+# Uso:
+#   kurani-wallpaper-sync                 sincroniza Plasma -> SDDM
+#   kurani-wallpaper-sync --dry-run       so mostra o que seria feito
+#   kurani-wallpaper-sync --file IMAGEM   usa uma imagem especifica
+#   kurani-wallpaper-sync --help
+# ---------------------------------------------------------------------------
+set -u
+
+DRY=0
+IMAGE=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --dry-run) DRY=1; shift ;;
+        --file)
+            if [ $# -lt 2 ] || [ -z "${2:-}" ]; then
+                echo "ERRO: --file precisa do caminho de uma imagem." >&2
+                exit 2
+            fi
+            IMAGE="$2"; shift 2 ;;
+        --file=*) IMAGE="${1#--file=}"; shift ;;
+        -h|--help)
+            cat <<'EOF'
+kurani-wallpaper-sync - usa o wallpaper do KDE Plasma na tela de login (SDDM)
+  kurani-wallpaper-sync                 le o wallpaper atual do Plasma e aplica no SDDM Breeze
+  kurani-wallpaper-sync --dry-run       so mostra os caminhos, sem alterar nada
+  kurani-wallpaper-sync --file IMAGEM   sincroniza uma imagem especifica
+O SDDM usa o tema Breeze; a logo do Kurani e mantida.
+Depois de aplicar, o novo fundo aparece na proxima tela de login.
+EOF
+            exit 0 ;;
+        *) echo "ERRO: opcao desconhecida: $1 (use --dry-run, --file ou --help)" >&2; exit 2 ;;
+    esac
+done
+
+[ -n "$IMAGE" ] || IMAGE="${KURANI_WALLPAPER_FILE:-}"
+
+SDDM_DIR="${KURANI_SDDM_DIR:-/usr/share/sddm/themes/breeze}"
+THEME_CONF="$SDDM_DIR/theme.conf.user"
+BG_DIR="${KURANI_BACKGROUNDS_DIR:-/usr/share/backgrounds/kurani}"
+DEFAULT_WP="${KURANI_DEFAULT_WALLPAPER:-/usr/share/backgrounds/kurani/kurani-christian-costa.jpg}"
+
+# Usuario dono da sessao do Plasma: quem chamou o sudo/pkexec ou o usuario atual.
+if [ -n "${KURANI_TARGET_USER:-}" ]; then
+    TARGET_USER="$KURANI_TARGET_USER"
+elif [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ]; then
+    TARGET_USER="$SUDO_USER"
+else
+    TARGET_USER="$(id -un)"
+fi
+TARGET_HOME="$(getent passwd "$TARGET_USER" 2>/dev/null | cut -d: -f6)"
+[ -n "$TARGET_HOME" ] || TARGET_HOME="${HOME:-/root}"
+PLASMA_CONF="${KURANI_PLASMA_CONFIG:-$TARGET_HOME/.config/plasma-org.kde.plasma.desktop-appletsrc}"
+
+if [ -z "$IMAGE" ]; then
+    IMAGE="$(python3 - "$PLASMA_CONF" "$DEFAULT_WP" <<'PY'
+import glob, os, sys, urllib.parse
+conf, default_wp = sys.argv[1], sys.argv[2]
+
+def unquote_file(v):
+    v = v.strip().strip('"').strip("'")
+    if v.startswith('file://'):
+        v = urllib.parse.unquote(v[7:])
+    elif v.startswith('file:'):
+        v = urllib.parse.unquote(v[5:])
+    return v
+
+def first_image_in_dir(d):
+    files = [f for f in glob.glob(os.path.join(d, 'contents', 'images', '*'))
+             if os.path.isfile(f)]
+    return sorted(files)[-1] if files else None
+
+def resolve(v):
+    v = unquote_file(v)
+    if not v:
+        return None
+    candidates = [v]
+    if not os.path.isabs(v):
+        candidates += [os.path.join('/usr/share/wallpapers', v), v]
+    for c in candidates:
+        if os.path.isdir(c):
+            img = first_image_in_dir(c)
+            if img:
+                return img
+        elif os.path.isfile(c):
+            return c
+    return None
+
+def parse(path):
+    images, slides = [], []
+    try:
+        lines = open(path, encoding='utf-8', errors='replace').read().splitlines()
+    except OSError:
+        return images, slides
+    section = ''
+    for raw in lines:
+        line = raw.strip()
+        if line.startswith('[') and line.endswith(']'):
+            section = line
+            continue
+        if '=' not in line or line.startswith('#'):
+            continue
+        key, val = line.split('=', 1)
+        key, val = key.strip(), val.strip()
+        if '[Wallpaper]' not in section:
+            continue
+        if key == 'Image':
+            p = resolve(val)
+            if p and p not in images:
+                images.append(p)
+        elif key == 'SlidePaths':
+            for part in val.split(','):
+                part = unquote_file(part)
+                if not part:
+                    continue
+                if os.path.isfile(part):
+                    slides.append(part)
+                elif os.path.isdir(part):
+                    for ext in ('jpg', 'jpeg', 'png'):
+                        slides.extend(sorted(glob.glob(os.path.join(part, '*.' + ext))))
+    return images, slides
+
+images, slides = parse(conf)
+if images:
+    print(images[0])
+elif slides:
+    print(sorted(slides)[0])
+elif os.path.isfile(default_wp):
+    print(default_wp)
+PY
+)"
+fi
+
+if [ -z "$IMAGE" ] || [ ! -f "$IMAGE" ]; then
+    echo "ERRO: nao encontrei o wallpaper atual do Plasma em $PLASMA_CONF." >&2
+    echo "Abra o KDE, escolha um papel de parede ou use --file CAMINHO_DA_IMAGEM." >&2
+    exit 1
+fi
+
+EXT="${IMAGE##*.}"
+EXT="$(printf '%s' "$EXT" | tr '[:upper:]' '[:lower:]')"
+case "$EXT" in
+    jpg|jpeg|png) ;;
+    *) echo "ERRO: formato .$EXT nao suportado pelo SDDM. Use JPG, JPEG ou PNG." >&2; exit 1 ;;
+esac
+
+case "$IMAGE" in
+    /usr/share/backgrounds/kurani/*|/usr/share/wallpapers/*)
+        DEST="$IMAGE" ;;
+    *)
+        DEST="$BG_DIR/kurani-sddm-wallpaper.$EXT" ;;
+esac
+
+if [ "$DRY" -eq 1 ]; then
+    echo "Dry-run: wallpaper do Plasma: $IMAGE"
+    echo "Dry-run: fundo do SDDM: $DEST"
+    echo "Dry-run: tema do SDDM: $THEME_CONF"
+    exit 0
+fi
+
+if [ "$(id -u)" -ne 0 ] && [ "${KURANI_WALLPAPER_SYNC_NO_SUDO:-0}" != "1" ]; then
+    if command -v sudo >/dev/null 2>&1; then
+        exec sudo env \
+            KURANI_TARGET_USER="$TARGET_USER" \
+            KURANI_PLASMA_CONFIG="$PLASMA_CONF" \
+            KURANI_SDDM_DIR="$SDDM_DIR" \
+            KURANI_BACKGROUNDS_DIR="$BG_DIR" \
+            KURANI_DEFAULT_WALLPAPER="$DEFAULT_WP" \
+            KURANI_WALLPAPER_FILE="$IMAGE" \
+            /usr/local/bin/kurani-wallpaper-sync
+    elif command -v pkexec >/dev/null 2>&1; then
+        exec pkexec env \
+            KURANI_TARGET_USER="$TARGET_USER" \
+            KURANI_PLASMA_CONFIG="$PLASMA_CONF" \
+            KURANI_SDDM_DIR="$SDDM_DIR" \
+            KURANI_BACKGROUNDS_DIR="$BG_DIR" \
+            KURANI_DEFAULT_WALLPAPER="$DEFAULT_WP" \
+            KURANI_WALLPAPER_FILE="$IMAGE" \
+            /usr/local/bin/kurani-wallpaper-sync
+    else
+        echo "ERRO: execute com sudo/root para atualizar o SDDM." >&2
+        exit 1
+    fi
+fi
+
+mkdir -p "$BG_DIR" "$SDDM_DIR" || exit 1
+if [ "$DEST" != "$IMAGE" ]; then
+    install -m 0644 "$IMAGE" "$DEST" || exit 1
+fi
+
+python3 - "$THEME_CONF" "$DEST" <<'PY'
+import os, sys, tempfile
+path, background = sys.argv[1], sys.argv[2]
+try:
+    lines = open(path, encoding='utf-8', errors='replace').read().splitlines()
+except OSError:
+    lines = [
+        '# Kurani (kurani-next) - tema Breeze do SDDM com a logo e o papel de parede do Plasma.',
+        '[General]',
+        'logo=/usr/share/pixmaps/kurani-logo.png',
+        'showlogo=true',
+    ]
+
+out, in_general, seen_general, set_bg = [], False, False, False
+for line in lines:
+    s = line.strip()
+    if s.startswith('[') and s.endswith(']'):
+        if in_general and not set_bg:
+            out.append('background=' + background)
+            set_bg = True
+        in_general = s.lower() == '[general]'
+        if in_general:
+            seen_general = True
+        out.append(line)
+        continue
+    if in_general and s.startswith('background='):
+        if not set_bg:
+            out.append('background=' + background)
+            set_bg = True
+        continue
+    out.append(line)
+if in_general and not set_bg:
+    out.append('background=' + background)
+    set_bg = True
+if not seen_general:
+    out = ['[General]', 'background=' + background] + out
+if not any(x.strip().startswith('logo=') for x in out):
+    idx = out.index('[General]') + 1 if '[General]' in out else 0
+    out[idx:idx] = ['logo=/usr/share/pixmaps/kurani-logo.png', 'showlogo=true']
+if not any(x.strip().startswith('showlogo=') for x in out):
+    idx = out.index('[General]') + 1 if '[General]' in out else 0
+    out[idx:idx] = ['showlogo=true']
+
+directory = os.path.dirname(path) or '.'
+os.makedirs(directory, exist_ok=True)
+fd, tmp = tempfile.mkstemp(prefix='.theme.conf.user.', dir=directory)
+try:
+    with os.fdopen(fd, 'w', encoding='utf-8') as fh:
+        fh.write('\n'.join(out).rstrip('\n') + '\n')
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, path)
+except Exception:
+    if os.path.exists(tmp):
+        os.unlink(tmp)
+    raise
+PY
+STATUS=$?
+if [ "$STATUS" -ne 0 ]; then
+    echo "ERRO: nao foi possivel atualizar $THEME_CONF." >&2
+    exit 1
+fi
+
+echo "Wallpaper do Plasma: $IMAGE"
+if [ "$DEST" != "$IMAGE" ]; then
+    echo "Copia legivel para o SDDM: $DEST"
+fi
+echo "SDDM Breeze atualizado: $THEME_CONF"
+echo "O novo fundo aparece na proxima tela de login."

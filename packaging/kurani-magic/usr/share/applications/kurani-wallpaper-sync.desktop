@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Usar wallpaper do Plasma no SDDM
+Name[pt_BR]=Usar wallpaper do Plasma no SDDM
+Comment=Coloca o papel de parede atual do KDE Plasma na tela de login (SDDM, tema Breeze).
+Comment[pt_BR]=Coloca o papel de parede atual do KDE Plasma na tela de login (SDDM, tema Breeze).
+Exec=/usr/local/bin/kurani-magic-cmd "Wallpaper do SDDM" "/usr/local/bin/kurani-wallpaper-sync"
+Icon=preferences-desktop-wallpaper
+Terminal=false
+Categories=Settings;DesktopSettings;

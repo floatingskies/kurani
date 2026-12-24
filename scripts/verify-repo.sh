@@ -399,13 +399,56 @@ for asset in \
     [ -s "packaging/kurani-base-config/$asset" ] && ok "asset visual: $asset" || fail "asset visual ausente: $asset"
 done
 # KDE vanilla: o pacote base nao traz configs visuais do KDE/Plasma/SDDM/Konsole.
+# Excecao deliberada: perfil do Konsole (margem interna e baixo brilho) para utilizadores novos.
 for f in etc/skel/.config/kwinrc etc/skel/.config/plasmarc etc/skel/.config/kscreenlockerrc \
-    etc/skel/.config/ksplashrc etc/skel/.config/konsolerc \
+    etc/skel/.config/ksplashrc \
     etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc etc/xdg/baloofilerc \
-    usr/share/color-schemes usr/share/konsole etc/skel/.local/share/konsole \
+    etc/skel/.local/share/konsole \
     usr/share/backgrounds usr/share/wallpapers; do
     [ ! -e "packaging/kurani-base-config/$f" ] && ok "KDE vanilla: sem $f no pacote base" || fail "KDE vanilla: $f ainda presente no pacote base"
 done
+if [ -s packaging/kurani-base-config/usr/share/konsole/Kurani.profile ] \
+    && [ -s packaging/kurani-base-config/usr/share/konsole/KuraniLowContrast.colorscheme ] \
+    && [ -s packaging/kurani-base-config/etc/skel/.config/konsolerc ] \
+    && [ "$(find packaging/kurani-base-config/usr/share/konsole -type f | wc -l)" -eq 2 ] \
+    && grep -q '^TerminalMargin=7$' packaging/kurani-base-config/usr/share/konsole/Kurani.profile \
+    && grep -q '^ColorScheme=KuraniLowContrast$' packaging/kurani-base-config/usr/share/konsole/Kurani.profile \
+    && grep -q '^DefaultProfile=Kurani.profile$' packaging/kurani-base-config/etc/skel/.config/konsolerc; then
+    ok "Konsole: perfil Kurani (margem interna 7, baixo brilho) e konsolerc no skel para utilizadores novos"
+else
+    fail "perfil/esquema do Konsole ausente ou fora do padrao"
+fi
+if python3 - <<'PYUX'
+import re
+from pathlib import Path
+files = list(Path('packaging/kurani-base-config/etc/skel/Desktop').glob('*.desktop')) + \
+        list(Path('packaging/kurani-brasil/etc/skel/Desktop').glob('*.desktop'))
+execs, names = set(), set()
+for p in files:
+    t = p.read_text(encoding='utf-8')
+    m = re.search(r'(?m)^Exec=(.+)$', t)
+    assert m, p
+    assert m.group(1) not in execs, (p, m.group(1))
+    execs.add(m.group(1))
+    n = re.search(r'(?m)^Name=(.+)$', t)
+    assert n, p
+    assert n.group(1) not in names, (p, n.group(1))
+    names.add(n.group(1))
+PYUX
+then
+    ok "Desktop sem atalhos duplicados no skel/Area de Trabalho (Exec e Name unicos)"
+else
+    fail "ha atalhos duplicados no skel/Area de Trabalho (possivel lançador redundante)"
+fi
+if grep -q 'konsolerc' packaging/kurani-magic/usr/local/bin/kurani-desktop-sync \
+    && grep -q 'xdg-user-dirs-update' packaging/kurani-magic/usr/local/bin/kurani-desktop-sync \
+    && grep -q 'xdg-user-dirs-update --force' packaging/kurani-calamares/usr/lib/kurani/calamares-postinstall.sh \
+    && grep -q 'Perfil do utilizador ativo' packaging/kurani-magic/usr/local/bin/kurani-doctor \
+    && grep -q 'kde_ini_value' packaging/kurani-magic/usr/local/bin/kurani-doctor; then
+    ok "Utilizadores novos ficam com pastas XDG, perfil do Konsole e tipografia iguais (skel + desktop-sync + pos-instalacao)"
+else
+    fail "falta uniformizar pastas XDG/perfil Konsole para utilizadores novos"
+fi
 # Os wallpapers ficam em kurani-wallpapers, instalado por padrao no ISO.
 if [ -d packaging/kurani-wallpapers/usr/share/backgrounds/kurani ] \
     && [ -d packaging/kurani-wallpapers/usr/share/wallpapers ] \
@@ -438,10 +481,10 @@ done
 [ "$AI_GONE" -eq 1 ] && ok "wallpapers AI generated removidos (amazonia, lago-e-floresta, montanhas, praia)" \
     || fail "wallpaper AI generated ainda presente"
 WP_COUNT=$(find packaging/kurani-wallpapers/usr/share/backgrounds/kurani -maxdepth 1 \( -name '*.jpg' -o -name '*.jpeg' \) | wc -l)
-if [ "$WP_COUNT" -ge 25 ]; then
+if [ "$WP_COUNT" -ge 40 ]; then
     ok "wallpapers da comunidade em kurani-wallpapers ($WP_COUNT imagens)"
 else
-    fail "poucos wallpapers em kurani-wallpapers ($WP_COUNT; esperado >= 25)"
+    fail "poucos wallpapers em kurani-wallpapers ($WP_COUNT; esperado >= 40)"
 fi
 # Seletor de wallpapers do KDE Plasma 6: /usr/share/wallpapers/<Id>/metadata.json
 # + contents/images/<WxH>.<ext> + contents/screenshot.<ext> para cada imagem.
@@ -482,6 +525,28 @@ then
 else
     fail "pacotes de wallpaper KDE inválidos em kurani-wallpapers/usr/share/wallpapers"
 fi
+# Novos wallpapers da colecao 26.12 presentes no pacote e no seletor do KDE
+NEW_WP_OK=1
+for slug in amazonian-village bamboo-forest boreal-cabin-forest copacabana \
+    everest-snow low-poly-dog-2 low-poly-dog-3 mt-fuji-and-cherry-grove plains \
+    road-to-hexa snowy-taiga ype-forest; do
+    [ -s "packaging/kurani-wallpapers/usr/share/backgrounds/kurani/$slug.jpeg" ] \
+        && [ -s "packaging/kurani-wallpapers/usr/share/wallpapers/Kurani-$slug/metadata.json" ] \
+        || { NEW_WP_OK=0; echo "  wallpaper novo ausente: $slug"; }
+done
+[ "$NEW_WP_OK" -eq 1 ] && ok "novos wallpapers incluidos no kurani-wallpapers e no seletor nativo do KDE (12)" \
+    || fail "novos wallpapers ausentes ou sem pacote nativo do KDE"
+# Variantes "Kurani Calma": zona calma (gradiente inferior e vinheta) para painel e rotulos
+CALMA_OK=1
+for slug in christian-costa copacabana mt-fuji-and-cherry-grove plains; do
+    ext="jpeg"
+    [ "$slug" = "christian-costa" ] && ext="jpg"
+    [ -s "packaging/kurani-wallpapers/usr/share/backgrounds/kurani/kurani-calma-$slug.$ext" ] \
+        && [ -s "packaging/kurani-wallpapers/usr/share/wallpapers/Kurani-calma-$slug/metadata.json" ] \
+        || { CALMA_OK=0; echo "  variante calma ausente: $slug"; }
+done
+[ "$CALMA_OK" -eq 1 ] && ok "wallpapers Kurani Calma (zona calma para painel e rotulos) no pacote e no seletor KDE (4)" \
+    || fail "variantes Kurani Calma ausentes ou sem pacote nativo"
 
 # --- sem sobrescrita silenciosa: nada de overlay copiado por cima do chroot ---
 if grep -rnE 'cp -a .*overlay|overlay/' scripts/*.sh 2>/dev/null | grep -v 'scripts/verify-repo.sh' | grep -vE '^[^:]+:[0-9]+:\s*#' | grep -q .; then
@@ -502,7 +567,7 @@ if python3 packaging/kurani-magic/usr/local/bin/central-kurani --dry-run >"$TMP/
     else
         ok "central-kurani --dry-run sem comandos proibidos"
     fi
-    for a in loja loja-catalogo nvidia broadcom firmware codecs zram flatpak flatpak-update jogos gaming office kernel lts extras dev design brasil trabalho financas cidadao trim wallpapers spectacle aptfix repo grub timeshift update clean doctor services rescue help install logs about; do
+    for a in loja loja-catalogo nvidia broadcom firmware codecs zram flatpak flatpak-update jogos gaming office kernel lts extras dev design brasil trabalho financas cidadao trim wallpapers sddm-wallpaper migrar spectacle aptfix repo grub timeshift update clean doctor services rescue help install logs about; do
         if grep -qE "^${a}[[:space:]]" "$TMP/dry"; then ok "ação dry-run presente: $a"; else fail "ação dry-run ausente: $a"; fi
     done
     if python3 packaging/kurani-magic/usr/local/bin/central-kurani --dry-run office 2>/dev/null | grep -q 'libreoffice-writer'; then
@@ -640,10 +705,11 @@ if [ -s packaging/kurani-base-config/etc/skel/.config/kdeglobals ] \
     && ! grep -q '^\[KSplash\]' packaging/kurani-base-config/etc/skel/.config/kdeglobals \
     && [ ! -e packaging/kurani-magic/usr/local/bin/kurani-look ] \
     && [ ! -e packaging/kurani-base-config/usr/share/color-schemes ] \
-    && [ ! -e packaging/kurani-base-config/usr/share/konsole ]; then
-    ok "KDE vanilla: Breeze padrao (sem tema de icones proprio, sem esquemas de cor/terminal proprios)"
+    && [ "$(find packaging/kurani-base-config/usr/share/konsole -maxdepth 1 -type f \( -name 'Kurani.profile' -o -name 'KuraniLowContrast.colorscheme' \) | wc -l)" -eq 2 ] \
+    && [ "$(find packaging/kurani-base-config/usr/share/konsole -type f | wc -l)" -eq 2 ]; then
+    ok "KDE vanilla: Breeze padrao (sem tema de icones proprio e sem esquema de cor do Plasma; Konsole com perfil Kurani de baixo brilho)"
 else
-    fail "KDE ainda tem customizacao visual alem da logo (kdeglobals/color-schemes/kurani-look)"
+    fail "KDE ainda tem customizacao visual alem da logo/Contraste/Konsole (kdeglobals/color-schemes/kurani-look)"
 fi
 if [ -s packaging/kurani-base-config/usr/share/sddm/themes/breeze/theme.conf.user ] \
     && grep -q '^background=/usr/share/backgrounds/kurani/kurani-christian-costa.jpg$' packaging/kurani-base-config/usr/share/sddm/themes/breeze/theme.conf.user \
@@ -679,21 +745,45 @@ if grep -qE '^[[:space:]]*minLength:[[:space:]]*1$' "$UC" \
 else
     fail "Calamares: users.conf ainda forca senha minima ou tem limite/dicionario"
 fi
+# Tipografia/hinting/DPI alinhados entre Qt6, GTK3/4 e Konsole
+if [ -s packaging/kurani-base-config/etc/fonts/conf.d/99-kurani-hinting.conf ] \
+    && grep -q '<const>hintslight</const>' packaging/kurani-base-config/etc/fonts/conf.d/99-kurani-hinting.conf \
+    && grep -q '<const>rgb</const>' packaging/kurani-base-config/etc/fonts/conf.d/99-kurani-hinting.conf \
+    && [ -s packaging/kurani-base-config/etc/gtk-3.0/settings.ini ] \
+    && grep -q '^gtk-font-name=Noto Sans 10$' packaging/kurani-base-config/etc/gtk-3.0/settings.ini \
+    && grep -q '^gtk-xft-dpi=98304$' packaging/kurani-base-config/etc/gtk-3.0/settings.ini \
+    && [ -s packaging/kurani-base-config/etc/gtk-4.0/settings.ini ] \
+    && grep -q '^gtk-font-name=Noto Sans 10$' packaging/kurani-base-config/etc/gtk-4.0/settings.ini \
+    && grep -q '^gtk-xft-dpi=98304$' packaging/kurani-base-config/etc/gtk-4.0/settings.ini \
+    && grep -q '^forceFontDPI=96$' packaging/kurani-base-config/etc/skel/.config/kdeglobals \
+    && grep -q '^fixed=DejaVu Sans Mono,10' packaging/kurani-base-config/etc/skel/.config/kdeglobals \
+    && ! grep -q '^Theme=' packaging/kurani-base-config/etc/skel/.config/kdeglobals \
+    && ! grep -q '^ColorScheme=' packaging/kurani-base-config/etc/skel/.config/kdeglobals; then
+    ok "Tipografia alinhada: fontconfig hintslight/rgb, Qt6/GTK3/GTK4 em 96 DPI e Konsole em DejaVu Sans Mono 10"
+else
+    fail "tipografia/hinting/DPI diferente entre Qt6, GTK3/4 e Konsole"
+fi
 # elogind/sessao e contraste das legendas da Area de Trabalho
 if grep -q 'elogind' packaging/kurani-calamares/usr/lib/kurani/calamares-postinstall.sh \
     && grep -q 'elogind' config/packages.list \
+    && grep -q 'update-rc.d elogind defaults' scripts/02-chroot-setup.sh \
+    && grep -q 'update-rc.d dbus defaults' scripts/02-chroot-setup.sh \
+    && grep -q 'pam_elogind' packaging/kurani-magic/usr/local/bin/kurani-doctor \
+    && grep -q 'kde-config-screenlocker' config/packages.list \
     && grep -q '^enabled=true' packaging/kurani-base-config/usr/share/plasma/desktoptheme/breeze-light/plasmarc \
     && grep -q '^enabled=true' packaging/kurani-base-config/usr/share/plasma/desktoptheme/breeze-dark/plasmarc \
-    && grep -q '^contrast=' packaging/kurani-base-config/usr/share/plasma/desktoptheme/breeze-light/plasmarc; then
-    ok "elogind ativado na pós-instalação e contraste discreto do desktop (legendas legíveis) nos temas Breeze"
+    && grep -q '^contrast=0.38$' packaging/kurani-base-config/usr/share/plasma/desktoptheme/breeze-light/plasmarc; then
+    ok "elogind/dbus ativados, contraste discreto do desktop (legendas legiveis) e sessao grafica sem systemd"
 else
-    fail "elogind ausente na pós-instalação ou contraste das legendas do desktop não configurado"
+    fail "elogind/dbus ausentes ou contraste das legendas do desktop nao configurado"
 fi
 BE="packaging/kurani-calamares/etc/calamares/branding/kurani"
 if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && grep -q 'SidebarBackground:         "#eef3f9"' "$BE/branding.desc" \
     && grep -q 'QWidget#mainApp' "$BE/stylesheet.qss" \
     && grep -q 'QWidget#sidebarApp' "$BE/stylesheet.qss" \
+    && grep -q 'padding: 7px 10px' "$BE/stylesheet.qss" \
+    && grep -q 'border-left: 3px solid #14324a' "$BE/stylesheet.qss" \
     && grep -q 'Kurani 26.12' "$BE/branding.desc" \
     && grep -q 'show.qml' "$BE/branding.desc" \
     && grep -q 'Obrigado por escolher o Kurani' "$BE/show.qml" \
@@ -829,6 +919,116 @@ if KURANI_FORCE_INSTALLED=1 KURANI_SYNC_HOME="$SYNC_HOME" \
 else
     fail "kurani-desktop-sync não removeu o ícone ou não escondeu o menu no modo instalado"
 fi
+# kurani-typography-sync: preenche tipografia/hinting/DPI sem sobrescrever preferencias
+TYPO_SYNC="packaging/kurani-magic/usr/local/bin/kurani-typography-sync"
+TYPO_HOME="$TMP/typo-home"
+mkdir -p "$TYPO_HOME/.config/gtk-3.0"
+cat > "$TYPO_HOME/.config/kdeglobals" <<'EOF'
+[General]
+font=Custom Sans,13,-1,5,50,0,0,0,0,0
+XftHintStyle=hintsmedium
+forceFontDPI=120
+[Colors:View]
+BackgroundNormal=1,2,3
+EOF
+cat > "$TYPO_HOME/.config/gtk-3.0/settings.ini" <<'EOF'
+[Settings]
+gtk-font-name=Custom Sans 12
+gtk-xft-dpi=120000
+EOF
+if [ -x "$TYPO_SYNC" ] \
+    && KURANI_HOME="$TYPO_HOME" bash "$TYPO_SYNC" >/dev/null 2>&1 \
+    && grep -q '^font=Custom Sans,13' "$TYPO_HOME/.config/kdeglobals" \
+    && grep -q '^XftHintStyle=hintsmedium$' "$TYPO_HOME/.config/kdeglobals" \
+    && grep -q '^forceFontDPI=120$' "$TYPO_HOME/.config/kdeglobals" \
+    && grep -q '^fixed=DejaVu Sans Mono,10' "$TYPO_HOME/.config/kdeglobals" \
+    && grep -q '^XftAntialias=true$' "$TYPO_HOME/.config/kdeglobals" \
+    && grep -q '^XftSubPixel=rgb$' "$TYPO_HOME/.config/kdeglobals" \
+    && [ "$(grep -c '^\[' "$TYPO_HOME/.config/kdeglobals")" -eq 2 ] \
+    && grep -q '^gtk-font-name=Custom Sans 12$' "$TYPO_HOME/.config/gtk-3.0/settings.ini" \
+    && grep -q '^gtk-xft-dpi=120000$' "$TYPO_HOME/.config/gtk-3.0/settings.ini" \
+    && grep -q '^gtk-xft-antialias=1$' "$TYPO_HOME/.config/gtk-3.0/settings.ini" \
+    && grep -q '^gtk-xft-hintstyle=hintslight$' "$TYPO_HOME/.config/gtk-3.0/settings.ini" \
+    && [ "$(grep -c '^\[' "$TYPO_HOME/.config/gtk-3.0/settings.ini")" -eq 1 ]; then
+    ok "kurani-typography-sync: completa tipografia/hinting/DPI no perfil existente sem sobrescrever preferencias"
+else
+    fail "kurani-typography-sync sobrescreveu preferencias ou nao completou o perfil"
+fi
+TYPO_NEW="$TMP/typo-new"
+mkdir -p "$TYPO_NEW"
+if [ -x "$TYPO_SYNC" ] \
+    && KURANI_HOME="$TYPO_NEW" bash "$TYPO_SYNC" >/dev/null 2>&1 \
+    && grep -q '^forceFontDPI=96$' "$TYPO_NEW/.config/kdeglobals" \
+    && grep -q '^XftHintStyle=hintslight$' "$TYPO_NEW/.config/kdeglobals" \
+    && [ ! -e "$TYPO_NEW/.config/gtk-3.0/settings.ini" ] \
+    && grep -q 'kurani-typography-sync' packaging/kurani-magic/usr/local/bin/kurani-migrate \
+    && bash packaging/kurani-magic/usr/local/bin/kurani-migrate --dry-run 2>/dev/null | grep -q 'for home in /home/\*' \
+    && grep -q 'kurani-typography-sync' packaging/kurani-magic/usr/local/bin/kurani-desktop-sync \
+    && grep -q 'Perfil do utilizador ativo' packaging/kurani-magic/usr/local/bin/kurani-doctor; then
+    ok "migracao aplica tipografia a todos os utilizadores existentes e o doctor confere o perfil do utilizador ativo"
+else
+    fail "migracao/doctor sem checagem de tipografia para utilizadores existentes/ativo"
+fi
+# kurani-wallpaper-sync: le o wallpaper do Plasma e atualiza o SDDM Breeze
+WP_SYNC="packaging/kurani-magic/usr/local/bin/kurani-wallpaper-sync"
+if [ -x "$WP_SYNC" ] \
+    && grep -q 'plasma-org.kde.plasma.desktop-appletsrc' "$WP_SYNC" \
+    && grep -q 'theme.conf.user' "$WP_SYNC" \
+    && grep -q 'logo=/usr/share/pixmaps/kurani-logo.png' "$WP_SYNC"; then
+    ok "kurani-wallpaper-sync: le o wallpaper do Plasma e grava o fundo do SDDM Breeze mantendo a logo"
+else
+    fail "kurani-wallpaper-sync ausente ou incompleto"
+fi
+WP_DIR="$TMP/wpsync"
+mkdir -p "$WP_DIR/sddm" "$WP_DIR/bg"
+cp packaging/kurani-wallpapers/usr/share/backgrounds/kurani/low-poly-dog.jpeg "$WP_DIR/foto do plasma.jpeg"
+cat > "$WP_DIR/plasma-config" <<EOF
+[Containments][1]
+wallpaperplugin=org.kde.image
+[Containments][1][Wallpaper][org.kde.image][General]
+Image=file://$WP_DIR/foto%20do%20plasma.jpeg
+EOF
+cat > "$WP_DIR/sddm/theme.conf.user" <<'EOF'
+# Kurani
+[General]
+logo=/usr/share/pixmaps/kurani-logo.png
+showlogo=true
+background=/usr/share/backgrounds/kurani/kurani-christian-costa.jpg
+EOF
+if KURANI_WALLPAPER_SYNC_NO_SUDO=1 KURANI_SDDM_DIR="$WP_DIR/sddm" KURANI_BACKGROUNDS_DIR="$WP_DIR/bg" \
+    KURANI_PLASMA_CONFIG="$WP_DIR/plasma-config" \
+    bash "$WP_SYNC" >/dev/null 2>&1 \
+    && [ -s "$WP_DIR/bg/kurani-sddm-wallpaper.jpeg" ] \
+    && cmp -s "$WP_DIR/foto do plasma.jpeg" "$WP_DIR/bg/kurani-sddm-wallpaper.jpeg" \
+    && grep -q '^background=.*kurani-sddm-wallpaper\.jpeg$' "$WP_DIR/sddm/theme.conf.user" \
+    && grep -q '^logo=/usr/share/pixmaps/kurani-logo.png$' "$WP_DIR/sddm/theme.conf.user" \
+    && ! grep -q 'background=/usr/share/backgrounds/kurani/kurani-christian-costa.jpg' "$WP_DIR/sddm/theme.conf.user"; then
+    ok "kurani-wallpaper-sync: teste real copiou o wallpaper do Plasma (com espaco no nome) para o SDDM"
+else
+    fail "kurani-wallpaper-sync nao aplicou o wallpaper do Plasma no SDDM"
+fi
+# kurani-migrate: guia a atualizacao 13.4.1 -> 26.12 sem reinstalar
+if [ -x packaging/kurani-magic/usr/local/bin/kurani-migrate ] \
+    && bash packaging/kurani-magic/usr/local/bin/kurani-migrate --help 2>/dev/null | grep -q '26.12' \
+    && bash packaging/kurani-magic/usr/local/bin/kurani-migrate --dry-run 2>/dev/null | grep -q 'apt-get full-upgrade -y' \
+    && bash packaging/kurani-magic/usr/local/bin/kurani-migrate --dry-run 2>/dev/null | grep -q 'apt-get install -y kurani-wallpapers' \
+    && bash packaging/kurani-magic/usr/local/bin/kurani-migrate --dry-run 2>/dev/null | grep -q 'kurani-next/debian' \
+    && grep -q 'kurani-migrate' packaging/kurani-magic/usr/local/bin/kurani-doctor \
+    && grep -q 'sudo kurani-migrate' docs/migracao-26.12.md \
+    && grep -q 'migracao-26.12.md' docs/README.md; then
+    ok "kurani-migrate: guia a migracao 13.4.1 -> 26.12 sem reinstalar (dry-run, wallpapers e guia em docs/migracao-26.12.md)"
+else
+    fail "kurani-migrate ou guia de migracao 13.4.1 -> 26.12 ausente"
+fi
+if grep -q '"id": "sddm-wallpaper"' packaging/kurani-magic/usr/local/bin/central-kurani \
+    && grep -q '"id": "migrar"' packaging/kurani-magic/usr/local/bin/central-kurani \
+    && [ -s packaging/kurani-magic/usr/share/applications/kurani-wallpaper-sync.desktop ] \
+    && python3 packaging/kurani-magic/usr/local/bin/central-kurani --dry-run 2>/dev/null | grep -q '^migrar ' \
+    && python3 packaging/kurani-magic/usr/local/bin/central-kurani --dry-run 2>/dev/null | grep -q '^sddm-wallpaper '; then
+    ok "Central: acoes 'Migrar 13.4.1 para 26.12' e 'Wallpaper do Plasma no SDDM' + atalho no menu"
+else
+    fail "faltam acoes da Central/atalho para migracao ou sincronizar wallpaper do SDDM"
+fi
 if python3 - <<'PYI'
 s=open('packaging/kurani-magic/usr/local/bin/central-kurani', encoding='utf-8').read()
 for need in ('def spawn_detached(', 'subprocess.Popen(', 'is_installed_system()', '"live_only": True',
@@ -872,12 +1072,12 @@ fi
 # KDE vanilla: nenhum arquivo de configuracao do Plasma/KWin/KScreen/Konsole no skel
 VANILLA_OK=1
 for f in etc/skel/.config/plasmarc etc/skel/.config/kwinrc etc/skel/.config/ksplashrc \
-    etc/skel/.config/kscreenlockerrc etc/skel/.config/konsolerc \
+    etc/skel/.config/kscreenlockerrc \
     etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc \
     etc/skel/.local/share/konsole etc/xdg/baloofilerc; do
     [ ! -e "packaging/kurani-base-config/$f" ] || { VANILLA_OK=0; echo "  KDE ainda customizado: $f"; }
 done
-[ "$VANILLA_OK" -eq 1 ] && ok "KDE vanilla: sem plasmarc/kwinrc/ksplash/kscreen/konsolerc/appletsrc/baloo (padrao do Plasma 6)" \
+[ "$VANILLA_OK" -eq 1 ] && ok "KDE vanilla: sem plasmarc/kwinrc/ksplash/kscreen/appletsrc/baloo (padrao do Plasma 6; Konsole e tipografia alinhados de proposito)" \
     || fail "configs do KDE ainda presentes no skel (KDE deve ser vanilla)"
 if grep -q '^xdg-user-dirs$' config/packages.list \
     && grep -q 'xdg-user-dirs-update' packaging/kurani-calamares/usr/lib/kurani/calamares-postinstall.sh \
@@ -986,7 +1186,7 @@ if grep -q '"id": "loja"' packaging/kurani-magic/usr/local/bin/central-kurani \
     && python3 packaging/kurani-magic/usr/local/bin/central-kurani --dry-run loja-catalogo 2>/dev/null | grep -q 'appstreamcli refresh-cache --force' \
     && grep -q 'plasma-discover-backend-flatpak' packaging/kurani-magic/usr/local/bin/central-kurani \
     && python3 packaging/kurani-magic/usr/local/bin/kurani-welcome --dry-run 2>/dev/null | grep -q '^loja |' \
-    && python3 packaging/kurani-magic/usr/local/bin/kurani-help --text 2>/dev/null | grep -q 'Discover'; then
+    && grep -q 'Discover' < <(python3 packaging/kurani-magic/usr/local/bin/kurani-help --text 2>/dev/null); then
     ok "Central, boas-vindas e Ajuda: Loja Discover, catálogo AppStream, PKcon e backend Flatpak opcional"
 else
     fail "faltou a Loja Discover na Central/boas-vindas/Ajuda ou o catálogo AppStream"
@@ -1107,6 +1307,8 @@ root=[l.rstrip() for l in open(sys.argv[2], encoding='utf-8').read().splitlines(
 assert len(inst)==len(root), (len(inst), len(root))
 for a,b in zip(inst,root):
     assert a == (('$1'+b) if b else ''), (repr(a), repr(b))
+assert max((len(l) for l in root), default=0) <= 24, max((len(l) for l in root), default=0)
+assert len(root) == 23, len(root)
 PY3
 then
     ok "fastfetch: /usr/share/kurani/kurani-logo.txt e o ASCII da raiz com \$1"
@@ -1116,6 +1318,9 @@ fi
 if [ -s packaging/kurani-base-config/etc/xdg/fastfetch/config.jsonc ] \
     && grep -q '/usr/share/kurani/kurani-logo.txt' packaging/kurani-base-config/etc/xdg/fastfetch/config.jsonc \
     && grep -q '38;5;24' packaging/kurani-base-config/etc/xdg/fastfetch/config.jsonc \
+    && grep -q '38;5;66' packaging/kurani-base-config/etc/xdg/fastfetch/config.jsonc \
+    && grep -q '"right": 2' packaging/kurani-base-config/etc/xdg/fastfetch/config.jsonc \
+    && grep -q '"width": 11' packaging/kurani-base-config/etc/xdg/fastfetch/config.jsonc \
     && grep -q '"modules"' packaging/kurani-base-config/etc/xdg/fastfetch/config.jsonc; then
     ok "fastfetch: config padrao com logo Kurani azul-marinho (sem logo Debian/Devuan)"
 else

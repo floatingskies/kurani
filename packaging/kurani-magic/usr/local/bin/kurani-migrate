@@ -1,0 +1,215 @@
+#!/usr/bin/env bash
+# Kurani (kurani-next) - kurani-migrate
+# ---------------------------------------------------------------------------
+# Guia a migracao de uma instalacao existente 13.4.1 para 26.12 sem reinstalar:
+# corrige o repositorio se preciso, atualiza os pacotes com apt full-upgrade,
+# garante os wallpapers novos, sincroniza o fundo do SDDM com o Plasma e confere
+# a versao final.
+#
+# Uso:
+#   kurani-migrate            migra a instalacao para o Kurani 26.12
+#   kurani-migrate --check    mostra a versao atual e o estado do repositorio
+#   kurani-migrate --dry-run  mostra os comandos, sem executar
+#   kurani-migrate --help
+# ---------------------------------------------------------------------------
+set -u
+
+MODE="migrate"
+DRY=0
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --check) MODE="check"; shift ;;
+        --dry-run) DRY=1; shift ;;
+        --text) shift ;;
+        -h|--help) MODE="help"; shift ;;
+        *) echo "ERRO: opcao desconhecida: $1 (use --check, --dry-run ou --help)" >&2; exit 2 ;;
+    esac
+done
+
+TARGET_VERSION="26.12"
+REPO_LIST="/etc/apt/sources.list.d/kurani.list"
+REPO_KEY="/usr/share/keyrings/kurani-archive-keyring.gpg"
+
+if [ "$MODE" = "help" ]; then
+    cat <<'EOF'
+kurani-migrate - migra uma instalacao existente para o Kurani 26.12 sem reinstalar
+  kurani-migrate            corrige o repo, atualiza os pacotes, instala wallpapers,
+                            sincroniza o SDDM e confere a versao 26.12
+  kurani-migrate --check    mostra a versao atual e o estado do repositorio
+  kurani-migrate --dry-run  mostra os comandos, sem executar
+Nada e reinstalado: /home, programas e ajustes do usuario continuam.
+EOF
+    exit 0
+fi
+
+read_version() {
+    local v=""
+    if [ -r /etc/os-release ]; then
+        v="$(. /etc/os-release 2>/dev/null; printf '%s' "${VERSION_ID:-}")"
+    fi
+    if [ -z "$v" ] && command -v dpkg-query >/dev/null 2>&1; then
+        v="$(dpkg-query -W -f='${Version}' kurani-base-config 2>/dev/null || true)"
+    fi
+    printf '%s' "${v:-desconhecida}"
+}
+
+CURRENT="$(read_version)"
+
+if [ "$MODE" = "check" ]; then
+    echo "Versao atual do Kurani: $CURRENT"
+    echo "Versao de destino:      $TARGET_VERSION"
+    if [ -f "$REPO_LIST" ] && grep -q 'floatingskies\.github\.io/kurani/debian' "$REPO_LIST" 2>/dev/null; then
+        echo "Repositorio: endereco antigo (.../kurani/debian); o kurani-migrate corrige para .../kurani-next/debian."
+    elif [ -s "$REPO_LIST" ]; then
+        echo "Repositorio: $REPO_LIST presente."
+    else
+        echo "Repositorio: $REPO_LIST ausente; o kurani-migrate tenta reinstalar kurani-repo."
+    fi
+    if [ "$CURRENT" = "$TARGET_VERSION" ]; then
+        echo "Sistema ja esta na $TARGET_VERSION."
+    else
+        echo "Para migrar sem reinstalar: sudo kurani-migrate (ou Central Kurani > Sistema > Migrar 13.4.1 para 26.12)."
+    fi
+    exit 0
+fi
+
+# Quem chamou pode ser o usuario da sessao; guarda para sincronizar o SDDM.
+if [ -n "${KURANI_TARGET_USER:-}" ]; then
+    TARGET_USER="$KURANI_TARGET_USER"
+elif [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ]; then
+    TARGET_USER="$SUDO_USER"
+else
+    TARGET_USER="$(id -un)"
+fi
+TARGET_HOME="$(getent passwd "$TARGET_USER" 2>/dev/null | cut -d: -f6)"
+[ -n "$TARGET_HOME" ] || TARGET_HOME="${HOME:-/root}"
+
+CMDS=(
+    "sed -i 's#floatingskies\\.github\\.io/kurani/debian#floatingskies.github.io/kurani-next/debian#g' $REPO_LIST"
+    "apt-get update"
+    "DEBIAN_FRONTEND=noninteractive apt-get full-upgrade -y"
+    "if [ -x /etc/init.d/elogind ]; then update-rc.d elogind defaults >/dev/null 2>&1 || true; fi"
+    "if [ -x /etc/init.d/dbus ]; then update-rc.d dbus defaults >/dev/null 2>&1 || true; fi"
+    "apt-get install -y kurani-wallpapers"
+    "apt-get autoremove --purge -y"
+    "apt-get clean"
+    "if command -v appstreamcli >/dev/null 2>&1; then appstreamcli refresh-cache --force >/dev/null 2>&1 || true; fi"
+)
+
+if [ "$DRY" -eq 1 ]; then
+    echo "# Kurani: migracao de $CURRENT para $TARGET_VERSION (sem reinstalar)"
+    if [ -s "$REPO_KEY" ]; then
+        echo "test -s $REPO_KEY && echo 'Chave do Kurani presente'"
+    else
+        echo "apt-get update && apt-get install -y --reinstall kurani-archive-keyring kurani-repo"
+    fi
+    for c in "${CMDS[@]}"; do echo "$c"; done
+    echo "if [ -x /usr/local/bin/kurani-wallpaper-sync ]; then kurani-wallpaper-sync; fi"
+    echo "for home in /home/*; do u=\$(basename \"\$home\"); id \"\$u\" >/dev/null 2>&1 && runuser -u \"\$u\" -- env HOME=\"\$home\" /usr/local/bin/kurani-typography-sync; done"
+    echo "for home in /home/*; do u=\$(basename \"\$home\"); id \"\$u\" >/dev/null 2>&1 && runuser -u \"\$u\" -- env HOME=\"\$home\" /usr/local/bin/kurani-desktop-sync; done"
+    echo "if [ \"$TARGET_USER\" != root ]; then runuser -u $TARGET_USER -- env HOME=$TARGET_HOME /usr/local/bin/kurani-typography-sync; runuser -u $TARGET_USER -- env HOME=$TARGET_HOME /usr/local/bin/kurani-desktop-sync; fi"
+    echo "grep '^PRETTY_NAME=' /etc/os-release"
+    exit 0
+fi
+
+if [ "$(id -u)" -ne 0 ]; then
+    if command -v sudo >/dev/null 2>&1; then
+        exec sudo env KURANI_TARGET_USER="$TARGET_USER" /usr/local/bin/kurani-migrate
+    elif command -v pkexec >/dev/null 2>&1; then
+        exec pkexec env KURANI_TARGET_USER="$TARGET_USER" /usr/local/bin/kurani-migrate
+    else
+        echo "ERRO: execute como root (sudo kurani-migrate)." >&2
+        exit 1
+    fi
+fi
+
+export DEBIAN_FRONTEND=noninteractive
+
+echo "==> Kurani: migrando de $CURRENT para $TARGET_VERSION sem reinstalar"
+
+# Corrige o endereco antigo do repositorio (404) em instalacoes 13.4.1.
+if [ -f "$REPO_LIST" ] && grep -q 'floatingskies\.github\.io/kurani/debian' "$REPO_LIST" 2>/dev/null; then
+    sed -i 's#floatingskies\.github\.io/kurani/debian#floatingskies.github.io/kurani-next/debian#g' "$REPO_LIST"
+    echo "==> Repositorio Kurani corrigido para .../kurani-next/debian"
+fi
+
+# Garante a chave e a lista assinada do repositorio Kurani.
+if [ ! -s "$REPO_KEY" ] || [ ! -s "$REPO_LIST" ]; then
+    echo "==> Repositorio do Kurani ausente; garantindo kurani-archive-keyring e kurani-repo"
+    apt-get update -qq >/dev/null 2>&1 || true
+    apt-get install -y --reinstall kurani-archive-keyring kurani-repo >/dev/null 2>&1 || true
+fi
+
+run_cmd() {
+    echo "==> $1"
+    if ! bash -c "$1"; then
+        echo "ERRO: falhou: $1" >&2
+        exit 1
+    fi
+}
+
+run_cmd "apt-get update"
+run_cmd "apt-get full-upgrade -y"
+
+# Se o DPkg manteve os arquivos de identidade antigos por conflito de conffile,
+# aplica a versao nova deixada pelo dpkg (*.dpkg-dist) para o sistema mostrar 26.12.
+for f in /etc/os-release /usr/lib/os-release /etc/issue /etc/issue.net /etc/motd /etc/lsb-release; do
+    if [ -f "$f.dpkg-dist" ]; then
+        install -m 0644 "$f.dpkg-dist" "$f" 2>/dev/null || true
+        rm -f "$f.dpkg-dist" 2>/dev/null || true
+    fi
+done
+
+run_cmd "apt-get install -y kurani-wallpapers"
+run_cmd "apt-get autoremove --purge -y"
+run_cmd "apt-get clean"
+if command -v appstreamcli >/dev/null 2>&1; then
+    appstreamcli refresh-cache --force >/dev/null 2>&1 || true
+fi
+
+# Deixa o fundo do SDDM com o wallpaper atual do Plasma (se o usuario existir).
+if [ -x /usr/local/bin/kurani-wallpaper-sync ] && [ -n "$TARGET_USER" ] && [ "$TARGET_USER" != "root" ]; then
+    echo "==> Sincronizando o wallpaper do Plasma com o SDDM ($TARGET_USER)"
+    KURANI_TARGET_USER="$TARGET_USER" /usr/local/bin/kurani-wallpaper-sync || true
+fi
+# Aplica tipografia/hinting/DPI, perfil do Konsole e pastas XDG a TODOS os
+# utilizadores existentes, preservando qualquer preferencia ja definida.
+SYNCED_USERS=" "
+sync_existing_user() {
+    local user="$1" home="$2"
+    [ -n "$user" ] && [ "$user" != "root" ] && [ -d "$home" ] || return 0
+    case "$SYNCED_USERS" in *" $user "*) return 0 ;; esac
+    SYNCED_USERS="$SYNCED_USERS$user "
+    if command -v runuser >/dev/null 2>&1; then
+        if [ -x /usr/local/bin/kurani-typography-sync ]; then
+            runuser -u "$user" -- env HOME="$home" LANG=pt_BR.UTF-8 LANGUAGE=pt_BR:en_US \
+                /usr/local/bin/kurani-typography-sync >/dev/null 2>&1 || true
+        fi
+        if [ -x /usr/local/bin/kurani-desktop-sync ]; then
+            runuser -u "$user" -- env HOME="$home" LANG=pt_BR.UTF-8 LANGUAGE=pt_BR:en_US \
+                /usr/local/bin/kurani-desktop-sync >/dev/null 2>&1 || true
+        fi
+    fi
+}
+echo "==> Aplicando tipografia, atalhos, pastas XDG e perfil do Konsole aos utilizadores existentes"
+for home in /home/*; do
+    [ -d "$home" ] || continue
+    u="$(basename "$home")"
+    id "$u" >/dev/null 2>&1 || continue
+    [ "$(getent passwd "$u" 2>/dev/null | cut -d: -f6)" = "$home" ] || continue
+    sync_existing_user "$u" "$home"
+done
+if [ -n "$TARGET_USER" ]; then
+    sync_existing_user "$TARGET_USER" "$TARGET_HOME"
+fi
+
+FINAL="$(read_version)"
+echo
+echo "==> Versao do sistema: $(grep '^PRETTY_NAME=' /etc/os-release 2>/dev/null | cut -d= -f2- | tr -d '\"')"
+if [ "$FINAL" != "$TARGET_VERSION" ]; then
+    echo "AVISO: a versao detectada ainda e $FINAL." >&2
+    echo "Confira: kurani-doctor --text, /etc/apt/sources.list.d/kurani.list e /etc/apt/preferences.d/99-kurani-repo" >&2
+    exit 1
+fi
+echo "Kurani $TARGET_VERSION pronto. Nada foi reinstalado; seus arquivos e programas continuam."
+exit 0

@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "kurani@localhost",
+                "Name": "Kurani Project"
+            }
+        ],
+        "Id": "Kurani-low-poly-dog-2",
+        "License": "CC-BY-SA-4.0",
+        "Name": "Low Poly Dog 2"
+    }
+}

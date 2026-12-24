@@ -175,6 +175,8 @@ in_chroot update-rc.d zramswap defaults || true
 in_chroot update-rc.d kurani-bootcheck defaults || true
 in_chroot update-rc.d live-config defaults || true
 in_chroot update-rc.d cron defaults || true
+in_chroot update-rc.d elogind defaults || true
+in_chroot update-rc.d dbus defaults || true
 # No sistema live, o network-manager cuida da rede; o ifupdown não é necessário.
 in_chroot update-rc.d -f networking remove 2>/dev/null || true
 

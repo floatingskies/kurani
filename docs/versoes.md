@@ -6,20 +6,24 @@ A partir da 26.12 o Kurani usa o ano e o mês no número da versão (estilo Ubun
 
 | Versão | Status | Novidades |
 |--------|--------|-----------|
-| 26.12 | Atual | Nova numeração por ano e mês. Central Kurani com cartões que não cortam texto, barra lateral sem rolagem desnecessária e logs sem erro de permissão. Calamares 900x600 com contraste melhor na barra lateral e elogind ativado na pós-instalação. Desktop com contraste discreto para legendas legíveis, fastfetch sem espaços sobrando e `kurani-doctor` com relatório sanitizado. Repositório APT com `packages.manifest`, `backports.policy`, `SHA256SUMS`, `Acquire-By-Hash` e assinatura GPG isolada no CI. |
+| 26.12 | Atual | Nova numeração por ano e mês. Central Kurani com cartões que não cortam texto, barra lateral sem rolagem desnecessária, rodapé sem repetição e logs sem erro de permissão. Calamares 900x600 com contraste melhor na barra lateral, item ativo reforçado e elogind/dbus ativados na pós-instalação. Desktop com contraste discreto para legendas legíveis, wallpapers Kurani Calma (zona calma para painel e rótulos), tipografia/hinting/DPI alinhados entre Qt6, GTK3/4 e Konsole, perfil do Konsole de baixo brilho com margem interna, fastfetch compacto e `kurani-doctor` com relatório sanitizado. Novos wallpapers da comunidade no seletor nativo do KDE. `kurani-wallpaper-sync` leva o wallpaper atual do Plasma para a tela de login (SDDM, tema Breeze) e `kurani-migrate` atualiza instalações 13.4.1 sem reinstalar. Repositório APT com `packages.manifest`, `backports.policy`, `SHA256SUMS`, `Acquire-By-Hash` e assinatura GPG isolada no CI. |
 | 13.4.1 | Anterior | KDE Plasma nos padrões do Breeze, com a logo do Kurani no menu Iniciar e o wallpaper kurani-christian-costa.jpg como padrão do Plasma e do SDDM. Pacote kurani-wallpapers instalado por padrão. Base Devuan Excalibur (Debian 13) com microcódigo de CPU, áudio SOF e impressão. Instalador Calamares. Ajustes para PCs antigos e notebooks atuais. |
 
 ## Atualizar de 13.4.1 para 26.12
 
-Sistemas 13.4.1 recebem a 26.12 pelo repositório oficial do Kurani, sem reinstalar:
+Sistemas 13.4.1 recebem a 26.12 pelo repositório oficial do Kurani, sem reinstalar. O passo a passo completo está em [migracao-26.12.md](migracao-26.12.md).
+
+Resumo:
 
 ```bash
-kurani-update
-# ou:
-sudo apt update && sudo apt full-upgrade
+sudo apt update
+sudo apt full-upgrade -y
+sudo kurani-migrate
 ```
 
-Para o `dpkg`, `26.12` é mais nova que `13.4.1`, então todos os pacotes `kurani-*` sobem de versão e mantêm a prioridade 600 do repositório Kurani. Os arquivos de identidade (`/etc/os-release`, `/etc/issue`, `/etc/motd`, `/etc/lsb-release`) pertencem ao pacote `kurani-base-config` e são atualizados pelo APT.
+Se o repositório ainda apontar para o endereço antigo (`.../kurani/debian`, que dá 404), o `kurani-update` ou o próprio `kurani-migrate` corrigem a lista, ou use a Central > Sistema > Repositório Kurani. Também dá para abrir a Central > Sistema > **Migrar 13.4.1 para 26.12**.
+
+Para o `dpkg`, `26.12` é mais nova que `13.4.1`, então todos os pacotes `kurani-*` sobem de versão e mantêm a prioridade 600 do repositório Kurani. O `kurani-migrate` garante os wallpapers novos, sincroniza o wallpaper do Plasma com o SDDM e confere a versão. Os arquivos de identidade (`/etc/os-release`, `/etc/issue`, `/etc/motd`, `/etc/lsb-release`) pertencem ao pacote `kurani-base-config`; se o DPkg mantiver os antigos, o script aplica os novos (`*.dpkg-dist`).
 
 ## Onde a versão aparece
 

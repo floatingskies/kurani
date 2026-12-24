@@ -26,7 +26,7 @@ done
 
 if [ "$MODE" = "help" ]; then
     echo "kurani-update - atualiza o Kurani pelo repositorio oficial (assinado)"
-    echo "  kurani-update            apt update + upgrade + autoremove"
+    echo "  kurani-update            apt update + full-upgrade + autoremove"
     echo "  kurani-update --check    mostra o que ha para atualizar"
     echo "  kurani-update --dry-run  so mostra os comandos"
     echo "  Repositorio: /etc/apt/sources.list.d/kurani.list (chave em /usr/share/keyrings/kurani-archive-keyring.gpg)"
@@ -36,7 +36,7 @@ fi
 if [ "$MODE" = "check" ]; then
     CMDS=("apt-get update" "apt list --upgradable")
 else
-    CMDS=("apt-get update" "apt-get upgrade -y" "apt-get autoremove --purge -y" "apt-get clean" "if command -v appstreamcli >/dev/null 2>&1; then appstreamcli refresh-cache --force >/dev/null 2>&1 || true; fi")
+    CMDS=("apt-get update" "apt-get full-upgrade -y" "apt-get autoremove --purge -y" "apt-get clean" "if command -v appstreamcli >/dev/null 2>&1; then appstreamcli refresh-cache --force >/dev/null 2>&1 || true; fi")
 fi
 
 if [ "$DRY" -eq 1 ]; then

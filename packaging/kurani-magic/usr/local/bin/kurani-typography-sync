@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+# Kurani (kurani-next) - kurani-typography-sync
+# ---------------------------------------------------------------------------
+# Aplica tipografia, hinting e DPI alinhados ao perfil do utilizador ATUAL
+# (ou a KURANI_HOME), sem sobrescrever preferencias:
+#   - ~/.config/kdeglobals: adiciona somente chaves ausentes em [General];
+#   - ~/.config/gtk-3.0/settings.ini e gtk-4.0/settings.ini: adiciona somente
+#     chaves ausentes, se o arquivo do utilizador ja existir.
+# A configuracao global continua em /etc/fonts/conf.d, /etc/gtk-*/settings.ini
+# e /etc/skel/.config/kdeglobals.
+# ---------------------------------------------------------------------------
+set -u
+
+TARGET_HOME="${KURANI_HOME:-${HOME:-}}"
+if [ -z "$TARGET_HOME" ] || [ ! -d "$TARGET_HOME" ]; then
+    echo "ERRO: HOME do usuario nao encontrado (use KURANI_HOME=/home/usuario)." >&2
+    exit 1
+fi
+
+python3 - "$TARGET_HOME" <<'PY'
+import os
+import sys
+
+home = sys.argv[1]
+
+KDE_SECTION = "General"
+KDE_DEFAULTS = [
+    ("font", "Noto Sans,10,-1,5,50,0,0,0,0,0"),
+    ("fixed", "DejaVu Sans Mono,10,-1,5,50,0,0,0,0,0"),
+    ("XftAntialias", "true"),
+    ("XftHintStyle", "hintslight"),
+    ("XftSubPixel", "rgb"),
+    ("forceFontDPI", "96"),
+]
+GTK_SECTION = "Settings"
+GTK_DEFAULTS = [
+    ("gtk-font-name", "Noto Sans 10"),
+    ("gtk-xft-antialias", "1"),
+    ("gtk-xft-hinting", "1"),
+    ("gtk-xft-hintstyle", "hintslight"),
+    ("gtk-xft-rgba", "rgb"),
+    ("gtk-xft-dpi", "98304"),
+]
+
+
+def read_keys(lines, section):
+    keys = set()
+    current = None
+    target = f"[{section}]"
+    for line in lines:
+        s = line.strip()
+        if s.startswith("[") and s.endswith("]"):
+            current = s
+            continue
+        if current == target and "=" in line and not s.startswith(("#", ";")):
+            key = line.split("=", 1)[0].strip()
+            if key:
+                keys.add(key)
+    return keys
+
+
+def insert_at_end_of_section(lines, section):
+    current = None
+    first_end = None
+    target = f"[{section}]"
+    for i, line in enumerate(lines):
+        s = line.strip()
+        if s.startswith("[") and s.endswith("]"):
+            if current == target and first_end is None:
+                first_end = i
+            current = s
+    if first_end is not None:
+        return first_end
+    if current == target:
+        return len(lines)
+    return None
+
+
+def merge_ini(path, section, defaults, create):
+    if not os.path.exists(path) and not create:
+        return False
+    lines = []
+    if os.path.exists(path):
+        try:
+            with open(path, "r", encoding="utf-8", errors="replace") as fh:
+                lines = fh.read().splitlines(keepends=True)
+        except OSError:
+            return False
+    existing = read_keys(lines, section)
+    missing = [(key, value) for key, value in defaults if key not in existing]
+    if not missing:
+        return False
+    insert_at = insert_at_end_of_section(lines, section)
+    if insert_at is None:
+        if lines and not lines[-1].endswith("\n"):
+            lines[-1] += "\n"
+        if lines and lines[-1].strip():
+            lines.append("\n")
+        lines.append(f"[{section}]\n")
+        insert_at = len(lines)
+    if insert_at > 0 and not lines[insert_at - 1].endswith("\n"):
+        lines[insert_at - 1] += "\n"
+    lines[insert_at:insert_at] = [f"{key}={value}\n" for key, value in missing]
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.writelines(lines)
+    except OSError:
+        return False
+    return True
+
+
+kde = os.path.join(home, ".config", "kdeglobals")
+merge_ini(kde, KDE_SECTION, KDE_DEFAULTS, True)
+for version in ("3.0", "4.0"):
+    gtk = os.path.join(home, ".config", f"gtk-{version}", "settings.ini")
+    merge_ini(gtk, GTK_SECTION, GTK_DEFAULTS, False)
+PY
+exit 0

@@ -12,5 +12,9 @@ Description: Central Kurani (Python + Qt6), doctor, help and installer
  category sidebar, search, action cards with install state and exact command
  preview), kurani-magic-cmd (shows and runs the exact command in Konsole),
  kurani-services (SysVinit service manager), kurani-doctor (local health
- check), kurani-rescue (recovery tools panel), kurani-help, kurani-welcome
- and kurani-install (Calamares or simple kdialog+rsync fallback).
+ check), kurani-rescue (recovery tools panel), kurani-help, kurani-welcome,
+ kurani-install (Calamares or simple kdialog+rsync fallback),
+ kurani-migrate (upgrade 13.4.1 to 26.12 without reinstalling),
+ kurani-typography-sync (merge typography/hinting/DPI into existing user
+ profiles without overwriting preferences) and kurani-wallpaper-sync (copy
+ the Plasma wallpaper to the SDDM Breeze theme).

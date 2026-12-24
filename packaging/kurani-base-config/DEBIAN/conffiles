@@ -20,3 +20,7 @@
 /usr/share/sddm/themes/breeze/theme.conf.user
 /etc/xdg/fastfetch/config.jsonc
 /etc/sysctl.d/99-kurani-gaming.conf
+/etc/skel/.config/konsolerc
+/etc/fonts/conf.d/99-kurani-hinting.conf
+/etc/gtk-3.0/settings.ini
+/etc/gtk-4.0/settings.ini

@@ -7,8 +7,9 @@ Recommends: kurani-base-config
 Section: graphics
 Priority: optional
 Description: Wallpapers da comunidade Kurani
- Colecao de papeis de parede da comunidade, com creditos no nome dos
- arquivos, e o pacote nativo de cada imagem para o seletor de wallpapers
- do KDE Plasma (/usr/share/wallpapers). Vem instalado por padrao no Kurani;
- o wallpaper kurani-christian-costa.jpg e o papel de parede padrao do
- Plasma e da tela de login (SDDM).
+ Colecao de papeis de parede da comunidade, incluindo os novos wallpapers,
+ com creditos no nome dos arquivos, e o pacote nativo de cada imagem para o
+ seletor de wallpapers do KDE Plasma (/usr/share/wallpapers). Vem instalado
+ por padrao no Kurani; o wallpaper kurani-christian-costa.jpg e o papel de
+ parede padrao do Plasma e da tela de login (SDDM), e o comando
+ kurani-wallpaper-sync copia o wallpaper do Plasma para o SDDM.

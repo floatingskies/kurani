@@ -45,11 +45,20 @@ remove os resíduos do modo live.</li>
 Para mudar o visual, use o próprio KDE:
 <b>Configurações do Sistema &gt; Cores e temas</b>.</p>
 <p>O pacote <b>kurani-wallpapers</b> já vem instalado, com os wallpapers da
-comunidade e os créditos no nome de cada arquivo. Clique com o botão direito
-na Área de Trabalho &gt; <b>Configurar Área de Trabalho</b> &gt;
-<b>Papel de parede</b>. As imagens aparecem no seletor nativo do KDE
-(<code>/usr/share/wallpapers/</code>) e os arquivos originais ficam em
-<code>/usr/share/backgrounds/kurani/</code>.</p>
+comunidade, incluindo a coleção nova, e os créditos no nome de cada arquivo.
+Clique com o botão direito na Área de Trabalho &gt;
+<b>Configurar Área de Trabalho</b> &gt; <b>Papel de parede</b>. As imagens
+aparecem no seletor nativo do KDE (<code>/usr/share/wallpapers/</code>) e os
+arquivos originais ficam em <code>/usr/share/backgrounds/kurani/</code>.</p>
+<p>Para usar o wallpaper atual do Plasma também na tela de login (SDDM, tema
+Breeze), rode <code>kurani-wallpaper-sync</code> ou use a Central Kurani &gt;
+Comunidade &gt; <b>Wallpaper do Plasma no SDDM</b>. O script mantém a logo do
+Kurani e o novo fundo aparece na próxima tela de login.</p>
+<p>Os wallpapers <b>Kurani Calma</b> têm uma zona calma (gradiente inferior e
+vinheta suave) para o painel e os rótulos ficarem legíveis. O Konsole usa o
+perfil <b>Kurani</b> de baixo brilho com margem interna, alinhado ao Qt6 e ao
+GTK em 96 DPI, e o fastfetch tem uma logo compacta para caber em janelas
+estreitas.</p>
 """),
     ("internet", "Internet e Wi-Fi", """\
 <h2>Internet e Wi-Fi</h2>
@@ -129,7 +138,21 @@ sudo update-grub</pre>
 (<code>-t excalibur-backports</code>). O kernel LTS 6.12 da base continua no GRUB.
 Depois do kernel novo, reinicie o computador.</p>
 """),
-    ("servicos", "Serviços e SysVinit (sem systemd)", """\
+    ("migracao", "Migrar da 13.4.1 para a 26.12", """\
+<h2>Migrar da 13.4.1 para a 26.12 sem reinstalar</h2>
+<p>Quem já tem o Kurani 13.4.1 instalado atualiza pelo próprio APT, mantendo
+arquivos, programas e configurações.</p>
+<pre>grep floatingskies /etc/apt/sources.list.d/kurani.list
+sudo sed -i 's#floatingskies.github.io/kurani/debian#floatingskies.github.io/kurani-next/debian#g' /etc/apt/sources.list.d/kurani.list
+sudo apt update
+sudo apt full-upgrade -y
+sudo kurani-migrate</pre>
+<p>O <code>kurani-migrate</code> garante os wallpapers novos, sincroniza o
+wallpaper do Plasma com o SDDM e confere se o sistema mostra Kurani 26.12.
+Na Central Kurani, use <b>Sistema &gt; Migrar 13.4.1 para 26.12</b>. Detalhes em
+<code>docs/migracao-26.12.md</code>.</p>
+"""),
+    ("servicos", "Serviços e SysVinit (sem systemd)", """
 <h2>Serviços e init — SysVinit (SEM systemd)</h2>
 <p>O Kurani usa SysVinit (como MX Linux e Devuan). O PID 1 é <code>/sbin/init</code>.
 Não existe <code>systemctl</code> aqui. No lugar dele:</p>

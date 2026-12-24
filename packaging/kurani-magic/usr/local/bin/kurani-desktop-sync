@@ -30,6 +30,8 @@ else
 fi
 DESKTOP_DIR="$TARGET_HOME/Desktop"
 [ -d "$DESKTOP_DIR" ] || mkdir -p "$DESKTOP_DIR" 2>/dev/null || true
+TYPO_SYNC="$(dirname "$0")/kurani-typography-sync"
+[ -x "$TYPO_SYNC" ] || TYPO_SYNC="/usr/local/bin/kurani-typography-sync"
 
 INSTALL_ICON="$DESKTOP_DIR/kurani-install.desktop"
 SRC_ICON="/etc/skel/Desktop/kurani-install.desktop"
@@ -42,6 +44,39 @@ fix_owner() {
         chown "$TARGET_USER:" "$1" 2>/dev/null || true
     fi
 }
+
+# Utilizadores novos (e instalacoes antigas) recebem o mesmo perfil do Konsole
+# e as mesmas pastas XDG em pt_BR, sem depender de copiar o skel a mao.
+if [ -n "$TARGET_HOME" ] && [ -d "$TARGET_HOME" ]; then
+    mkdir -p "$TARGET_HOME/.config" 2>/dev/null || true
+    if [ ! -e "$TARGET_HOME/.config/konsolerc" ] && [ -f /etc/skel/.config/konsolerc ]; then
+        cp /etc/skel/.config/konsolerc "$TARGET_HOME/.config/konsolerc" 2>/dev/null || true
+        chmod 0644 "$TARGET_HOME/.config/konsolerc" 2>/dev/null || true
+        fix_owner "$TARGET_HOME/.config/konsolerc"
+    fi
+    if command -v xdg-user-dirs-update >/dev/null 2>&1 && [ ! -f "$TARGET_HOME/.config/user-dirs.dirs" ]; then
+        if [ "$(id -u)" -eq 0 ] && [ "$TARGET_USER" != "root" ]; then
+            runuser -u "$TARGET_USER" -- env HOME="$TARGET_HOME" \
+                xdg-user-dirs-update >/dev/null 2>&1 || true
+        else
+            env HOME="$TARGET_HOME" xdg-user-dirs-update >/dev/null 2>&1 || true
+        fi
+        fix_owner "$TARGET_HOME/.config"
+    fi
+    # Aplica tipografia/hinting/DPI so nas chaves ausentes do perfil ativo.
+    if [ -x "$TYPO_SYNC" ]; then
+        if [ "$(id -u)" -eq 0 ] && [ "$TARGET_USER" != "root" ]; then
+            runuser -u "$TARGET_USER" -- env HOME="$TARGET_HOME" "$TYPO_SYNC" >/dev/null 2>&1 || true
+        else
+            env HOME="$TARGET_HOME" "$TYPO_SYNC" >/dev/null 2>&1 || true
+        fi
+        fix_owner "$TARGET_HOME/.config"
+        [ ! -f "$TARGET_HOME/.config/kdeglobals" ] || fix_owner "$TARGET_HOME/.config/kdeglobals"
+        for ver in 3.0 4.0; do
+            [ ! -f "$TARGET_HOME/.config/gtk-$ver/settings.ini" ] || fix_owner "$TARGET_HOME/.config/gtk-$ver/settings.ini"
+        done
+    fi
+fi
 
 # Pastas que podem ser a Area de Trabalho: Desktop, nome em pt-BR e o que
 # estiver configurado em user-dirs.dirs (XDG_DESKTOP_DIR).

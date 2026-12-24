@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "kurani@localhost",
+                "Name": "Kurani Project"
+            }
+        ],
+        "Id": "Kurani-calma-plains",
+        "License": "CC-BY-SA-4.0",
+        "Name": "Kurani Calma — Plains"
+    }
+}

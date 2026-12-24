@@ -31,6 +31,13 @@ QWidget#sidebarApp QListView, QWidget#sidebarApp QListWidget, QWidget#sidebarApp
     background-color: transparent;
     border: none;
     color: #16242f;
+    outline: none;
+}
+QWidget#sidebarApp QListView::item,
+QWidget#sidebarApp QListWidget::item,
+QWidget#sidebarApp QTreeView::item {
+    padding: 7px 10px;
+    border-radius: 5px;
 }
 QWidget#sidebarApp QListView::item:selected,
 QWidget#sidebarApp QListWidget::item:selected,
@@ -38,6 +45,7 @@ QWidget#sidebarApp QTreeView::item:selected {
     background-color: #1f6f9e;
     color: #ffffff;
     font-weight: 700;
+    border-left: 3px solid #14324a;
 }
 QWidget#sidebarApp QListView::item:hover,
 QWidget#sidebarApp QListWidget::item:hover {
