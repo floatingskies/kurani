@@ -139,7 +139,7 @@ log "SquashFS: $(du -h "$ISO_DIR/live/filesystem.squashfs" | cut -f1)"
 # --- Kernel, initrd e metadados do live-boot ---
 cp "$VMLINUZ" "$ISO_DIR/live/vmlinuz"
 cp "$INITRD"  "$ISO_DIR/live/initrd.img"
-printf 'Kurani 2.0 (Gato Preto) - Devuan Excalibur (Debian 13) - SysVinit - KDE Plasma 6\n' > "$ISO_DIR/.disk/info"
+printf 'Kurani 13.4.1 - Araçá - Devuan Excalibur (Debian 13) - SysVinit - KDE Plasma 6\n' > "$ISO_DIR/.disk/info"
 printf 'kurani-next\n' > "$ISO_DIR/.disk/base_installable"
 
 # --- Configuração do GRUB (BIOS + UEFI) ---

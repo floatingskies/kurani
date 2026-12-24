@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Kurani (kurani-next) - kurani-help
 # ---------------------------------------------------------------------------
-# Ajuda do Kurani 2.0 (Gato Preto): guia rapido em PT-BR, sem internet.
+# Ajuda do Kurani 13.4.1 - Araçá: guia rapido em PT-BR, sem internet.
 # Interface moderna em Python 3 + Qt6 (PyQt6), com barra lateral de assuntos,
 # busca e conteudo formatado; o tema segue o modo claro/escuro do Plasma.
 # Sem PyQt6 (ou com --text/--dry-run) funciona no terminal.
@@ -17,25 +17,24 @@ import os
 import sys
 
 APP_NAME = "Ajuda do Kurani"
-APP_VERSION = "2.0.0"
-RELEASE = "2.0 (Gato Preto)"
+APP_VERSION = "13.4.1"
+RELEASE = "13.4.1 - Araçá"
 
 TOPICS = [
     ("inicio", "Primeiros passos", """\
-<h2>Bem-vindo ao Kurani 2.0 (Gato Preto)</h2>
+<h2>Bem-vindo ao Kurani 13.4.1 - Araçá</h2>
 <p>O Kurani é uma distribuição brasileira, tradicional e leve, com
 <b>SysVinit</b> (sem systemd), <b>KDE Plasma 6</b> com o tema Breeze e um
 repositório APT próprio assinado.</p>
 <ul>
 <li><b>Central Kurani</b> (ícone na Área de Trabalho): instala drivers, firmwares,
-jogos, extras, troca paletas de cores e temas do terminal, repara o APT, faz backup,
+jogos, extras da comunidade (wallpapers), repara o APT, faz backup,
 abre a recuperação e o diagnóstico.</li>
 <li><b>Instalar Kurani</b> (Calamares): instala no disco com GRUB BIOS/UEFI e
 remove os resíduos do modo live.</li>
 <li><b>Kurani Rescue</b>: ferramentas de recuperação e pacote de diagnóstico.</li>
 <li><b>Ajuda</b>: este guia, com os assuntos na barra lateral.</li>
 </ul>
-<p>Próxima versão: <b>Kurani 3.0 (Lobo Guará)</b>.</p>
 """),
     ("aparencia", "Aparência: KDE vanilla e wallpapers", """\
 <h2>KDE Plasma vanilla (Breeze) e wallpapers da comunidade</h2>

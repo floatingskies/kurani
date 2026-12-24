@@ -12,8 +12,8 @@ strings:
     shortProductName:    Kurani
     version:             2.0
     shortVersion:        2.0
-    versionedName:       Kurani 2.0 (Gato Preto)
-    shortVersionedName:  Kurani 2.0 (Gato Preto)
+    versionedName:       Kurani 13.4.1 - Araçá
+    shortVersionedName:  Kurani 13.4.1 - Araçá
     bootloaderEntryName: Kurani
     productUrl:          https://github.com/floatingskies/kurani-next
     supportUrl:          https://github.com/floatingskies/kurani-next/issues

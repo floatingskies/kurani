@@ -1,10 +1,6 @@
 # Kurani (kurani-next) - Plano de versoes
-# A versao atual e a 2.0 "Gato Preto". A proxima e a 3.0 "Lobo Guara".
-# Use estes valores em textos de marca, Central Kurani, Calamares e docs.
-# (Os pacotes .deb usam Version: 2.0.0 nesta serie.)
-KURANI_VERSION="2.0"
-KURANI_CODENAME="Gato Preto"
-KURANI_RELEASE_NAME="2.0 (Gato Preto)"
-KURANI_NEXT_VERSION="3.0"
-KURANI_NEXT_CODENAME="Lobo Guará"
-KURANI_NEXT_RELEASE_NAME="3.0 (Lobo Guará)"
+# A versao atual e a 13.4.1 "Araçá".
+# (Os pacotes .deb usam Version: 13.4.1 nesta serie.)
+KURANI_VERSION="13.4.1"
+KURANI_CODENAME="Araçá"
+KURANI_RELEASE_NAME="13.4.1 - Araçá"

@@ -519,10 +519,10 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && grep -q 'SidebarBackground:         "#eef3f9"' "$BE/branding.desc" \
     && grep -q 'QWidget#mainApp' "$BE/stylesheet.qss" \
     && grep -q 'QWidget#sidebarApp' "$BE/stylesheet.qss" \
-    && grep -q 'Kurani 2.0 (Gato Preto)' "$BE/branding.desc" \
+    && grep -q 'Kurani 13.4.1 - Araçá' "$BE/branding.desc" \
     && grep -q 'show.qml' "$BE/branding.desc" \
     && grep -q 'Obrigado por escolher o Kurani' "$BE/show.qml" \
-    && ! grep -q 'Kurani 2.0 (Gato Preto)' "$BE/show.qml" \
+    && ! grep -q 'Kurani 13.4.1 - Araçá' "$BE/show.qml" \
     && ! grep -q 'kurani-banner' "$BE/show.qml" && [ ! -e "$BE/kurani-banner.jpg" ] \
     && python3 - "$BE" <<'PYB'
 import re, sys
@@ -539,9 +539,9 @@ assert re.search(r'(?m)^\s*background(-color)?:\s*#f[0-9a-f]{5}\s*;', q), 'qss s
 assert '#b3261e' in q and '#16242f' in q, 'qss sem cores de contraste' 
 PYB
 then
-    ok "Calamares: branding 2.0 Gato Preto com stylesheet.qss de contraste (fundo claro/texto escuro)"
+    ok "Calamares: branding Kurani 13.4.1 - Araçá com stylesheet.qss de contraste (fundo claro/texto escuro)"
 else
-    fail "Calamares sem branding 2.0/stylesheet.qss de contraste"
+    fail "Calamares sem branding 13.4.1 - Araçá/stylesheet.qss de contraste"
 fi
 # Repositorio do Kurani pre-instalado no ISO e no sistema instalado
 if grep -q 'kurani-archive-keyring_\*\.deb /tmp/kurani-repo_\*\.deb' scripts/02-chroot-setup.sh \
@@ -622,7 +622,7 @@ if grep -q '^LIVE_LOCALES="pt_BR.UTF-8"' packaging/kurani-base-config/etc/live/c
     && grep -q 'export LANGUAGE="pt_BR:en_US"' packaging/kurani-magic/usr/local/bin/kurani-install \
     && grep -qF 'exec sudo env "${GUI_ENV[@]}" calamares "${CAL_ARGS[@]}"' packaging/kurani-magic/usr/local/bin/kurani-install \
     && grep -q 'LANG=pt_BR.UTF-8' packaging/kurani-calamares/usr/lib/kurani/calamares-postinstall.sh \
-    && grep -q 'Kurani 2.0 (Gato Preto)' scripts/03-build-iso.sh; then
+    && grep -q 'Kurani 13.4.1 - Araçá' scripts/03-build-iso.sh; then
     ok "português do Brasil primeiro: Live (locale/teclado/fuso), Calamares em pt-BR, /etc/default/locale e xdg em pt_BR"
 else
     fail "padrão pt-BR incompleto (Live, Calamares ou pós-instalação)"
@@ -678,33 +678,33 @@ fi
 if [ -x packaging/kurani-magic/usr/local/bin/kurani-help ] \
     && head -1 packaging/kurani-magic/usr/local/bin/kurani-help | grep -q python \
     && python3 packaging/kurani-magic/usr/local/bin/kurani-help --dry-run 2>/dev/null | grep -q '^aparencia' \
-    && python3 packaging/kurani-magic/usr/local/bin/kurani-help --text 2>/dev/null | grep -q 'Kurani 2.0'; then
-    ok "kurani-help: guia Python/Qt6 com --text/--dry-run e conteúdo 2.0 Gato Preto"
+    && python3 packaging/kurani-magic/usr/local/bin/kurani-help --text 2>/dev/null | grep -q 'Kurani 13.4.1 - Araçá'; then
+    ok "kurani-help: guia Python/Qt6 com --text/--dry-run e conteúdo Kurani 13.4.1 - Araçá"
 else
     fail "kurani-help sem modo texto/dry-run ou fora do padrão Python/Qt6"
 fi
-# Lançamento versionado: 2.0 Gato Preto atual, 3.0 Lobo Guará próxima
-if grep -q '^KURANI_VERSION="2.0"' VERSION && grep -q '^KURANI_CODENAME="Gato Preto"' VERSION \
-    && grep -q '^KURANI_NEXT_VERSION="3.0"' VERSION && grep -q '^KURANI_NEXT_CODENAME="Lobo Guará"' VERSION; then
-    ok "VERSION: 2.0 Gato Preto atual e 3.0 Lobo Guará próxima"
+# Versão atual: Kurani 13.4.1 - Araçá
+if grep -q '^KURANI_VERSION="13.4.1"' VERSION && grep -q '^KURANI_CODENAME="Araçá"' VERSION \
+    && grep -q '^KURANI_RELEASE_NAME="13.4.1 - Araçá"' VERSION; then
+    ok "VERSION: 13.4.1 - Araçá"
 else
-    fail "VERSION ausente ou fora do plano 2.0 Gato Preto / 3.0 Lobo Guará"
+    fail "VERSION ausente ou fora do padrão 13.4.1 - Araçá"
 fi
 for vf in packaging/kurani-base-config/etc/os-release packaging/kurani-base-config/usr/lib/os-release; do
-    grep -q 'PRETTY_NAME="Kurani 2.0 (Gato Preto)"' "$vf" && grep -q 'VERSION_ID="2.0"' "$vf" && grep -q 'KURANI_NEXT_VERSION="3.0 (Lobo Guará)"' "$vf" \
-        || fail "os-release sem marca 2.0 Gato Preto / próxima 3.0 Lobo Guará: $vf"
+    grep -q 'PRETTY_NAME="Kurani 13.4.1 - Araçá"' "$vf" && grep -q 'VERSION_ID="13.4.1"' "$vf" && grep -q 'KURANI_CODENAME="Araçá"' "$vf" \
+        || fail "os-release sem marca Kurani 13.4.1 - Araçá: $vf"
 done
-ok "os-release com Kurani 2.0 (Gato Preto) e próxima 3.0 (Lobo Guará)"
+ok "os-release com Kurani 13.4.1 - Araçá"
 for cf in packaging/*/DEBIAN/control; do
-    grep -q '^Version: 2\.0\.0$' "$cf" || fail "controle sem Version: 2.0.0: $cf"
+    grep -q '^Version: 13\.4\.1$' "$cf" || fail "controle sem Version: 13.4.1: $cf"
 done
-ok "pacotes com Version: 2.0.0"
-grep -q 'Kurani GNU/Linux 2.0 (Gato Preto)' packaging/kurani-base-config/etc/motd \
-    && grep -q 'Lobo Guará' packaging/kurani-base-config/etc/motd \
-    && grep -q 'Gato Preto' packaging/kurani-magic/usr/local/bin/central-kurani \
-    && grep -q 'Lobo Guará' packaging/kurani-magic/usr/local/bin/central-kurani \
-    && ok "motd e Central com a versão 2.0 Gato Preto e a próxima 3.0 Lobo Guará" \
-    || fail "textos de versão 2.0 Gato Preto / 3.0 Lobo Guará ausentes (motd/Central)"
+ok "pacotes com Version: 13.4.1"
+grep -q 'Kurani GNU/Linux 13.4.1 - Araçá' packaging/kurani-base-config/etc/motd \
+    && grep -q '13.4.1 - Araçá' packaging/kurani-base-config/etc/issue \
+    && grep -q 'Araçá' packaging/kurani-magic/usr/local/bin/central-kurani \
+    && grep -q 'Araçá' packaging/kurani-base-config/boot/grub/themes/kurani/theme.txt \
+    && ok "motd, issue, GRUB e Central com a versão Kurani 13.4.1 - Araçá" \
+    || fail "textos de versão Kurani 13.4.1 - Araçá ausentes (motd/issue/GRUB/Central)"
 # --- Logo do Kurani no menu Iniciar (unica mudanca visual no KDE) ---
 IT="packaging/kurani-base-config/usr/share/icons/Kurani"
 if [ -s "$IT/index.theme" ] && grep -q '^Inherits=breeze,hicolor' "$IT/index.theme"; then

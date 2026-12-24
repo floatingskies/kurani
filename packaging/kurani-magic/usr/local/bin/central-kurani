@@ -29,7 +29,7 @@ from datetime import datetime
 from pathlib import Path
 
 APP_NAME = "Central Kurani"
-APP_VERSION = "2.0.0"
+APP_VERSION = "13.4.1"
 MAGIC = "/usr/local/bin/kurani-magic-cmd"
 DOCTOR = "/usr/local/bin/kurani-doctor"
 SERVICES = "/usr/local/bin/kurani-services"
@@ -544,11 +544,10 @@ def run_gui():
         info = os_info()
         return (
             f"Sistema:   {info.get('PRETTY_NAME', 'Kurani')}\n"
-            f"Base:      Kurani 2.0 (Gato Preto, compativel com Debian 13 Trixie, sem systemd)\n"
+            f"Base:      Kurani 13.4.1 - Araçá (compatível com Debian 13 Trixie, sem systemd)\n"
             f"Init:      SysVinit (PID 1 = {init_state()}, sem systemd)\n"
             f"Desktop:   KDE Plasma 6\n"
             f"Kernel:    {kernel_version()}\n"
-            f"Próxima:   Kurani 3.0 (Lobo Guará)\n"
             f"Hostname:  {socket.gethostname()}\n"
             f"Memória:   {mem_usage()}\n"
             f"Disco (/): {disk_usage()}\n"
@@ -930,7 +929,7 @@ def run_gui():
             brand_col.setSpacing(0)
             brand = QLabel("Central Kurani")
             brand.setObjectName("brand")
-            sub = QLabel("Kurani 2.0 · Gato Preto")
+            sub = QLabel("Kurani 13.4.1 · Araçá")
             sub.setObjectName("brandsub")
             brand_col.addWidget(brand)
             brand_col.addWidget(sub)
@@ -1147,12 +1146,11 @@ def run_gui():
             box = QMessageBox(self)
             box.setWindowTitle("Sobre o Kurani")
             box.setIcon(QMessageBox.Icon.Information)
-            box.setText(f"{APP_NAME} {APP_VERSION} — Kurani 2.0 (Gato Preto)")
+            box.setText(f"{APP_NAME} {APP_VERSION} — Kurani 13.4.1 - Araçá")
             box.setInformativeText(
-                "Sistema brasileiro, tradicional e leve: Kurani 2.0 (Gato Preto, "
-                "base Debian 13 Trixie sem systemd), com SysVinit, KDE Plasma 6 e "
-                "repositório APT próprio assinado.\nPróxima versão: Kurani 3.0 "
-                "(Lobo Guará)."
+                "Sistema brasileiro, tradicional e leve: Kurani 13.4.1 - Araçá "
+                "(base Debian 13 Trixie sem systemd), com SysVinit, KDE Plasma 6 "
+                "vanilla e repositório APT próprio assinado."
             )
             box.setDetailedText(system_report())
             copy_btn = box.addButton("Copiar informações", QMessageBox.ButtonRole.ActionRole)

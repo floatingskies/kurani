@@ -11,7 +11,7 @@ terminal-font: "DejaVu Sans Mono Regular 14"
     align = "center"
     color = "#ffffff"
     font = "DejaVu Sans Bold 24"
-    text = "Kurani GNU/Linux 2.0 (Gato Preto)"
+    text = "Kurani GNU/Linux 13.4.1 - Araçá"
 }
 
 + label {

@@ -28,7 +28,7 @@
 - **Anti-quebras:** `kurani-apt-guard` bloqueia `systemd`/`snapd` e a remoção da base; backports com pin 100; `verify-repo.sh` valida tudo no CI.
 - **Repositório pré-instalado:** `kurani-repo` + `kurani-archive-keyring` já vêm no ISO e no sistema instalado (lista assinada + pin 600 + índices atualizados no pós-instalação), com `kurani-update` e a ação **Repositório Kurani** na Central para atualizar e reparar. Utilitários leves inclusos: Gwenview, Spectacle (`kde-spectacle`), KIO Extras, `kde-config-gtk-style`, p7zip.
 - **Repositório próprio:** pacotes do Kurani + rebuilds de upstream com patches (`+kurani1`, exemplos: `nano`, `fastfetch`), `Acquire-By-Hash`, assinados com a chave do repositório e publicados no GitHub Pages.
-- **Versão 2.0 "Gato Preto" (atual), próxima 3.0 "Lobo Guará":** plano em [`VERSION`](VERSION) e [`docs/versoes.md`](docs/versoes.md). Pacotes com `Version: 2.0.0`; marca nos arquivos do sistema, Calamares, Central, Ajuda e terminal.
+- **Versão 13.4.1 - Araçá:** plano em [`VERSION`](VERSION) e [`docs/versoes.md`](docs/versoes.md). Pacotes com `Version: 13.4.1`; marca nos arquivos do sistema, Calamares, Central, Ajuda e terminal.
 - **KDE Plasma vanilla (enxuto):** o Plasma 6 fica nos padrões do Breeze — sem temas, paletas, ícones, efeitos ou layout próprios. A única mudança visual é a **logo do Kurani no menu Iniciar** (tema de ícones `Kurani`, que herda o Breeze) e a logo na tela de login do SDDM. Wallpapers são um **extra opcional da comunidade**: pacote `kurani-wallpapers` (fora do ISO padrão), com créditos nos nomes dos arquivos e pacotes nativos para o seletor de wallpapers do KDE (`/usr/share/wallpapers/Kurani-*`), instalável pela Central > Comunidade ou com `apt install kurani-wallpapers`. Removidos os 4 wallpapers AI (`amazonia`, `lago-e-floresta`, `montanhas`, `praia`). GRUB com tema próprio legível e Calamares com contraste corrigido (`stylesheet.qss`), senha mínima de 2 caracteres, sem limite máximo e sem checagem de dicionário.
 - **Upstream e base Debian/Devuan:** pacotes oficiais do Devuan Excalibur (o backports é opt-in) e pacotes upstream recompilados com patch pequeno (`upstream/rebuild.conf`: `fastfetch` com a logo do Kurani e `nano` com padrões amigáveis). Na base, microcódigo de CPU (`intel-microcode`/`amd64-microcode`), áudio SOF (`firmware-sof-signed`), impressão (`print-manager` + `cups`), zram SysVinit e sysctl de baixo consumo.
 
@@ -73,7 +73,7 @@ Makefile     build, verify, check-size, smoke-iso, repo, upstream-rebuild, clean
 
 - [Propósito e filosofia](docs/proposito.md)
 - [Recursos (features)](docs/features.md)
-- [Versões do Kurani (2.0 Gato Preto → 3.0 Lobo Guará)](docs/versoes.md)
+- [Versões do Kurani (13.4.1 - Araçá)](docs/versoes.md)
 - [Arquitetura e pacotes](docs/arquitetura.md)
 - [Build da ISO e testes](docs/build.md)
 - [Repositório APT e rebuilds upstream](docs/repositorio-apt.md)

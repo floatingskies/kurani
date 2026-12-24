@@ -1,12 +1,11 @@
-PRETTY_NAME="Kurani 2.0 (Gato Preto)"
+PRETTY_NAME="Kurani 13.4.1 - Araçá"
 NAME="Kurani"
-VERSION_ID="2.0"
-VERSION="2.0 (Gato Preto)"
-VERSION_CODENAME=gato-preto
+VERSION_ID="13.4.1"
+VERSION="13.4.1 - Araçá"
+VERSION_CODENAME=araca
 ID=kurani
 ID_LIKE="devuan debian"
-KURANI_CODENAME="Gato Preto"
-KURANI_NEXT_VERSION="3.0 (Lobo Guará)"
+KURANI_CODENAME="Araçá"
 HOME_URL="https://github.com/floatingskies/kurani-next"
 SUPPORT_URL="https://github.com/floatingskies/kurani-next/issues"
 BUG_REPORT_URL="https://github.com/floatingskies/kurani-next/issues"
