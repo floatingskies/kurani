@@ -3,7 +3,7 @@ Version: 13.4.1
 Architecture: all
 Maintainer: Kurani Project <kurani@localhost>
 Installed-Size: 1
-Depends: kurani-base-config, kurani-magic, kurani-calamares, kurani-repo, kurani-archive-keyring, kurani-apt-guard, kurani-brasil, plasma-discover, packagekit-tools, kde-config-updates, apt-config-icons-large, apt-config-icons-hidpi, apt-config-icons-large-hidpi
+Depends: kurani-base-config, kurani-magic, kurani-calamares, kurani-repo, kurani-archive-keyring, kurani-apt-guard, kurani-brasil, plasma-discover, packagekit-tools, kde-config-updates, apt-config-icons-large, apt-config-icons-hidpi, apt-config-icons-large-hidpi, systemsettings, kscreen, bluedevil, powerdevil, kde-config-sddm, kde-config-tablet, kgamma, plasma-disks, plasma-thunderbolt, plasma-firewall, ufw, kde-config-cron, kinfocenter, kmenuedit
 Section: metapackages
 Priority: optional
 Description: Conjunto completo do desktop Kurani (metapacote)

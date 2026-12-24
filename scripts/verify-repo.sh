@@ -684,6 +684,15 @@ for base in kde-plasma-desktop sddm sddm-theme-breeze plasma-nm plasma-pa polkit
     plasma-workspace kwin-x11 kwin-wayland systemsettings kscreen kde-spectacle dolphin konsole kate; do
     grep -qx "$base" config/packages.list && ok "KDE vanilla no ISO: $base" || fail "KDE vanilla ausente do ISO: $base"
 done
+# Modulos de configuracao (KCM) que deixam o sistema gerenciavel pelo System Settings
+for kcm in kscreen kgamma bluedevil powerdevil kde-config-sddm kde-config-tablet \
+    plasma-disks plasma-thunderbolt plasma-firewall ufw kde-config-cron cron \
+    kinfocenter kmenuedit; do
+    grep -qx "$kcm" config/packages.list || { fail "KCM/pacote de gestao ausente do ISO: $kcm"; continue; }
+    grep -q "$kcm" packaging/kurani-desktop/DEBIAN/control \
+        && ok "KCM no ISO e no kurani-desktop: $kcm" \
+        || fail "KCM sem dependencia no kurani-desktop: $kcm"
+done
 # Boas-vindas (Python/Qt6), ícones dinâmicos (Live x instalado) e pt-BR primeiro
 if [ -x packaging/kurani-magic/usr/local/bin/kurani-welcome ] \
     && head -1 packaging/kurani-magic/usr/local/bin/kurani-welcome | grep -q python \

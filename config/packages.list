@@ -148,6 +148,23 @@ kwin-x11
 kwin-wayland
 systemsettings
 kscreen
+# Modulos de configuracao (KCM) para deixar tudo gerenciavel nas Configuracoes
+# do Sistema: monitores/brilho (kscreen + powerdevil + kgamma), Bluetooth,
+# energia, tela de login SDDM, tablet Wacom, discos SMART, Thunderbolt,
+# firewall (UFW), tarefas agendadas (cron), informacoes do sistema e menu.
+bluedevil
+powerdevil
+kde-config-sddm
+kde-config-tablet
+kgamma
+plasma-disks
+plasma-thunderbolt
+plasma-firewall
+ufw
+kde-config-cron
+cron
+kinfocenter
+kmenuedit
 plasma-systemmonitor
 kwalletmanager
 breeze-gtk-theme

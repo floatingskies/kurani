@@ -145,6 +145,11 @@ Swap na RAM: <code>zramswap</code> · Sessão/energia: <code>elogind</code>.</p>
     ("hardware", "Drivers, firmwares, jogos e zram", """\
 <h2>Drivers, firmwares, jogos e zram</h2>
 <ul>
+<li><b>Configurações do Sistema:</b> abra pelo menu Iniciar ou por
+<code>systemsettings</code>. Os módulos de monitores e brilho (KScreen e KGAMMA),
+Bluetooth (Bluedevil), energia (Powerdevil), tela de login (SDDM), tablet Wacom,
+discos SMART, Thunderbolt, firewall (UFW), tarefas agendadas (cron),
+informações do sistema (KinFocenter) e editor de menu (KMenuEdit) já vêm no ISO.</li>
 <li><b>NVIDIA:</b> Central Kurani &gt; Hardware &gt; <b>Drivers NVIDIA</b>. Instala
 do backports <code>nvidia-driver</code>, <code>nvidia-settings</code>,
 <code>nvidia-vulkan-icd</code> e <code>firmware-nvidia-gsp</code>.</li>

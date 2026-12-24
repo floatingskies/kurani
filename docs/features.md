@@ -15,6 +15,7 @@ O desktop usa KDE Plasma 6 nos padrões do Breeze, com o pacote `kde-plasma-desk
 Programas do desktop:
 
 - Plasma, Configurações do Sistema, KScreen, SDDM e tema Breeze;
+- Módulos de configuração (KCM) no Configurações do Sistema: monitores e brilho (KScreen, Powerdevil com DDC/CI e KGAMMA), Bluetooth (Bluedevil), energia (Powerdevil), tela de login (SDDM), tablet Wacom, discos SMART, Thunderbolt, firewall (plasma-firewall com UFW), tarefas agendadas (cron), informações do sistema (KinFocenter) e editor de menu (KMenuEdit);
 - gerenciador de rede e de áudio do Plasma, agente Polkit do KDE;
 - Dolphin, Konsole, Kate, KDialog, Spectacle, Ark, Okular, KCalc, KFind, Gwenview, Monitor do Sistema e KWallet;
 - tema GTK Breeze, GVFS, KIO Extras, miniaturas de vídeo e imagem;
