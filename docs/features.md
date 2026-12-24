@@ -171,7 +171,7 @@ Todos podem ser instalados pela Central ou com `apt install`.
 
 - O sistema aparece como Kurani em `motd`, `issue`, `lsb-release`, `os-release`, GRUB, Calamares, Central, boas-vindas e fastfetch. O `os-release` usa `ID=kurani` e `ID_LIKE="devuan debian"` para os scripts continuarem funcionando.
 - Os arquivos de identidade pertencem ao pacote `kurani-base-config` e usam `dpkg-divert` sobre os originais do `base-files`.
-- O KDE Plasma fica nos padrões do Breeze. A única mudança visual é a logo do Kurani no menu Iniciar e na tela de login do SDDM.
+- O KDE Plasma fica nos padrões do Breeze. A única mudança visual é a logo do Kurani no menu Iniciar e na tela de login do SDDM. A logo entra como patch nos próprios temas Breeze e Breeze Dark (arquivos `start-here*` com a logo simbólica, que acompanha o modo claro e o escuro), sem criar um tema de ícones separado.
 - O GRUB usa menu de texto, sem tema visual, com o nome Kurani.
 - Os wallpapers da comunidade ficam no pacote opcional `kurani-wallpapers`, com créditos no nome de cada arquivo. Não entram na ISO padrão. Instale pela Central ou com `apt install kurani-wallpapers`.
 - Calamares com cores corrigidas para o texto ficar legível, e a mesma marca Kurani 13.4.1 - Araçá.

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Kurani - postrm do kurani-base-config
-# Remove as divergências de os-release e devolve os arquivos originais do
-# base-files quando o pacote é removido/purgado.
+# Remove as divergencias de os-release e dos icones do Breeze/Breeze Dark,
+# devolvendo os arquivos originais do base-files e do breeze-icon-theme.
 set -e
 
 case "$1" in
@@ -11,6 +11,19 @@ case "$1" in
                 dpkg-divert --package kurani-base-config \
                     --remove --rename "$f" >/dev/null 2>&1 || true
             fi
+        done
+        for theme in breeze breeze-dark; do
+            for size in 16 22 24 32 64 96; do
+                for name in start-here-kde.svg start-here-kde-symbolic.svg \
+                    start-here-kde-plasma.svg start-here-kde-plasma-symbolic.svg \
+                    start-here.svg start-here-symbolic.svg; do
+                    f="/usr/share/icons/$theme/places/$size/$name"
+                    if dpkg-divert --package kurani-base-config --listpackage "$f" >/dev/null 2>&1; then
+                        dpkg-divert --package kurani-base-config \
+                            --remove --rename "$f" >/dev/null 2>&1 || true
+                    fi
+                done
+            done
         done
         update-rc.d -f zramswap remove >/dev/null 2>&1 || true
         update-rc.d -f kurani-bootcheck remove >/dev/null 2>&1 || true

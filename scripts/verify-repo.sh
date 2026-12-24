@@ -504,13 +504,13 @@ else
 fi
 # KDE vanilla: sem esquemas de cores proprios, sem kurani-look, sem tema forcado
 if [ -s packaging/kurani-base-config/etc/skel/.config/kdeglobals ] \
-    && grep -q '^Theme=Kurani$' packaging/kurani-base-config/etc/skel/.config/kdeglobals \
+    && ! grep -q '^Theme=' packaging/kurani-base-config/etc/skel/.config/kdeglobals \
     && ! grep -q '^ColorScheme=' packaging/kurani-base-config/etc/skel/.config/kdeglobals \
     && ! grep -q '^\[KSplash\]' packaging/kurani-base-config/etc/skel/.config/kdeglobals \
     && [ ! -e packaging/kurani-magic/usr/local/bin/kurani-look ] \
     && [ ! -e packaging/kurani-base-config/usr/share/color-schemes ] \
     && [ ! -e packaging/kurani-base-config/usr/share/konsole ]; then
-    ok "KDE vanilla: kdeglobals so escolhe o tema de icones Kurani (logo no menu), sem esquemas de cor/terminal proprios"
+    ok "KDE vanilla: Breeze padrao (sem tema de icones proprio, sem esquemas de cor/terminal proprios)"
 else
     fail "KDE ainda tem customizacao visual alem da logo (kdeglobals/color-schemes/kurani-look)"
 fi
@@ -729,37 +729,14 @@ grep -q 'Kurani GNU/Linux 13.4.1 - Araçá' packaging/kurani-base-config/etc/mot
     && grep -q 'Araçá' packaging/kurani-calamares/etc/calamares/branding/kurani/branding.desc \
     && ok "motd, issue, Calamares e Central com a versão Kurani 13.4.1 - Araçá" \
     || fail "textos de versão Kurani 13.4.1 - Araçá ausentes (motd/issue/Calamares/Central)"
-# --- Logo do Kurani no menu Iniciar (unica mudanca visual no KDE) ---
-IT="packaging/kurani-base-config/usr/share/icons/Kurani"
-if [ -s "$IT/index.theme" ] && grep -q '^Inherits=breeze,hicolor' "$IT/index.theme"; then
-    ok "tema de ícones Kurani (herda breeze) presente"
+# --- Logo do Kurani nos menus Iniciar: patch nos temas Breeze e Breeze Dark ---
+if [ ! -e packaging/kurani-base-config/usr/share/icons/Kurani ] \
+    && [ ! -e packaging/kurani-base-config/usr/share/icons/KuraniDark ] \
+    && ! grep -q '^Theme=Kurani$' packaging/kurani-base-config/etc/skel/.config/kdeglobals; then
+    ok "tema de icones proprio Kurani removido (usa Breeze/Breeze Dark padrao)"
 else
-    fail "tema de ícones Kurani ausente ou sem Inherits=breeze,hicolor"
+    fail "tema Kurani ainda presente (deve ser patch no Breeze/Breeze Dark)"
 fi
-# Menus Iniciar (Kickoff, Kicker e Dashboard): só SVG apontando para
-# distributor-logo-symbolic.svg (currentColor + ColorScheme-Text = claro/escuro).
-MENU_OK=1
-for n in start-here-kde.svg start-here-kde-symbolic.svg start-here.svg start-here-symbolic.svg; do
-    if [ -L "$IT/scalable/apps/$n" ] && [ "$(readlink "$IT/scalable/apps/$n")" = "/usr/share/icons/hicolor/scalable/apps/distributor-logo-symbolic.svg" ]; then
-        :
-    else
-        fail "ícone do menu Iniciar não aponta para distributor-logo-symbolic.svg: $n"; MENU_OK=0
-    fi
-done
-for d in 22x22 32x32 48x48 64x64 128x128 256x256; do
-    [ ! -d "$IT/$d" ] || { fail "tema Kurani ainda tem PNG fixo $d (encobre o SVG simbólico)"; MENU_OK=0; }
-done
-[ "$MENU_OK" -eq 1 ] && ok "3 menus Iniciar usam distributor-logo-symbolic.svg (SVG simbólico claro/escuro, sem PNG fixo)"
-if grep -q '^\[Icons\]$' packaging/kurani-base-config/etc/skel/.config/kdeglobals \
-    && awk '/^\[Icons\]/{f=1;next} /^\[/{f=0} f && /^Theme=Kurani$/{ok=1} END{exit !ok}' packaging/kurani-base-config/etc/skel/.config/kdeglobals; then
-    ok "kdeglobals: tema Kurani ativo (Breeze + logo nos menus Iniciar)"
-else
-    fail "kdeglobals sem [Icons] Theme=Kurani"
-fi
-[ ! -e packaging/kurani-base-config/usr/share/icons/KuraniDark ] \
-    && ok "tema de ícones extra KuraniDark removido (KDE vanilla)" \
-    || fail "KuraniDark ainda presente"
-# Logo do Kurani em SVG dinâmico (claro/escuro): currentColor + ColorScheme-Text.
 if python3 - <<'PYS'
 import re, os
 from pathlib import Path
@@ -782,13 +759,21 @@ for n in ('kurani-logo.svg','kurani-logo-symbolic.svg','distributor-logo.svg','d
     for base in ('usr/share/icons/hicolor/scalable/apps','usr/share/pixmaps'):
         check_plain(f'{base}/{n}', 'light')
 check_plain('usr/share/icons/hicolor/scalable/apps/distributor-logo-symbolic.svg', 'light')
-sd=root/'usr/share/icons/Kurani/scalable/apps'
-for n in ('start-here-kde.svg','start-here-kde-symbolic.svg','start-here.svg','start-here-symbolic.svg'):
-    p=sd/n
-    tgt='/usr/share/icons/hicolor/scalable/apps/distributor-logo-symbolic.svg'
-    assert p.is_symlink() and os.readlink(p)==tgt, (p, os.readlink(p) if p.is_symlink() else None)
-it=(root/'usr/share/icons/Kurani/index.theme').read_text()
-assert 'Directories=scalable/apps' in it, 'index.theme com dirs fixos'
+# Patch nos temas Breeze (claro -> glifo escuro) e Breeze Dark (escuro -> glifo claro)
+names=('start-here-kde.svg','start-here-kde-symbolic.svg','start-here-kde-plasma.svg',
+       'start-here-kde-plasma-symbolic.svg','start-here.svg','start-here-symbolic.svg')
+for theme, mode in (('breeze','light'), ('breeze-dark','dark')):
+    base=root/f'usr/share/icons/{theme}/places'
+    check_plain(f'usr/share/icons/{theme}/places/22/kurani-logo-symbolic.svg', mode)
+    for size in (16,22,24,32,64,96):
+        for n in names:
+            p=base/str(size)/n
+            assert p.is_symlink() and os.readlink(p)=='../22/kurani-logo-symbolic.svg', (p, os.readlink(p) if p.is_symlink() else None)
+# preinst/postrm desviam os arquivos originais do breeze-icon-theme
+pre=(root/'DEBIAN/preinst').read_text(encoding='utf-8')
+post=(root/'DEBIAN/postrm').read_text(encoding='utf-8')
+assert 'breeze-dark' in pre and 'kurani-orig' in pre and 'dpkg-divert' in pre, 'preinst sem divert do Breeze'
+assert 'breeze-dark' in post and '--remove --rename' in post, 'postrm sem remocao do divert'
 # atalhos da Area de Trabalho com icones distintos (nada repetido)
 icones={}
 for name in ('central-kurani','kurani-help','kurani-rescue','kurani-install'):
@@ -800,9 +785,9 @@ assert len(set(icones.values()))==len(icones), icones
 assert icones['central-kurani']=='system-software-install' and icones['kurani-help']=='help-contents', icones
 PYS
 then
-    ok "logos SVG dinâmicos (currentColor/ColorScheme-Text) e ícones distintos na Área de Trabalho (Central, Ajuda, Recuperação, Instalar)"
+    ok "logo Kurani symbolica (claro/escuro) aplicada como patch no Breeze e no Breeze Dark (menu Iniciar, com dpkg-divert) e ícones distintos na Área de Trabalho"
 else
-    fail "logos SVG dinâmicos ausentes ou ícones repetidos na Área de Trabalho"
+    fail "patch de icones no Breeze/Breeze Dark ausente ou incorreto"
 fi
 # fastfetch no ISO: config do sistema usa o ASCII da raiz (sem logo Debian/Devuan)
 FFCFG="packaging/kurani-base-config/usr/share/kurani/kurani-logo.txt"

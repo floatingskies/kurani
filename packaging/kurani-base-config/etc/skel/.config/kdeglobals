@@ -1,9 +1,6 @@
-# Kurani (kurani-next) - KDE Plasma vanilla (Breeze) com a logo do Kurani no menu.
-# Nada mais e alterado no KDE: cores, fontes, efeitos, painel e temas ficam
-# nos padroes do Plasma 6. O unico ajuste visual e o tema de icones "Kurani",
-# que herda o Breeze e troca apenas o icone do menu Iniciar pela nossa logo.
+# Kurani (kurani-next) - KDE Plasma vanilla (Breeze).
+# Nada e alterado no KDE: cores, fontes, efeitos, painel e temas ficam nos
+# padroes do Plasma 6. A logo do Kurani vem do proprio tema Breeze (e do
+# Breeze Dark), que recebe o icone do menu Iniciar no pacote kurani-base-config.
 [General]
 BrowserApplication=firefox-esr.desktop
-
-[Icons]
-Theme=Kurani

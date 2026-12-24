@@ -1,9 +1,13 @@
 #!/bin/sh
 # Kurani - preinst do kurani-base-config
-# /etc/os-release, /usr/lib/os-release, /etc/issue, /etc/issue.net, /etc/motd
-# e /etc/lsb-release pertencem ao pacote base-files e trazem a marca do
-# Debian/Devuan. Usamos dpkg-divert (conflito inevitável de branding) antes de
-# descompactar os nossos arquivos, preservando os originais como *.debian.
+# 1) /etc/os-release, /usr/lib/os-release, /etc/issue, /etc/issue.net,
+#    /etc/motd e /etc/lsb-release pertencem ao pacote base-files e trazem a
+#    marca do Debian/Devuan. Usamos dpkg-divert antes de descompactar os
+#    nossos arquivos, preservando os originais como *.debian.
+# 2) Os icones do menu Iniciar do tema Breeze e do Breeze Dark sao trocados
+#    pela logo simbolica do Kurani. Como os arquivos originais pertencem a
+#    breeze-icon-theme, cada um e desviado com dpkg-divert (*.kurani-orig)
+#    antes de descompactar os nossos.
 set -e
 
 case "$1" in
@@ -13,6 +17,22 @@ case "$1" in
                 dpkg-divert --package kurani-base-config \
                     --add --divert "$f.debian" --rename "$f" >/dev/null 2>&1 || true
             fi
+        done
+        for theme in breeze breeze-dark; do
+            for size in 16 22 24 32 64 96; do
+                for name in start-here-kde.svg start-here-kde-symbolic.svg \
+                    start-here-kde-plasma.svg start-here-kde-plasma-symbolic.svg \
+                    start-here.svg start-here-symbolic.svg; do
+                    f="/usr/share/icons/$theme/places/$size/$name"
+                    if [ -e "$f" ] || [ -L "$f" ]; then
+                        owner=$(dpkg-divert --listpackage "$f" 2>/dev/null || true)
+                        if [ "$owner" != "kurani-base-config" ]; then
+                            dpkg-divert --package kurani-base-config \
+                                --add --divert "$f.kurani-orig" --rename "$f" >/dev/null 2>&1 || true
+                        fi
+                    fi
+                done
+            done
         done
         ;;
 esac

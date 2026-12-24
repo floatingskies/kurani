@@ -26,7 +26,7 @@ São gerados por `scripts/make-local-pkgs.sh` com `dpkg-deb`. O build instala es
 - `/etc/sysctl.d/99-kurani.conf` e `/etc/sysctl.d/99-kurani-gaming.conf`.
 - `/etc/sudoers.d/kurani-live`, `/etc/live/config.conf.d/10-kurani.conf`, `/etc/sddm.conf.d/10-kurani.conf` e `/etc/flatpak/remotes.d/flathub.flatpakrepo`.
 - Arquivos em `/etc/skel`: atalhos da Área de Trabalho e autostart das boas-vindas.
-- Ícones e logos em `/usr/share/icons` e `/usr/share/pixmaps`.
+- Ícones e logos em `/usr/share/icons` e `/usr/share/pixmaps`. A logo do menu Iniciar é um patch nos temas Breeze e Breeze Dark: o pacote substitui os arquivos `start-here*` com `dpkg-divert` (`*.kurani-orig`) e instala a logo simbólica do Kurani, com cor padrão escura no Breeze e clara no Breeze Dark.
 
 ### `kurani-magic`
 
