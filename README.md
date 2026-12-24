@@ -29,12 +29,13 @@ Pela Central Kurani, com um clique, você instala o que quiser sem deixar o sist
 - Para pagar contas e cuidar do dinheiro: HomeBank, GnuCash, KMyMoney, Calc e Java para o IRPF (pacote `kurani-financas`).
 - Para documentos e benefícios: app Serviços do Brasil, Chromium e Java (pacote `kurani-cidadao`).
 - Programas de escritório, imagem, vídeo e desenvolvimento (pacote `kurani-extras`).
+- Programação: VSCodium (`kurani-vscodium`), Visual Studio Code (`kurani-vscode`), compiladores GCC/Clang (`kurani-compiladores`), Rust (`kurani-rust`), Node.js com TypeScript (`kurani-node`), Go (`kurani-go`), Java (`kurani-java`), Python completo (`kurani-python`), editores (`kurani-editores`) e o conjunto completo (`kurani-programacao`).
 - Recursos para jogos (pacote `kurani-gaming`).
 - Flatpak e Flathub, com a aba Flatpak dentro da Loja (Discover) quando você quiser.
 - Driver NVIDIA e Wi-Fi Broadcom.
 - Codecs de mídia, LibreOffice, TRIM de SSD, wallpapers da comunidade (incluindo a coleção nova) e mais. O pacote `kurani-wallpapers` já vem instalado, com o wallpaper padrão do Kurani e os novos wallpapers no seletor do Plasma.
 
-Também há os metapacotes `kurani-desktop`, `kurani-devel`, `kurani-design`, `kurani-rescue`, `kurani-trabalho`, `kurani-financas`, `kurani-cidadao` e o app `kurani-brasil` no repositório.
+Também há os metapacotes `kurani-desktop`, `kurani-devel`, `kurani-design`, `kurani-rescue`, `kurani-trabalho`, `kurani-financas`, `kurani-cidadao`, `kurani-compiladores`, `kurani-rust`, `kurani-node`, `kurani-go`, `kurani-java`, `kurani-python`, `kurani-vscodium`, `kurani-vscode`, `kurani-programacao`, `kurani-editores` e o app `kurani-brasil` no repositório.
 
 ## Download e instalação
 

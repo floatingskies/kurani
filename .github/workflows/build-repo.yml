@@ -19,6 +19,7 @@ on:
       - "kurani-logo.txt"
       - "scripts/make-local-pkgs.sh"
       - "scripts/build-repo.sh"
+      - "scripts/fetch-thirdparty.sh"
       - "scripts/rebuild-upstream.sh"
       - "scripts/verify-repo.sh"
       - ".github/workflows/build-repo.yml"
@@ -89,13 +90,16 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            apt-utils gnupg gpgv dpkg-dev gzip bzip2 ca-certificates
+            apt-utils gnupg gpgv dpkg-dev gzip bzip2 ca-certificates curl
 
       - name: Baixar .deb recompilados
         uses: actions/download-artifact@v4
         with:
           name: upstream-debs
           path: upstream-pool
+
+      - name: Baixar pacotes oficiais de terceiros (VSCodium e VS Code)
+        run: bash scripts/fetch-thirdparty.sh upstream-pool
 
       - name: Importar chave de assinatura (secret KURANI_GPG_PRIVATE_KEY)
         env:

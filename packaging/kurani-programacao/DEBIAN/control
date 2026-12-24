@@ -1,0 +1,13 @@
+Package: kurani-programacao
+Version: 26.12
+Architecture: all
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 1
+Depends: kurani-devel, kurani-compiladores, kurani-rust, kurani-node, kurani-go, kurani-python, kurani-java
+Section: metapackages
+Priority: optional
+Description: Ambiente completo de programacao no Kurani (metapacote)
+ Junta kurani-devel, kurani-compiladores (GCC, Clang, CMake, Ninja, Meson),
+ kurani-rust (rustc, cargo, clippy), kurani-node (Node.js, npm, TypeScript),
+ kurani-go (golang-go), kurani-python (Python completo) e kurani-java (JDK).
+ Para os editores, instale tambem kurani-vscodium ou kurani-vscode.

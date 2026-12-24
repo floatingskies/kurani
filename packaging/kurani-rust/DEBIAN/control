@@ -1,0 +1,11 @@
+Package: kurani-rust
+Version: 26.12
+Architecture: all
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 1
+Depends: rustc, cargo, rust-clippy, rustfmt
+Section: metapackages
+Priority: optional
+Description: Rust no Kurani: rustc, cargo, clippy e rustfmt (metapacote)
+ Compilador rustc, gerenciador de pacotes e projetos cargo, linter clippy e
+ formatador rustfmt, do repositorio do Devuan/Debian.

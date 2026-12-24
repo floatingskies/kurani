@@ -1,0 +1,11 @@
+Package: kurani-vscode
+Version: 26.12
+Architecture: all
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 1
+Depends: code, git
+Section: metapackages
+Priority: optional
+Description: Visual Studio Code da Microsoft (metapacote)
+ Instala o Visual Studio Code oficial (pacote code), com Git. O uso segue a
+ licenca e os termos da Microsoft para o VS Code.

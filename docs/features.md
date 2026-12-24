@@ -79,7 +79,7 @@ Alguns comandos que a Central usa:
 | Kernel LTS | `apt-get install -y -t excalibur linux-image-amd64 linux-headers-amd64` e `update-grub` |
 | LibreOffice Fresh | `libreoffice-writer`, `calc`, `impress`, `draw`, `gtk3` e `l10n-pt-br` pelo backports |
 | Loja de aplicativos | abre `/usr/bin/plasma-discover` (KDE Discover) |
-| Catálogo da Loja | `apt-get update` + `appstreamcli refresh-cache --force` |
+| Catálogo da Loja | `apt-get update` + `kurani-appstream-sync` (ou `appstreamcli refresh-cache --force`) |
 | Flatpak | `apt-get install -y flatpak plasma-discover-backend-flatpak` e adiciona o Flathub |
 | Extras | `apt-get install -y kurani-extras` |
 | Serviços do Brasil | abre `kurani-brasil` (atalhos para bancos, Caixa, FGTS, INSS, Gov.br, IRPF, MEI, Correios, Consumidor e WhatsApp Web) |
@@ -91,6 +91,16 @@ Alguns comandos que a Central usa:
 | Wallpaper do Plasma no SDDM | `kurani-wallpaper-sync` (copia o wallpaper atual do Plasma para o SDDM Breeze, mantendo a logo) |
 | Migrar 13.4.1 → 26.12 | `kurani-migrate` (corrige o repositório, roda `apt full-upgrade`, garante wallpapers, sincroniza o SDDM e confere a versão, sem reinstalar) |
 | Desenvolvimento | `apt-get install -y kurani-devel` |
+| Compiladores | `apt-get install -y kurani-compiladores` (GCC, Clang, CMake, Ninja, Meson, GDB, Valgrind) |
+| Rust | `apt-get install -y kurani-rust` (rustc, cargo, clippy, rustfmt) |
+| Node.js | `apt-get install -y kurani-node` (nodejs, npm, TypeScript) |
+| Go | `apt-get install -y kurani-go` (golang-go) |
+| Java | `apt-get install -y kurani-java` (JDK 21) |
+| Python | `apt-get install -y kurani-python` (python3-full, dev, pip, venv, tk, ipython3) |
+| VSCodium | `apt-get install -y kurani-vscodium` (pacote codium, do repositório) |
+| VS Code | `apt-get install -y kurani-vscode` (pacote code oficial, do repositório) |
+| Programação completa | `apt-get install -y kurani-programacao` (todas as linguagens e compiladores) |
+| Editores | `apt-get install -y kurani-editores` (Neovim, micro, Vim, Kate) |
 | Design | `apt-get install -y kurani-design` |
 | TRIM | `fstrim -av` |
 | Reparar pacotes | `apt-get update`, `dpkg --configure -a`, `apt-get install -f`, `apt-get autoremove --purge` |
@@ -236,6 +246,16 @@ Os pacotes do repositório:
 - `kurani-desktop`: Central, Calamares, repositório e proteção;
 - `kurani-extras`: LibreOffice Fresh, GIMP, Inkscape, Krita, Blender, Kdenlive, OBS Studio e desenvolvimento;
 - `kurani-devel`: git, build-essential, cmake, gdb, Python 3 com pip e venv, jq, tree, shellcheck e vim-tiny;
+- `kurani-compiladores`: GCC, G++, Clang, LLD, LLDB, make, CMake, Ninja, Meson, Autotools, pkg-config, GDB, Valgrind, ccache e strace;
+- `kurani-rust`: rustc, cargo, rust-clippy e rustfmt;
+- `kurani-node`: nodejs, npm e node-typescript;
+- `kurani-go`: golang-go;
+- `kurani-java`: default-jdk (JDK 21);
+- `kurani-python`: python3-full, python3-dev, pip, venv, Tkinter e IPython;
+- `kurani-vscodium`: VSCodium (pacote `codium`, licença MIT), com Git;
+- `kurani-vscode`: Visual Studio Code oficial (pacote `code`), com Git;
+- `kurani-programacao`: junta kurani-devel, compiladores, Rust, Node.js, Go, Python e Java;
+- `kurani-editores`: Neovim, micro, Vim, source-highlight e Kate;
 - `kurani-design`: GIMP, Inkscape, Krita, Blender, Kdenlive e OBS Studio;
 - `kurani-rescue`: ferramentas de recuperação;
 - `kurani-trabalho`, `kurani-financas` e `kurani-cidadao`: trabalho, finanças e cidadania;

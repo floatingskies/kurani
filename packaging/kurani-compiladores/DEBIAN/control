@@ -1,0 +1,12 @@
+Package: kurani-compiladores
+Version: 26.12
+Architecture: all
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 1
+Depends: build-essential, gcc, g++, make, cmake, ninja-build, meson, pkg-config, autoconf, automake, libtool, clang, lld, lldb, gdb, valgrind, ccache, strace
+Section: metapackages
+Priority: optional
+Description: Compiladores e ferramentas de build no Kurani (metapacote)
+ GCC/G++, Clang/LLD/LLDB, make, CMake, Ninja, Meson, Autotools, pkg-config,
+ GDB, Valgrind, ccache e strace. Base completa para compilar C, C++, Rust e
+ outros projetos a partir do codigo-fonte.

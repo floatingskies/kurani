@@ -93,7 +93,7 @@ CMDS=(
     "apt-get install -y kurani-wallpapers"
     "apt-get autoremove --purge -y"
     "apt-get clean"
-    "if command -v appstreamcli >/dev/null 2>&1; then appstreamcli refresh-cache --force >/dev/null 2>&1 || true; fi"
+    "if command -v kurani-appstream-sync >/dev/null 2>&1; then kurani-appstream-sync >/dev/null 2>&1 || true; elif command -v appstreamcli >/dev/null 2>&1; then appstreamcli refresh-cache --force >/dev/null 2>&1 || true; fi"
 )
 
 if [ "$DRY" -eq 1 ]; then
@@ -163,7 +163,9 @@ done
 run_cmd "apt-get install -y kurani-wallpapers"
 run_cmd "apt-get autoremove --purge -y"
 run_cmd "apt-get clean"
-if command -v appstreamcli >/dev/null 2>&1; then
+if command -v kurani-appstream-sync >/dev/null 2>&1; then
+    kurani-appstream-sync >/dev/null 2>&1 || true
+elif command -v appstreamcli >/dev/null 2>&1; then
     appstreamcli refresh-cache --force >/dev/null 2>&1 || true
 fi
 

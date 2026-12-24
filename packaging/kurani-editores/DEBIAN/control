@@ -1,0 +1,12 @@
+Package: kurani-editores
+Version: 26.12
+Architecture: all
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 1
+Depends: neovim, micro, source-highlight, vim, kate
+Section: metapackages
+Priority: optional
+Description: Editores de texto e codigo no Kurani (metapacote)
+ Neovim, micro, Vim, source-highlight (destaque de sintaxe) e Kate, alem do
+ editor grafico do KDE. Para VS Code ou VSCodium, use kurani-vscode ou
+ kurani-vscodium.

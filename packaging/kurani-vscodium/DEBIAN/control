@@ -1,0 +1,12 @@
+Package: kurani-vscodium
+Version: 26.12
+Architecture: all
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 1
+Depends: codium, git
+Section: metapackages
+Priority: optional
+Description: VSCodium: VS Code livre e sem telemetria (metapacote)
+ Instala o VSCodium (pacote codium, do projeto VSCodium, licenca MIT), editor
+ baseado no VS Code sem telemetria da Microsoft, com Git e extensoes do
+ catalogo Open VSX.

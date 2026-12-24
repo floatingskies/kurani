@@ -11,7 +11,9 @@
 # 3) O papel de parede padrao do Breeze, do Breeze Dark e do Breeze Twilight
 #    no Plasma (look-and-feel e tema do Plasma) passa a ser o wallpaper do
 #    Kurani. Os originais pertencem ao plasma-workspace-data e ao
-#    plasma-desktoptheme, e tambem sao desviados com dpkg-divert.
+    #    plasma-desktoptheme, e tambem sao desviados com dpkg-divert.
+# 4) O Kurani usa so X11 (kwin-x11). A sessao Wayland do Plasma, que pertence
+#    ao plasma-workspace, e desviada para nao aparecer no SDDM.
 set -e
 
 case "$1" in
@@ -50,6 +52,14 @@ case "$1" in
                     dpkg-divert --package kurani-base-config \
                         --add --divert "$f.kurani-orig" --rename "$f" >/dev/null 2>&1 || true
                 fi
+            fi
+        done
+        # Sessao Wayland do SDDM: o Kurani usa somente X11 (kwin-x11).
+        for f in /usr/share/wayland-sessions/plasma.desktop; do
+            owner=$(dpkg-divert --listpackage "$f" 2>/dev/null || true)
+            if [ "$owner" != "kurani-base-config" ]; then
+                dpkg-divert --package kurani-base-config \
+                    --add --divert "$f.kurani-orig" --rename "$f" >/dev/null 2>&1 || true
             fi
         done
         ;;

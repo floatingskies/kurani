@@ -25,6 +25,7 @@ import shutil
 import socket
 import subprocess
 import sys
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -237,7 +238,7 @@ ACTIONS = [
         "icon": "view-refresh",
         "badge": "Loja",
         "pkgs": ["appstream"],
-        "cmd": "apt-get update && (command -v appstreamcli >/dev/null 2>&1 && appstreamcli refresh-cache --force || true) && echo \"Catálogo da Loja atualizado. Abra a Loja (Discover) para ver os programas.\"",
+        "cmd": "apt-get update && (command -v kurani-appstream-sync >/dev/null 2>&1 && kurani-appstream-sync || { command -v appstreamcli >/dev/null 2>&1 && appstreamcli refresh-cache --force; } || true) && echo \"Catálogo da Loja atualizado. Abra a Loja (Discover) para ver os programas.\"",
     },
     {
         "id": "codecs",
@@ -318,6 +319,57 @@ ACTIONS = [
         "badge": "Metapacote",
         "pkgs": ["kurani-design"],
         "cmd": "apt-get update && apt-get install -y kurani-design",
+    },
+    # ---------------- Programacao (editores, compiladores e linguagens) ----------------
+    {
+        "id": "vscodium",
+        "title": "VSCodium (VS Code livre)",
+        "desc": "Editor livre baseado no VS Code, sem telemetria da Microsoft, com Git e extensoes do catalogo Open VSX. Instala o pacote codium do repositorio Kurani.",
+        "cat": "apps",
+        "icon": "accessories-text-editor",
+        "badge": "Editor",
+        "pkgs": ["codium"],
+        "cmd": "apt-get update && apt-get install -y codium",
+    },
+    {
+        "id": "vscode",
+        "title": "Visual Studio Code",
+        "desc": "Editor oficial da Microsoft (pacote code), com Git. O uso segue a licenca e os termos da Microsoft para o VS Code.",
+        "cat": "apps",
+        "icon": "accessories-text-editor",
+        "badge": "Editor",
+        "pkgs": ["code"],
+        "cmd": "apt-get update && apt-get install -y code",
+    },
+    {
+        "id": "compiladores",
+        "title": "Compiladores e build (GCC, Clang)",
+        "desc": "Metapacote kurani-compiladores: GCC, G++, Clang, LLD, LLDB, make, CMake, Ninja, Meson, Autotools, pkg-config, GDB, Valgrind, ccache e strace.",
+        "cat": "apps",
+        "icon": "applications-engineering",
+        "badge": "Metapacote",
+        "pkgs": ["kurani-compiladores"],
+        "cmd": "apt-get update && apt-get install -y kurani-compiladores",
+    },
+    {
+        "id": "rust",
+        "title": "Rust (rustc, cargo, clippy)",
+        "desc": "Metapacote kurani-rust: compilador rustc, gerenciador de projetos cargo, linter clippy e formatador rustfmt.",
+        "cat": "apps",
+        "icon": "applications-engineering",
+        "badge": "Metapacote",
+        "pkgs": ["kurani-rust"],
+        "cmd": "apt-get update && apt-get install -y kurani-rust",
+    },
+    {
+        "id": "devcompleto",
+        "title": "Programacao completa (linguagens)",
+        "desc": "Metapacote kurani-programacao: base de desenvolvimento, compiladores C/C++ e Clang, Rust, Node.js com TypeScript, Go, Python completo e Java (JDK). Nao inclui VSCode/VSCodium; instale-os nas acoes acima.",
+        "cat": "apps",
+        "icon": "applications-development",
+        "badge": "Metapacote",
+        "pkgs": ["kurani-programacao"],
+        "cmd": "apt-get update && apt-get install -y kurani-programacao",
     },
     # ---------------- Brasil (trabalho, contas e cidadania) ----------------
     {
@@ -626,9 +678,39 @@ def run_gui():
             return "SysVinit"
         return comm or "?"
 
+    PKG_CACHE_TTL = 30
+
+    def installed_packages(force=False):
+        """Le em uma unica chamada os pacotes instalados (rapido).
+        Retorna None se o dpkg-query falhar (para usar o modo individual)."""
+        cache = installed_packages.__dict__
+        if (not force and cache.get("data") is not None
+                and (time.monotonic() - cache.get("stamp", 0.0)) < PKG_CACHE_TTL):
+            return cache["data"]
+        try:
+            res = subprocess.run(
+                ["dpkg-query", "-W", "-f=${Package} ${Status}\\n"],
+                capture_output=True, text=True, timeout=8, check=False,
+            )
+            if res.returncode != 0:
+                return cache.get("data")
+            data = set()
+            for line in res.stdout.splitlines():
+                parts = line.split()
+                if len(parts) >= 4 and parts[-3:] == ["install", "ok", "installed"]:
+                    data.add(parts[0])
+            cache["data"] = data
+            cache["stamp"] = time.monotonic()
+            return data
+        except (OSError, subprocess.SubprocessError):
+            return cache.get("data")
+
     def pkg_installed(name):
         if not name:
             return None
+        data = installed_packages()
+        if data is not None:
+            return name in data
         status = run_quiet(
             ["dpkg-query", "-W", "-f=${Status}", name], timeout=2,
         )
@@ -692,6 +774,21 @@ def run_gui():
                 scheme = hints.colorScheme()
                 if scheme == Qt.ColorScheme.Dark:
                     return True
+                if scheme == Qt.ColorScheme.Light:
+                    return False
+        except Exception:
+            pass
+        # Reserva: le a cor de fundo das janelas no kdeglobals do Plasma.
+        try:
+            section = ""
+            for line in read_file(os.path.expanduser("~/.config/kdeglobals")).splitlines():
+                line = line.strip()
+                if line.startswith("["):
+                    section = line
+                elif section == "[Colors:Window]" and line.startswith("BackgroundNormal="):
+                    rgb = line.split("=", 1)[1].split(",")[:3]
+                    r, g, b = (int(x) for x in rgb)
+                    return (0.299 * r + 0.587 * g + 0.114 * b) < 128
         except Exception:
             pass
         return False
@@ -718,7 +815,9 @@ def run_gui():
             sb_tool_border, sb_tool_bg = "rgba(31,111,158,0.32)", "rgba(255,255,255,0.65)"
             sb_tool_hover, sb_tool_disabled = "rgba(31,111,158,0.14)", "#8fa3b3"
         return f"""
-        QMainWindow, QWidget#root {{ background: {bg}; }}
+        QMainWindow, QWidget#root, QDialog, QMessageBox {{ background: {bg}; }}
+        QWidget#cardsHost, QWidget#sideHost {{ background: transparent; }}
+        QScrollArea, QScrollArea > QWidget > QWidget {{ background: transparent; }}
         QWidget {{ color: {text}; font-size: 10pt; }}
         QFrame#sidebar {{
             background: qlineargradient(x1:0,y1:0,x2:0,y2:1,
@@ -739,7 +838,7 @@ def run_gui():
         QPushButton#nav:hover {{ background: {sb_hover}; }}
         QPushButton#nav:checked {{ background: {sb_checked}; color: {sb_checked_fg}; }}
         QPushButton#tool {{
-            text-align: left; padding: 8px 12px; border-radius: 8px;
+            text-align: left; padding: 7px 12px; border-radius: 8px;
             border: 1px solid {sb_tool_border}; color: {sb_fg};
             background: {sb_tool_bg};
         }}
@@ -792,22 +891,34 @@ def run_gui():
             padding: 8px;
         }}
         QScrollArea {{ border: none; background: transparent; }}
-        QScrollBar:vertical {{ background: transparent; width: 10px; margin: 2px; }}
-        QScrollBar::handle:vertical {{ background: {border}; border-radius: 4px; min-height: 28px; }}
+        QScrollBar:vertical {{ background: transparent; width: 10px; margin: 2px; border: none; }}
+        QScrollBar::handle:vertical {{ background: {muted}; border-radius: 4px; min-height: 28px; }}
+        QScrollBar::handle:vertical:hover {{ background: {sb_accent}; }}
+        QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{
+            height: 0px; width: 0px; background: none; border: none;
+        }}
+        QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {{ background: transparent; }}
+        QScrollBar::up-arrow:vertical, QScrollBar::down-arrow:vertical {{
+            width: 0px; height: 0px; background: none;
+        }}
         QStatusBar {{ color: {muted}; }}
         QListWidget#navList {{
             background: transparent; border: none; outline: none; color: {sb_fg};
         }}
         QListWidget#navList QScrollBar:vertical {{
-            width: 6px; margin: 2px 0; background: transparent;
+            width: 6px; margin: 2px 0; background: transparent; border: none;
         }}
         QListWidget#navList QScrollBar::handle:vertical {{
             background: {sb_accent}; border-radius: 3px; min-height: 24px;
         }}
         QListWidget#navList QScrollBar::add-line:vertical,
-        QListWidget#navList QScrollBar::sub-line:vertical {{ height: 0px; }}
+        QListWidget#navList QScrollBar::sub-line:vertical {{
+            height: 0px; width: 0px; background: none; border: none;
+        }}
+        QListWidget#navList QScrollBar::add-page:vertical,
+        QListWidget#navList QScrollBar::sub-page:vertical {{ background: transparent; }}
         QListWidget#navList::item {{
-            padding: 11px 14px; border-radius: 9px; margin: 3px 0;
+            padding: 7px 13px; border-radius: 9px; margin: 1px 0;
             font-weight: 600;
         }}
         QListWidget#navList::item:hover {{ background: {sb_hover}; }}
@@ -865,8 +976,7 @@ def run_gui():
             desc.setObjectName("cardDesc")
             desc.setWordWrap(True)
             desc.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
-            desc.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.MinimumExpanding)
-            desc.setMinimumHeight(0)
+            desc.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
             desc.setTextInteractionFlags(Qt.TextInteractionFlag.NoTextInteraction)
             desc.setToolTip(action["desc"])
             layout.addWidget(desc, 1)
@@ -886,29 +996,6 @@ def run_gui():
             hint.setToolTip("Clique para ver o comando real antes de executar")
             bottom.addWidget(hint)
             layout.addLayout(bottom)
-
-        def _fit_description(self):
-            """Ajusta a altura da descricao ao texto quebrado na largura atual."""
-            if not hasattr(self, "desc"):
-                return
-            # 32 px de margem interna (16+16) + 2 px de borda: evita cortar
-            # a ultima linha (ex.: "nada.") quando o cartao cresce.
-            width = max(120, self.width() - 34)
-            height = self.desc.heightForWidth(width)
-            if height > 0:
-                target = height + 2
-                if self.desc.minimumHeight() != target:
-                    self.desc.setMinimumHeight(target)
-                    self.desc.updateGeometry()
-                    self.updateGeometry()
-
-        def showEvent(self, event):  # noqa: N802 (API Qt)
-            super().showEvent(event)
-            QTimer.singleShot(0, self._fit_description)
-
-        def resizeEvent(self, event):  # noqa: N802 (API Qt)
-            super().resizeEvent(event)
-            self._fit_description()
 
         def _state(self):
             if self.action.get("tool") or self.action.get("internal"):
@@ -1072,9 +1159,12 @@ def run_gui():
             self.dark = is_dark_scheme()
             self.current_cat = "inicio"
             self.search_text = ""
+            self.cards = []
+            self._cols = None
 
             root = QWidget()
             root.setObjectName("root")
+            root.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
             self.setCentralWidget(root)
             root_layout = QHBoxLayout(root)
             root_layout.setContentsMargins(0, 0, 0, 0)
@@ -1084,9 +1174,20 @@ def run_gui():
             sidebar = QFrame()
             sidebar.setObjectName("sidebar")
             sidebar.setFixedWidth(250)
-            side = QVBoxLayout(sidebar)
-            side.setContentsMargins(16, 18, 16, 16)
-            side.setSpacing(8)
+            side_outer = QVBoxLayout(sidebar)
+            side_outer.setContentsMargins(0, 0, 0, 0)
+            side_outer.setSpacing(0)
+            side_scroll = QScrollArea()
+            side_scroll.setWidgetResizable(True)
+            side_scroll.setFrameShape(QFrame.Shape.NoFrame)
+            side_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+            side_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+            side_host = QWidget()
+            side_host.setObjectName("sideHost")
+            side_host.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+            side = QVBoxLayout(side_host)
+            side.setContentsMargins(16, 16, 16, 14)
+            side.setSpacing(6)
 
             brand_row = QHBoxLayout()
             brand_row.setSpacing(10)
@@ -1121,8 +1222,8 @@ def run_gui():
             self.nav.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
             # Rolagem vertical apenas quando falta espaco: sem overflow a barra
             # fica invisivel porque a lista tem exatamente a altura do conteudo.
-            self.nav.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
-            self.nav.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Maximum)
+            self.nav.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+            self.nav.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
             self._fit_nav()
             side.addWidget(self.nav)
 
@@ -1155,6 +1256,8 @@ def run_gui():
             foot.setToolTip(f"Kernel {kernel_version()} · {init_state()}")
             side.addWidget(foot)
 
+            side_scroll.setWidget(side_host)
+            side_outer.addWidget(side_scroll)
             root_layout.addWidget(sidebar)
 
             # ---------------- Conteúdo ----------------
@@ -1167,15 +1270,25 @@ def run_gui():
             top_row.setSpacing(10)
             self.search = QLineEdit()
             self.search.setObjectName("search")
+            self.search.setMinimumWidth(140)
             self.search.setPlaceholderText("Buscar ações…  (Ctrl+F)  ex.: kernel, zram, impressora, flatpak")
             self.search.setClearButtonEnabled(True)
             self.search.textChanged.connect(self.on_search)
             top_row.addWidget(self.search, 1)
 
-            pill = QLabel(f"{os_info().get('PRETTY_NAME', 'Kurani')} · Kernel {kernel_version()} · SysVinit")
+            pill = QLabel(f"{os_info().get('PRETTY_NAME', 'Kurani')} · {init_state()}")
             pill.setObjectName("pill")
+            pill.setToolTip(f"Kernel {kernel_version()} · {init_state()} · sem systemd")
             pill.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
             top_row.addWidget(pill)
+
+            btn_refresh = QPushButton("Atualizar")
+            btn_refresh.setObjectName("secondary")
+            btn_refresh.setCursor(Qt.CursorShape.PointingHandCursor)
+            btn_refresh.setToolTip("Recarrega o estado dos pacotes e a lista de ações (F5)")
+            btn_refresh.clicked.connect(self.refresh_all)
+            top_row.addWidget(btn_refresh)
+
             content_layout.addLayout(top_row)
 
             self.page_title = QLabel()
@@ -1190,6 +1303,8 @@ def run_gui():
             self.scroll.setWidgetResizable(True)
             self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
             self.cards_host = QWidget()
+            self.cards_host.setObjectName("cardsHost")
+            self.cards_host.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
             self.cards_grid = QGridLayout(self.cards_host)
             self.cards_grid.setContentsMargins(0, 4, 6, 10)
             self.cards_grid.setHorizontalSpacing(14)
@@ -1213,21 +1328,19 @@ def run_gui():
             # Atalhos
             QShortcut(QKeySequence("Ctrl+F"), self, activated=self.focus_search)
             QShortcut(QKeySequence("Escape"), self, activated=self.clear_search)
-            QShortcut(QKeySequence("F5"), self, activated=self.rebuild_cards)
+            QShortcut(QKeySequence("F5"), self, activated=self.refresh_all)
 
             self.nav.setCurrentRow(0)
 
         def _fit_nav(self):
-            """Deixa a lista da lateral com a altura exata do conteudo.
-            Sem overflow a scrollbar vertical nao aparece; com overflow o
-            Qt mostra a barra (AsNeeded). Recalcula ao redimensionar."""
+            """Deixa a lista da lateral com a altura exata do conteudo, sem
+            barra de rolagem. Se a janela ficar baixa, a lateral toda rola."""
             if not hasattr(self, "nav"):
                 return
             total = sum(self.nav.sizeHintForRow(i) for i in range(self.nav.count()))
             total += 2 * self.nav.frameWidth() + 8
-            self.nav.setMaximumHeight(total)
-            self.nav.setMinimumHeight(min(total, 150))
-            self.nav.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+            if self.nav.height() != total:
+                self.nav.setFixedHeight(total)
 
         def showEvent(self, event):  # noqa: N802 (API Qt)
             super().showEvent(event)
@@ -1244,6 +1357,12 @@ def run_gui():
 
         def status(self, msg):
             self.statusBar().showMessage(msg, 6000)
+
+        def refresh_all(self):
+            """Recarrega o estado dos pacotes e redesenha a lista atual."""
+            installed_packages(force=True)
+            self.rebuild_cards()
+            self.status("Estados dos pacotes e lista atualizados.")
 
         def on_nav(self, row):
             if row < 0:
@@ -1294,24 +1413,47 @@ def run_gui():
                         self.page_desc.setText(desc)
                         break
 
-        def rebuild_cards(self):
+        def clear_cards(self):
+            self.cards = []
             while self.cards_grid.count():
                 item = self.cards_grid.takeAt(0)
                 w = item.widget()
                 if w is not None:
+                    w.setParent(None)
                     w.deleteLater()
+
+        def column_count(self):
+            return 2 if self.width() < 1180 else 3
+
+        def reflow_cards(self, force=False):
+            """Reorganiza os cartoes nas colunas certas, sem recria-los."""
+            cols = self.column_count()
+            if not force and cols == self._cols:
+                return
+            self._cols = cols
+            for card in self.cards:
+                self.cards_grid.removeWidget(card)
+            for c in range(self.cards_grid.columnCount()):
+                self.cards_grid.setColumnStretch(c, 0)
+            for idx, card in enumerate(self.cards):
+                self.cards_grid.addWidget(card, idx // cols, idx % cols)
+            for c in range(cols):
+                self.cards_grid.setColumnStretch(c, 1)
+            rows = (len(self.cards) + cols - 1) // cols if self.cards else 0
+            for r in range(self.cards_grid.rowCount()):
+                self.cards_grid.setRowStretch(r, 1 if r == rows else 0)
+
+        def rebuild_cards(self):
+            self.clear_cards()
             acts = self.visible_actions()
             self.update_header(len(acts))
             self.empty_label.setVisible(len(acts) == 0)
             self.scroll.setVisible(len(acts) > 0)
-            cols = 2 if self.width() < 1180 else 3
-            for idx, act in enumerate(acts):
+            for act in acts:
                 card = ActionCard(act)
                 card.clicked.connect(self.open_action)
-                self.cards_grid.addWidget(card, idx // cols, idx % cols)
-            for c in range(cols):
-                self.cards_grid.setColumnStretch(c, 1)
-            self.cards_grid.setRowStretch(self.cards_grid.rowCount() + 1, 1)
+                self.cards.append(card)
+            self.reflow_cards(force=True)
 
         def launch_tool_ui(self, path):
             ok, msg = launch_tool(path)
@@ -1336,7 +1478,9 @@ def run_gui():
                 return
             dlg = CommandDialog(act, self)
             dlg._toast = self.status
-            dlg.exec()
+            if dlg.exec() == QDialog.DialogCode.Accepted:
+                installed_packages(force=True)
+                self.rebuild_cards()
 
         def show_about(self):
             box = QMessageBox(self)
@@ -1390,7 +1534,7 @@ def run_gui():
             super().resizeEvent(event)
             self._fit_nav()
             if hasattr(self, "cards_grid"):
-                self.rebuild_cards()
+                self.reflow_cards()
 
     app = QApplication(sys.argv)
     app.setApplicationName("central-kurani")

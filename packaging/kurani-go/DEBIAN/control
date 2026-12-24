@@ -1,0 +1,10 @@
+Package: kurani-go
+Version: 26.12
+Architecture: all
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 1
+Depends: golang-go
+Section: metapackages
+Priority: optional
+Description: Go (golang-go) no Kurani (metapacote)
+ Instala o compilador Go, ferramentas e biblioteca padrao (golang-go).

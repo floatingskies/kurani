@@ -1,0 +1,11 @@
+Package: kurani-java
+Version: 26.12
+Architecture: all
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 1
+Depends: default-jdk
+Section: metapackages
+Priority: optional
+Description: Java (JDK 21) no Kurani (metapacote)
+ Instala o JDK padrao do sistema (javac, java, jar e ferramentas), util para
+ desenvolvimento, Android, Minecraft e programas do governo e do IRPF.

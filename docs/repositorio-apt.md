@@ -13,7 +13,11 @@ O Kurani tem um repositório de programas próprio, assinado, publicado no GitHu
 
 1. **Pacotes do Kurani**, gerados a partir de `packaging/`:
    - `kurani-base-config`, `kurani-magic`, `kurani-calamares`, `kurani-archive-keyring`, `kurani-repo` e `kurani-apt-guard`;
-   - `kurani-desktop`, `kurani-extras`, `kurani-gaming`, `kurani-devel`, `kurani-design`, `kurani-rescue`, `kurani-trabalho`, `kurani-financas`, `kurani-cidadao` e `kurani-brasil`.
+   - `kurani-desktop`, `kurani-extras`, `kurani-gaming`, `kurani-devel`, `kurani-design`, `kurani-rescue`, `kurani-trabalho`, `kurani-financas`, `kurani-cidadao` e `kurani-brasil`;
+   - programação e editores: `kurani-compiladores`, `kurani-rust`, `kurani-node`, `kurani-go`, `kurani-java`, `kurani-python`, `kurani-vscodium`, `kurani-vscode`, `kurani-programacao` e `kurani-editores`.
+3. **Editores de terceiros**, baixados pelo `scripts/fetch-thirdparty.sh` no CI para o pool do repositório:
+   - `codium` (VSCodium, licença MIT);
+   - `code` (Visual Studio Code oficial da Microsoft).
 2. **Versões recompiladas de programas do Devuan**, listadas em `upstream/rebuild.conf`, com patches em `upstream/patches/`. Elas recebem a versão `<versão>+kurani1`. Hoje são:
    - `nano`, com números de linha, autoindentação, mouse, quebra de linha, barra de status e tabulação de 4 espaços por padrão;
    - `fastfetch`, com a logo do Kurani aparecendo no lugar da logo padrão.
@@ -75,6 +79,16 @@ sudo apt install kurani-extras    # LibreOffice Fresh, GIMP, Inkscape, Krita, Bl
 sudo apt install kurani-gaming    # GameMode, MangoHud, GOverlay, vkBasalt, Vulkan, Mesa, Wine e ajuste de jogos
 sudo apt install kurani-devel     # git, build-essential, cmake, gdb, Python 3, jq, shellcheck
 sudo apt install kurani-design    # GIMP, Inkscape, Krita, Blender, Kdenlive e OBS Studio
+sudo apt install kurani-compiladores # GCC, Clang, CMake, Ninja, Meson, GDB, Valgrind
+sudo apt install kurani-rust      # rustc, cargo, clippy e rustfmt
+sudo apt install kurani-node      # Node.js, npm e TypeScript
+sudo apt install kurani-go        # Go (golang-go)
+sudo apt install kurani-java      # Java (JDK 21)
+sudo apt install kurani-python    # Python completo (full, dev, pip, venv, tk, ipython3)
+sudo apt install kurani-vscodium  # VSCodium (codium), editor livre sem telemetria
+sudo apt install kurani-vscode    # Visual Studio Code oficial da Microsoft (code)
+sudo apt install kurani-programacao # todas as linguagens e compiladores
+sudo apt install kurani-editores  # Neovim, micro, Vim, source-highlight e Kate
 sudo apt install kurani-rescue    # GParted, TestDisk, smartmontools, ddrescue, partclone, fsarchiver, memtest86+ e Timeshift
 sudo apt install kurani-trabalho  # Thunderbird pt-BR, LibreOffice, Simple Scan/sane-airscan, Remmina, FileZilla, KDE Connect, PDF Arranger, impressoras
 sudo apt install kurani-financas  # HomeBank, GnuCash, KMyMoney, LibreOffice Calc, PDF Arranger e Java (IRPF)

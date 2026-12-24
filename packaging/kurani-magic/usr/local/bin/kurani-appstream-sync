@@ -1,0 +1,251 @@
+#!/usr/bin/env bash
+# Kurani (kurani-next) - kurani-appstream-sync
+# ---------------------------------------------------------------------------
+# O Devuan (base do Kurani) nao publica os metadados AppStream (DEP-11) que
+# a Loja (KDE Discover) usa para listar programas, categorias e icones.
+# Este script baixa os metadados do Debian equivalente (excalibur -> trixie),
+# marca o componente do sistema como Kurani e reconstroi o cache AppStream.
+# Assim a Loja mostra os programas normalmente, sem systemd e sem Flatpak.
+#
+# Uso:
+#   kurani-appstream-sync            baixa/atualiza metadados e icones e
+#                                    reconstroi o cache do Discover
+#   kurani-appstream-sync --dry-run  mostra o que sera feito, sem executar
+#   kurani-appstream-sync --help
+# ---------------------------------------------------------------------------
+set -u
+
+DRY=0
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --dry-run) DRY=1; shift ;;
+        --text|--yes|-y) shift ;;
+        -h|--help) DRY=2; shift ;;
+        *) echo "ERRO: opcao desconhecida: $1 (use --dry-run ou --help)" >&2; exit 2 ;;
+    esac
+done
+
+if [ "$DRY" -eq 2 ]; then
+    cat <<'EOF'
+kurani-appstream-sync - conserta/atualiza o catalogo de programas da Loja (Discover)
+  kurani-appstream-sync            baixa os metadados AppStream (DEP-11) do Debian
+                                   equivalente, instala os icones e reconstroi o cache
+  kurani-appstream-sync --dry-run  so mostra os comandos e os enderecos usados
+Requer root (sudo). Os pacotes continuam vindo dos repositorios do Kurani/Devuan;
+apenas os catalogo (nomes, descricoes, categorias e icones) vem do Debian.
+EOF
+    exit 0
+fi
+
+CACHE_DIR="/var/lib/swcatalog/yaml"
+ICON_DIR="/var/lib/swcatalog/icons"
+COMPONENTS=(main contrib non-free non-free-firmware)
+SIZES=(64x64 128x128)
+
+os_field() {
+    local key="$1" val=""
+    if [ -r /etc/os-release ]; then
+        val="$(sed -n "s/^${key}=//p" /etc/os-release | head -n 1 | tr -d '"')"
+    fi
+    printf '%s' "$val"
+}
+
+# Suite do Debian equivalente (o Devuan reconstroi os pacotes do Debian).
+DEB_SUITE="$(os_field DEBIAN_CODENAME)"
+if [ -z "$DEB_SUITE" ]; then
+    case "$(os_field DEVUAN_CODENAME)" in
+        excalibur) DEB_SUITE="trixie" ;;
+        daedalus)  DEB_SUITE="bookworm" ;;
+        chimaera)  DEB_SUITE="bullseye" ;;
+        freia)     DEB_SUITE="forky" ;;
+    esac
+fi
+[ -n "$DEB_SUITE" ] || DEB_SUITE="trixie"
+
+OS_ID="$(os_field ID)"
+[ -n "$OS_ID" ] || OS_ID="kurani"
+OS_NAME="$(os_field NAME)"
+[ -n "$OS_NAME" ] || OS_NAME="Kurani"
+OS_VERSION="$(os_field VERSION_ID)"
+[ -n "$OS_VERSION" ] || OS_VERSION="26.12"
+OS_COMPONENT="org.${OS_ID}.${OS_ID}"
+
+# Fontes: espelho Debian (rapido) e appstream.debian.org (reserva).
+BASE_URLS=(
+    "http://deb.debian.org/debian/dists/${DEB_SUITE}"
+    "https://deb.debian.org/debian/dists/${DEB_SUITE}"
+    "https://appstream.debian.org/data/${DEB_SUITE}"
+)
+
+if [ "$DRY" -eq 1 ]; then
+    echo "# Kurani: metadados AppStream da Loja (Discover) - Debian ${DEB_SUITE}"
+    echo "mkdir -p $CACHE_DIR $ICON_DIR"
+    for comp in "${COMPONENTS[@]}"; do
+        echo "baixar ${DEB_SUITE}/${comp}/dep11/Components-amd64.yml.gz -> $CACHE_DIR/kurani-${DEB_SUITE}-${comp}_amd64.yml.gz"
+        for size in "${SIZES[@]}"; do
+            echo "baixar ${DEB_SUITE}/${comp}/dep11/icons-${size}.tar.gz -> $ICON_DIR/debian-${DEB_SUITE}-${comp}/${size}"
+        done
+    done
+    echo "marcar componente do sistema: $OS_COMPONENT ($OS_NAME $OS_VERSION)"
+    echo "appstreamcli refresh-cache --force"
+    exit 0
+fi
+
+if [ "$(id -u)" -ne 0 ]; then
+    if command -v sudo >/dev/null 2>&1; then
+        exec sudo /usr/local/bin/kurani-appstream-sync "$@"
+    elif command -v pkexec >/dev/null 2>&1; then
+        exec pkexec /usr/local/bin/kurani-appstream-sync "$@"
+    else
+        echo "ERRO: execute como root (sudo kurani-appstream-sync)." >&2
+        exit 1
+    fi
+fi
+
+if ! command -v appstreamcli >/dev/null 2>&1; then
+    echo "ERRO: appstreamcli nao encontrado (instale o pacote appstream)." >&2
+    exit 1
+fi
+
+if ! command -v curl >/dev/null 2>&1 && ! command -v wget >/dev/null 2>&1; then
+    echo "ERRO: curl ou wget e necessario para baixar o catalogo." >&2
+    exit 1
+fi
+
+mkdir -p "$CACHE_DIR" "$ICON_DIR"
+TMPDIR="$(mktemp -d)"
+trap 'rm -rf "$TMPDIR"' EXIT
+
+fetch_rel() { # $1 = caminho relativo a dists/<suite>, $2 = destino
+    local rel="$1" dest="$2" base
+    for base in "${BASE_URLS[@]}"; do
+        if command -v curl >/dev/null 2>&1; then
+            if curl -fsSL --retry 2 --connect-timeout 15 --max-time 180 \
+                    "$base/$rel" -o "$dest" 2>/dev/null && [ -s "$dest" ]; then
+                return 0
+            fi
+        else
+            if wget -q -T 30 -t 2 -O "$dest" "$base/$rel" 2>/dev/null && [ -s "$dest" ]; then
+                return 0
+            fi
+        fi
+        rm -f "$dest"
+    done
+    return 1
+}
+
+patch_os_component() { # $1 = entrada .yml.gz, $2 = saida .yml.gz
+    python3 - "$1" "$2" "$OS_COMPONENT" "$OS_NAME" "$OS_VERSION" <<'PYEOF'
+import gzip, sys
+
+src, dst, cid, name, version = sys.argv[1:6]
+block = f"""Type: operating-system
+ID: {cid}
+Name:
+  C: {name}
+Summary:
+  C: Sistema brasileiro, leve e sem complicacao
+Description:
+  C: >-
+    <p>
+      {name} e uma distribuicao Linux brasileira, leve e sem complicacao,
+      baseada no Devuan Excalibur (Debian 13 Trixie sem systemd), com
+      SysVinit e KDE Plasma 6.
+    </p>
+Developer:
+  id: org.kurani
+  name:
+    C: Projeto Kurani
+Url:
+  homepage: https://github.com/floatingskies/kurani-next
+Releases:
+- version: '{version}'
+  type: stable
+  description:
+    C: >-
+      <p>Versao {version} do Kurani.</p>
+""".splitlines(keepends=True)
+
+with gzip.open(src, "rt", encoding="utf-8", errors="replace") as fh:
+    lines = fh.readlines()
+
+out = []
+i = 0
+replaced = False
+while i < len(lines):
+    if lines[i].strip() == "Type: operating-system" and not replaced:
+        j = i + 1
+        while j < len(lines) and lines[j].strip() != "---":
+            j += 1
+        out.extend(block)
+        i = j
+        replaced = True
+        continue
+    out.append(lines[i])
+    i += 1
+
+if not replaced:
+    if out and out[-1].strip() != "---":
+        out.append("---\n")
+    out.extend(block)
+
+with gzip.open(dst, "wt", encoding="utf-8") as fh:
+    fh.writelines(out)
+PYEOF
+}
+
+META_OK=0
+for comp in "${COMPONENTS[@]}"; do
+    src="$TMPDIR/${comp}.yml.gz"
+    dest="$CACHE_DIR/kurani-${DEB_SUITE}-${comp}_amd64.yml.gz"
+    if fetch_rel "${comp}/dep11/Components-amd64.yml.gz" "$src"; then
+        if [ "$comp" = "main" ]; then
+            if patch_os_component "$src" "$TMPDIR/${comp}.patch.yml.gz"; then
+                mv -f "$TMPDIR/${comp}.patch.yml.gz" "$dest"
+            else
+                echo "AVISO: nao foi possivel marcar o sistema; usando metadados originais." >&2
+                mv -f "$src" "$dest"
+            fi
+        else
+            mv -f "$src" "$dest"
+        fi
+        chmod 0644 "$dest"
+        META_OK=$((META_OK + 1))
+        echo "Metadados AppStream: ${DEB_SUITE}/${comp} OK"
+    else
+        echo "AVISO: sem metadados AppStream para ${DEB_SUITE}/${comp} (rede?)." >&2
+    fi
+done
+
+if [ "$META_OK" -eq 0 ]; then
+    echo "ERRO: nenhum catalogo foi baixado. Verifique a conexao com a Internet." >&2
+    exit 1
+fi
+
+for comp in "${COMPONENTS[@]}"; do
+    for size in "${SIZES[@]}"; do
+        tarfile="$TMPDIR/${comp}-${size}.tar.gz"
+        if fetch_rel "${comp}/dep11/icons-${size}.tar.gz" "$tarfile"; then
+            target="$ICON_DIR/debian-${DEB_SUITE}-${comp}/${size}"
+            mkdir -p "$target"
+            if ! tar -xzf "$tarfile" -C "$target" 2>/dev/null; then
+                echo "AVISO: icones ${size} de ${comp} invalidos; ignorando." >&2
+            fi
+            rm -f "$tarfile"
+        fi
+    done
+    echo "Icones AppStream: ${DEB_SUITE}/${comp} OK"
+done
+
+# Reconstroi o cache que o Discover le (em /var/cache/swcatalog/cache).
+if appstreamcli refresh-cache --force >/dev/null 2>&1; then
+    echo "Cache do AppStream reconstruido."
+else
+    echo "AVISO: appstreamcli refresh-cache falhou; tente novamente." >&2
+    exit 1
+fi
+
+COUNT="$(appstreamcli status 2>/dev/null | grep -oE '[0-9]+ componentes' | head -n 1)"
+echo "Loja (Discover) pronta.${COUNT:+ Catalogo com $COUNT.}"
+echo "Se a Loja ja estiver aberta, feche e abra de novo."
+exit 0

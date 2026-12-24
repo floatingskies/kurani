@@ -36,7 +36,7 @@ fi
 if [ "$MODE" = "check" ]; then
     CMDS=("apt-get update" "apt list --upgradable")
 else
-    CMDS=("apt-get update" "apt-get full-upgrade -y" "apt-get autoremove --purge -y" "apt-get clean" "if command -v appstreamcli >/dev/null 2>&1; then appstreamcli refresh-cache --force >/dev/null 2>&1 || true; fi")
+    CMDS=("apt-get update" "apt-get full-upgrade -y" "apt-get autoremove --purge -y" "apt-get clean" "if command -v kurani-appstream-sync >/dev/null 2>&1; then kurani-appstream-sync >/dev/null 2>&1 || true; elif command -v appstreamcli >/dev/null 2>&1; then appstreamcli refresh-cache --force >/dev/null 2>&1 || true; fi")
 fi
 
 if [ "$DRY" -eq 1 ]; then

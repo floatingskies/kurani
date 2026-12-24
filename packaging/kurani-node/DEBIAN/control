@@ -1,0 +1,11 @@
+Package: kurani-node
+Version: 26.12
+Architecture: all
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 1
+Depends: nodejs, npm, node-typescript
+Section: metapackages
+Priority: optional
+Description: Node.js, npm e TypeScript no Kurani (metapacote)
+ Ambiente JavaScript/TypeScript com nodejs, npm e o compilador tsc
+ (node-typescript).

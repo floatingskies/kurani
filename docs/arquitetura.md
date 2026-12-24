@@ -56,7 +56,11 @@ São gerados por `scripts/make-local-pkgs.sh` com `dpkg-deb`. O build instala es
 
 ### Metapacotes
 
-`kurani-desktop`, `kurani-extras`, `kurani-gaming`, `kurani-devel`, `kurani-design`, `kurani-rescue`, `kurani-trabalho`, `kurani-financas` e `kurani-cidadao`. Eles só declaram dependências e ficam no repositório; `kurani-desktop` também depende de `kurani-brasil`, da Loja Discover (`plasma-discover`), de `packagekit-tools`, de `kde-config-updates` e dos ícones do AppStream.
+`kurani-desktop`, `kurani-extras`, `kurani-gaming`, `kurani-devel`, `kurani-design`, `kurani-rescue`, `kurani-trabalho`, `kurani-financas`, `kurani-cidadao`, `kurani-compiladores`, `kurani-rust`, `kurani-node`, `kurani-go`, `kurani-java`, `kurani-python`, `kurani-vscodium`, `kurani-vscode`, `kurani-programacao` e `kurani-editores`. Eles só declaram dependências e ficam no repositório; `kurani-desktop` também depende de `kurani-brasil`, da Loja Discover (`plasma-discover`), de `packagekit-tools`, de `kde-config-updates` e dos ícones do AppStream.
+
+O `scripts/fetch-thirdparty.sh` baixa os `.deb` oficiais do VSCodium (`codium`) e do VS Code (`code`) para o pool do repositório no CI; os metapacotes `kurani-vscodium` e `kurani-vscode` dependem deles.
+
+O desktop usa somente a sessão X11 (`plasmax11.desktop`) com `kwin-x11`. O `kurani-base-config` desvia e remove `/usr/share/wayland-sessions/plasma.desktop`, então o SDDM não oferece a sessão Wayland.
 
 ### `kurani-archive-keyring`
 

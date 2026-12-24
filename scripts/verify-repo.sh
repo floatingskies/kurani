@@ -863,9 +863,18 @@ done
 # Base vanilla do KDE (enxuta) para uso no dia a dia, com Spectacle incluso
 for base in kde-plasma-desktop sddm sddm-theme-breeze plasma-nm plasma-pa polkit-kde-agent-1 \
     plasma-systemmonitor kwalletmanager breeze-gtk-theme gvfs gvfs-backends plasma-desktop \
-    plasma-workspace kwin-x11 kwin-wayland systemsettings kscreen kde-spectacle dolphin konsole kate; do
+    plasma-workspace kwin-x11 systemsettings kscreen kde-spectacle dolphin konsole kate; do
     grep -qx "$base" config/packages.list && ok "KDE vanilla no ISO: $base" || fail "KDE vanilla ausente do ISO: $base"
 done
+# Somente X11: kwin-x11 no ISO, kwin-wayland fora da lista e sessao Wayland removida do SDDM
+if grep -qx kwin-x11 config/packages.list && ! grep -qx kwin-wayland config/packages.list \
+    && grep -q 'wayland-sessions/plasma.desktop' packaging/kurani-base-config/DEBIAN/preinst \
+    && grep -q 'wayland-sessions/plasma.desktop' packaging/kurani-base-config/DEBIAN/postrm \
+    && grep -q '^Session=plasmax11.desktop$' packaging/kurani-base-config/etc/sddm.conf.d/10-kurani.conf; then
+    ok "SDDM somente X11: kwin-x11 no ISO, kwin-wayland fora da lista e sessao Wayland desviada"
+else
+    fail "SDDM/kwin: falta kwin-x11, kwin-wayland na lista ou sessao Wayland nao removida"
+fi
 # Modulos de configuracao (KCM) que deixam o sistema gerenciavel pelo System Settings
 for kcm in kscreen kgamma bluedevil powerdevil kde-config-sddm kde-config-tablet \
     plasma-disks plasma-thunderbolt plasma-firewall ufw kde-config-cron cron \
@@ -1243,6 +1252,14 @@ if [ ! -e packaging/kurani-base-config/usr/share/icons/Kurani ] \
 else
     fail "tema Kurani ainda presente (deve ser patch no Breeze/Breeze Dark)"
 fi
+# pagina "Sobre este sistema" do KDE: LogoPath aponta para a logo do Kurani
+RCABOUT="packaging/kurani-base-config/etc/xdg/kcm-about-distrorc"
+if [ -s "$RCABOUT" ] && grep -q '^LogoPath=/usr/share/pixmaps/kurani-logo.png$' "$RCABOUT" \
+    && grep -q '^/etc/xdg/kcm-about-distrorc$' packaging/kurani-base-config/DEBIAN/conffiles; then
+    ok "about do KDE: kcm-about-distrorc com LogoPath do Kurani (conffile)"
+else
+    fail "about do KDE: kcm-about-distrorc ausente/sem LogoPath ou sem conffile"
+fi
 if python3 - <<'PYS'
 import re, os
 from pathlib import Path
@@ -1401,6 +1418,34 @@ if [ -s packaging/kurani-gaming/DEBIAN/control ] \
 else
     fail "otimizacao para jogos incompleta (kurani-gaming/sysctl/acao)"
 fi
+# Novos metapacotes de programacao, editores e linguagens no repositorio
+PROG_OK=1
+for spec in \
+    "kurani-compiladores:clang" "kurani-compiladores:cmake" "kurani-compiladores:ninja-build" \
+    "kurani-rust:rustc" "kurani-rust:cargo" "kurani-rust:rust-clippy" \
+    "kurani-node:nodejs" "kurani-node:node-typescript" \
+    "kurani-go:golang-go" "kurani-java:default-jdk" \
+    "kurani-python:python3-full" "kurani-python:ipython3" \
+    "kurani-vscodium:codium" "kurani-vscode:code" \
+    "kurani-programacao:kurani-rust" "kurani-programacao:kurani-node" \
+    "kurani-editores:neovim" "kurani-editores:micro"; do
+    pkg="${spec%%:*}"; dep="${spec#*:}"
+    grep -q "^Depends:.*${dep}" "packaging/$pkg/DEBIAN/control" 2>/dev/null || { PROG_OK=0; fail "metapacote $pkg sem dependencia $dep"; }
+done
+[ "$PROG_OK" -eq 1 ] && ok "metapacotes de programacao/editores: compiladores, rust, node, go, java, python, vscodium, vscode, programacao e editores"
+if [ -x scripts/fetch-thirdparty.sh ] \
+    && grep -q 'VSCodium/vscodium' scripts/fetch-thirdparty.sh \
+    && grep -q 'update.code.visualstudio.com' scripts/fetch-thirdparty.sh \
+    && grep -q 'fetch-thirdparty.sh' .github/workflows/build-repo.yml \
+    && grep -q '"id": "vscodium"' packaging/kurani-magic/usr/local/bin/central-kurani \
+    && grep -q '"id": "vscode"' packaging/kurani-magic/usr/local/bin/central-kurani \
+    && grep -q '"id": "rust"' packaging/kurani-magic/usr/local/bin/central-kurani \
+    && grep -q '"id": "compiladores"' packaging/kurani-magic/usr/local/bin/central-kurani \
+    && grep -q '"id": "devcompleto"' packaging/kurani-magic/usr/local/bin/central-kurani; then
+    ok "repositorio: VSCodium e VS Code baixados no CI (fetch-thirdparty.sh) e acoes na Central"
+else
+    fail "repositorio sem fetch-thirdparty.sh/CI ou sem acoes de VSCodium/VS Code/Rust/compiladores na Central"
+fi
 grep -q 'shellprocess@kurani-postinstall' packaging/kurani-calamares/etc/calamares/settings.conf \
     && ! grep -q 'services-systemd' packaging/kurani-calamares/etc/calamares/settings.conf \
     && ok "Calamares configurado para SysVinit (sem services-systemd)" \
@@ -1521,7 +1566,7 @@ if [ -n "$REPO_DIR" ]; then
         fi
     fi
     if [ -s "$RPACK" ]; then
-        for need in kurani-base-config kurani-magic kurani-calamares kurani-desktop kurani-devel kurani-design kurani-extras kurani-gaming kurani-rescue kurani-archive-keyring kurani-repo kurani-apt-guard kurani-brasil kurani-trabalho kurani-financas kurani-cidadao; do
+        for need in kurani-base-config kurani-magic kurani-calamares kurani-desktop kurani-devel kurani-design kurani-extras kurani-gaming kurani-rescue kurani-archive-keyring kurani-repo kurani-apt-guard kurani-brasil kurani-trabalho kurani-financas kurani-cidadao kurani-compiladores kurani-rust kurani-node kurani-go kurani-java kurani-python kurani-vscodium kurani-vscode kurani-programacao kurani-editores; do
             grep -qx "Package: $need" "$RPACK" && ok "repositório contém $need" || fail "repositório sem $need"
         done
         if grep -qE '^Version: .*\+kurani[0-9]+' "$RPACK"; then

@@ -19,6 +19,7 @@
 /etc/skel/.config/kdeglobals
 /usr/share/sddm/themes/breeze/theme.conf.user
 /etc/xdg/fastfetch/config.jsonc
+/etc/xdg/kcm-about-distrorc
 /etc/sysctl.d/99-kurani-gaming.conf
 /etc/skel/.config/konsolerc
 /etc/fonts/conf.d/99-kurani-hinting.conf

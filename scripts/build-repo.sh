@@ -194,6 +194,16 @@ sudo apt update</pre>
 <li><code>kurani-brasil</code> — app com atalhos oficiais: bancos, Caixa, Banco do Brasil, FGTS, Meu INSS, Bolsa Família, Gov.br, Receita Federal (IRPF/e-CAC), Carteira de Trabalho, CNH, TSE, Correios, MEI, Simples Nacional, eSocial, Consumidor.gov.br e WhatsApp Web.</li>
 <li><code>kurani-gaming</code> — otimização para jogos: GameMode, MangoHud, GOverlay, vkBasalt, Vulkan/Mesa, Wine e sysctl de jogos (estilo MX Linux).</li>
 <li><code>kurani-rescue</code> — recuperação: GParted, TestDisk, smartmontools, ddrescue, partclone, fsarchiver, memtest86+, Timeshift.</li>
+<li><code>kurani-compiladores</code> — GCC, G++, Clang, LLD, LLDB, make, CMake, Ninja, Meson, Autotools, GDB, Valgrind, ccache e strace.</li>
+<li><code>kurani-rust</code> — Rust: rustc, cargo, clippy e rustfmt.</li>
+<li><code>kurani-node</code> — Node.js, npm e TypeScript.</li>
+<li><code>kurani-go</code> — Go (golang-go).</li>
+<li><code>kurani-java</code> — Java (JDK 21).</li>
+<li><code>kurani-python</code> — Python completo: full, dev, pip, venv, Tkinter e IPython.</li>
+<li><code>kurani-vscodium</code> — VSCodium (codium), editor livre sem telemetria, com Git.</li>
+<li><code>kurani-vscode</code> — Visual Studio Code oficial da Microsoft (code), com Git.</li>
+<li><code>kurani-programacao</code> — todos os metapacotes de linguagens e compiladores juntos.</li>
+<li><code>kurani-editores</code> — Neovim, micro, Vim, source-highlight e Kate.</li>
 </ul>
 <h2>Pacotes neste repositório ($COUNT pacotes)</h2>
 <table><thead><tr><th>Pacote</th><th>Versão</th></tr></thead><tbody>
@@ -213,7 +223,7 @@ EOF
 log "Pacotes no repositório: $COUNT"
 grep '^Package: ' "$DIST/$COMP/binary-$ARCH/Packages" | sed 's/^Package: /  - /'
 [ "$COUNT" -gt 0 ] || die "nenhum pacote indexado."
-for need in kurani-base-config kurani-magic kurani-calamares kurani-desktop kurani-devel kurani-design kurani-extras kurani-gaming kurani-rescue kurani-wallpapers kurani-archive-keyring kurani-repo kurani-apt-guard kurani-brasil kurani-trabalho kurani-financas kurani-cidadao; do
+for need in kurani-base-config kurani-magic kurani-calamares kurani-desktop kurani-devel kurani-design kurani-extras kurani-gaming kurani-rescue kurani-wallpapers kurani-archive-keyring kurani-repo kurani-apt-guard kurani-brasil kurani-trabalho kurani-financas kurani-cidadao kurani-compiladores kurani-rust kurani-node kurani-go kurani-java kurani-python kurani-vscodium kurani-vscode kurani-programacao kurani-editores; do
     grep -qx "Package: $need" "$DIST/$COMP/binary-$ARCH/Packages" \
         || die "pacote obrigatório ausente no repositório: $need"
 done

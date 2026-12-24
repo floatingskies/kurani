@@ -141,11 +141,14 @@ btrfs-progs
 # lixeira/rede/celular (MTP/SFTP) no Dolphin via gvfs.
 plasma-desktop
 plasma-workspace
-# Gerenciador de janelas do Plasma (KWin) nas duas sessoes: X11 e Wayland.
+# Gerenciador de janelas do Plasma (KWin) na sessao X11.
 # Com --no-install-recommends o kwin-x11 nao e puxado pelos metapacos, e a
 # sessao X11 fica sem barra de titulo, sem Alt+F4 e com janelas travadas.
+# O Kurani usa somente X11: o kurani-base-config desvia e remove a sessao
+# Wayland do SDDM (/usr/share/wayland-sessions/plasma.desktop). O pacote
+# kwin-wayland continua como dependencia do plasma-workspace, mas nao e
+# listado aqui e a sessao Wayland nao aparece no login.
 kwin-x11
-kwin-wayland
 systemsettings
 kscreen
 # Modulos de configuracao (KCM) para deixar tudo gerenciavel nas Configuracoes
