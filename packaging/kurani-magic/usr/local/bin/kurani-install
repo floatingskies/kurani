@@ -29,14 +29,41 @@ export LANGUAGE="pt_BR:en_US"
 export LC_ALL="${LC_ALL:-pt_BR.UTF-8}"
 export LC_MESSAGES="${LC_MESSAGES:-pt_BR.UTF-8}"
 
+# Argumentos repassados ao Calamares (--force e opcao apenas do kurani-install).
+CAL_ARGS=()
+for _a in "$@"; do
+    case "$_a" in
+        --force) ;;
+        *) CAL_ARGS+=("$_a") ;;
+    esac
+done
+
 if command -v calamares >/dev/null 2>&1 && [ "${KURANI_USE_RSYNC:-0}" != "1" ]; then
     if [ "$(id -u)" -eq 0 ]; then
-        exec calamares "$@"
+        exec calamares "${CAL_ARGS[@]}"
+    fi
+    # A sessao grafica e do usuario: sem DISPLAY/WAYLAND_DISPLAY/XAUTHORITY o
+    # Calamares nao abre. O pkexec zera essas variaveis, por isso o sudo vem
+    # primeiro (no Live o usuario kurani tem sudo sem senha).
+    GUI_ENV=(LANG="$LANG" LANGUAGE="$LANGUAGE" LC_ALL="$LC_ALL" LC_MESSAGES="$LC_MESSAGES")
+    for _v in DISPLAY WAYLAND_DISPLAY XAUTHORITY XDG_RUNTIME_DIR XDG_CURRENT_DESKTOP QT_QPA_PLATFORM XDG_SESSION_TYPE; do
+        _val="${!_v:-}"
+        [ -n "$_val" ] && GUI_ENV+=("$_v=$_val")
+    done
+    if command -v sudo >/dev/null 2>&1; then
+        if sudo -n true 2>/dev/null; then
+            exec sudo env "${GUI_ENV[@]}" calamares "${CAL_ARGS[@]}"
+        fi
+        # Se o sudo pedir senha (fora do Live), usa um terminal para digitar.
+        if command -v konsole >/dev/null 2>&1; then
+            exec konsole --title "Instalar Kurani" -e sudo env "${GUI_ENV[@]}" calamares "${CAL_ARGS[@]}"
+        fi
+        exec sudo env "${GUI_ENV[@]}" calamares "${CAL_ARGS[@]}"
     fi
     if command -v pkexec >/dev/null 2>&1; then
-        exec pkexec env LANG="$LANG" LANGUAGE="$LANGUAGE" LC_ALL="$LC_ALL" calamares "$@"
+        exec pkexec env "${GUI_ENV[@]}" calamares "${CAL_ARGS[@]}"
     fi
-    exec sudo -E calamares "$@"
+    exec calamares "${CAL_ARGS[@]}"
 fi
 
 # ---------------------------------------------------------------------------
@@ -71,7 +98,10 @@ cleanup() {
 
 # --- Verifica root ---
 if [ "$(id -u)" -ne 0 ]; then
-    # Reexecuta com sudo (pede senha no terminal/PolicyKit).
+    # Reexecuta com sudo (no Live e sem senha); pkexec so como alternativa.
+    if command -v sudo >/dev/null 2>&1; then
+        exec sudo "$0" "$@"
+    fi
     exec pkexec "$0" "$@" 2>/dev/null || exec sudo "$0" "$@"
 fi
 

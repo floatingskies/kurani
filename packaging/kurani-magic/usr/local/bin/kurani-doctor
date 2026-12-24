@@ -138,7 +138,8 @@ if command -v dpkg-query >/dev/null 2>&1; then
         ok "Sem PIM suite/telemetria conhecida instalada."
     fi
 fi
-if [ -f /etc/xdg/baloofilerc ] && grep -qiE 'Indexing-Enabled=false' /etc/xdg/baloofilerc; then
+if { [ -f /etc/xdg/baloofilerc ] && grep -qiE 'Indexing-Enabled=false' /etc/xdg/baloofilerc; } \
+    || { [ -f "${HOME:-/root}/.config/baloofilerc" ] && grep -qiE 'Indexing-Enabled=false' "${HOME:-/root}/.config/baloofilerc"; }; then
     ok "Baloo (indexação) desligado."
 else
     warn "Baloo pode estar indexando arquivos (use ~/.config/baloofilerc ou o padrão do Kurani)."

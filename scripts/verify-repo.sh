@@ -718,7 +718,7 @@ if grep -q '^LIVE_LOCALES="pt_BR.UTF-8"' packaging/kurani-base-config/etc/live/c
     && grep -q '^LIVE_KEYBOARD_LAYOUTS="br"' packaging/kurani-base-config/etc/live/config.conf.d/10-kurani.conf \
     && grep -q '^LIVE_TIMEZONE="America/Sao_Paulo"' packaging/kurani-base-config/etc/live/config.conf.d/10-kurani.conf \
     && grep -q 'export LANGUAGE="pt_BR:en_US"' packaging/kurani-magic/usr/local/bin/kurani-install \
-    && grep -q 'pkexec env LANG="$LANG"' packaging/kurani-magic/usr/local/bin/kurani-install \
+    && grep -qF 'exec sudo env "${GUI_ENV[@]}" calamares "${CAL_ARGS[@]}"' packaging/kurani-magic/usr/local/bin/kurani-install \
     && grep -q 'LANG=pt_BR.UTF-8' packaging/kurani-calamares/usr/lib/kurani/calamares-postinstall.sh \
     && grep -q 'Kurani 2.0 (Gato Preto)' scripts/03-build-iso.sh; then
     ok "português do Brasil primeiro: Live (locale/teclado/fuso), Calamares em pt-BR, /etc/default/locale e xdg em pt_BR"
@@ -730,6 +730,16 @@ if grep -q 'SISTEMA_INSTALADO' packaging/kurani-magic/usr/local/bin/kurani-insta
     ok "kurani-install: não abre o instalador em sistema já instalado (proteção contra apagar o disco)"
 else
     fail "kurani-install sem proteção de sistema já instalado"
+fi
+if grep -qF 'if sudo -n true 2>/dev/null; then' packaging/kurani-magic/usr/local/bin/kurani-install \
+    && grep -qF 'exec sudo env "${GUI_ENV[@]}" calamares "${CAL_ARGS[@]}"' packaging/kurani-magic/usr/local/bin/kurani-install \
+    && grep -q 'GUI_ENV=(LANG="$LANG"' packaging/kurani-magic/usr/local/bin/kurani-install \
+    && grep -q 'WAYLAND_DISPLAY' packaging/kurani-magic/usr/local/bin/kurani-install \
+    && grep -q 'env_keep' packaging/kurani-base-config/etc/sudoers.d/kurani-live \
+    && grep -q 'NOPASSWD: ALL' packaging/kurani-base-config/etc/sudoers.d/kurani-live; then
+    ok "kurani-install: abre o Calamares com sudo (sem senha no Live), repassando tela/sessao; pkexec so como ultimo recurso"
+else
+    fail "kurani-install não abre o Calamares via sudo com a sessão gráfica"
 fi
 # Tema coerente entre painel e aplicativos + troca ao vivo + transparencia
 if [ -s packaging/kurani-base-config/etc/skel/.config/plasmarc ] \

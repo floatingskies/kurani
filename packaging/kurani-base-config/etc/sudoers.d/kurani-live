@@ -1,3 +1,6 @@
 # Usuário live do Kurani: sudo sem senha.
+# Mantém as variáveis da sessão gráfica ao usar sudo (o Calamares precisa
+# delas para abrir a janela).
 # O instalador kurani-install remove este arquivo do sistema instalado.
+Defaults:kurani env_keep += "DISPLAY WAYLAND_DISPLAY XAUTHORITY XDG_RUNTIME_DIR XDG_CURRENT_DESKTOP XDG_SESSION_TYPE QT_QPA_PLATFORM LANG LANGUAGE LC_ALL LC_MESSAGES"
 kurani ALL=(ALL:ALL) NOPASSWD: ALL
