@@ -32,7 +32,8 @@ Reescrita em **Python 3 + Qt6 (PyQt6)**: interface moderna com barra lateral de 
 - **Início:** Atualizar o sistema, Diagnóstico, LibreOffice Fresh, Kernel atual, zram, Recuperação.
 - **Hardware:** NVIDIA, Broadcom (Wi-Fi), firmwares, kernel atual (backports), kernel LTS (6.12), zram, TRIM em SSDs.
 - **Aplicativos:** LibreOffice Fresh, codecs, Flatpak + Flathub, atualizar Flatpaks, Steam/Lutris, Otimização para jogos (`kurani-gaming`), Extras (`kurani-extras`), Desenvolvimento (`kurani-devel`), Design (`kurani-design`).
-- **Sistema:** Atualizar, paletas de cores na categoria **Aparência** (`paleta-gato-preto`, `paleta-aqua`, `paleta-catppuccin-mocha`, `paleta-catppuccin-latte`, `paleta-tokyo-night`, `paleta-tokyo-night-day`), reparar pacotes (APT/dpkg), limpar caches/órfãos, regenerar GRUB, backups com Timeshift.
+- **Comunidade:** Wallpapers da comunidade (`kurani-wallpapers`, pacote opcional fora do ISO).
+- **Sistema:** Atualizar, reparar pacotes (APT/dpkg), limpar caches/órfãos, regenerar GRUB, backups com Timeshift.
 - **Rede:** Flatpak + Flathub, atualizar Flatpaks.
 - **Diagnóstico:** doctor, serviços SysVinit, recuperação, ajuda, instalador, logs e sobre.
 
@@ -50,7 +51,8 @@ Reescrita em **Python 3 + Qt6 (PyQt6)**: interface moderna com barra lateral de 
 | LibreOffice Fresh | `apt-get install -y -t excalibur-backports libreoffice-{writer,calc,impress,draw,gtk3,l10n-pt-br}` |
 | Extras do Kurani | `apt-get install -y kurani-extras` (LibreOffice Fresh 26.x + design + dev) |
 | Otimização para jogos | `apt-get install -y kurani-gaming && sysctl --system` (GameMode, MangoHud, GOverlay, vkBasalt, Vulkan/Mesa, Wine, vm.max_map_count) |
-| Tema claro/escuro | `kurani-look light` / `kurani-look dark` (cores + tema de ícones) |
+| Aparência | KDE Plasma vanilla (Breeze); a única mudança é a logo no menu Iniciar |
+| Wallpapers da comunidade | `apt-get install -y kurani-wallpapers` (extra opcional, fora do ISO) |
 | Desenvolvimento | `apt-get install -y kurani-devel` |
 | Design | `apt-get install -y kurani-design` |
 | TRIM em SSDs | `fstrim -av` |
@@ -181,31 +183,26 @@ Janela de boas-vindas no primeiro login (autostart, uma única vez; marcador `~/
 
 - **zram:** `/etc/default/zramswap` com `ALGO=zstd`, `PERCENT=50`, `PRIORITY=100`; serviço SysVinit próprio `/etc/init.d/zramswap`.
 - **sysctl:** `vm.swappiness=100`, `vm.vfs_cache_pressure=50`, `vm.dirty_ratio=20`.
-- **KWin:** sem blur, sem transparência, sem animações lentas (`/etc/skel/.config/kwinrc`).
-- **Baloo:** indexação desligada (`/etc/xdg/baloofilerc`).
+- **KWin:** padrão do Plasma 6 (sem `kwinrc` próprio).
+- **Baloo:** padrão do KDE Plasma 6 (sem config própria; o usuário pode desligar nas Configurações do Sistema).
 
 ## Visual e identidade visual
 
-- Wallpapers em `/usr/share/backgrounds/kurani/` (26 imagens; removidos os 4 AI generated `kurani-amazonia`, `kurani-lago-e-floresta`, `kurani-montanhas` e `kurani-praia`):
-  - `gato-preto-1.jpeg` é o **padrão** do Plasma;
-  - 3 `gato-preto-*.jpeg`, 19 papéis de parede extras do Unsplash normalizados em 1920x1080 (JPEG qualidade 86, crédito do fotógrafo no nome) e 3 `low-poly-*.jpeg`;
-  - **Seletor de wallpapers do KDE:** cada imagem vira um pacote em `/usr/share/wallpapers/Kurani-<nome>/` com `metadata.json` (KPlugin: Authors/Id/License/Name), `contents/images/1920x1080.<ext>` e `contents/screenshot.<ext>` (symlinks para `/usr/share/backgrounds/kurani/`), no formato do Plasma 6, então todos aparecem em Configurar Área de Trabalho > Papel de parede.
+- **KDE Plasma vanilla (enxuto):** sem esquemas de cores, temas de ícones, layouts, efeitos ou perfis de Konsole próprios — tudo fica nos padrões do Plasma 6/Breeze. A única mudança visual é a **logo do Kurani no menu Iniciar** (tema de ícones `/usr/share/icons/Kurani/`, que herda `breeze,hicolor` e troca só `start-here-kde`, `start-here-kde-symbolic` e `start-here` pela logo em 6 tamanhos; `[Icons] Theme=Kurani` no `kdeglobals`). O SDDM Breeze mostra só a logo (`/usr/share/sddm/themes/breeze/theme.conf.user`).
+- **Wallpapers são extra da comunidade:** o pacote opcional `kurani-wallpapers` (fora do ISO padrão) traz as 26 imagens em `/usr/share/backgrounds/kurani/` (removidos os 4 AI generated `kurani-amazonia`, `kurani-lago-e-floresta`, `kurani-montanhas` e `kurani-praia`) e um pacote nativo por imagem em `/usr/share/wallpapers/Kurani-<nome>/` (`metadata.json` + `contents/images/1920x1080.<ext>` + `contents/screenshot.<ext>`), no formato do Plasma 6. Instale pela Central > Comunidade ou com `apt install kurani-wallpapers`; os créditos ficam no nome de cada arquivo.
 - Logos:
-  - `kurani-logo.png` (marca "K", 256/512 px e pixmaps) — ícone do sistema e da Central Kurani; versão vetorial em `kurani-logo.svg`/`distributor-logo.svg` (e variantes `-symbolic.svg`) com `currentColor` + classe `ColorScheme-Text` do Breeze: o KDE recolore o logo conforme o tema (escuro em tema claro, claro em tema escuro), e Kickoff e a Central usam `kurani-logo-symbolic` para não sumir no painel escuro;
+  - `kurani-logo.png` (marca "K", 256/512 px e pixmaps) — ícone do sistema e da Central Kurani; versão vetorial em `kurani-logo.svg`/`distributor-logo.svg` (e variantes `-symbolic.svg`) com `currentColor` + classe `ColorScheme-Text` do Breeze;
   - `kurani-tux.png` (Tux + Kurani) — instalador e boas-vindas;
   - `kurani-wordmark.png`, `kurani-tux.png`, `distributor-logo.png` em `/usr/share/pixmaps/`.
-- Layout clássico modernizado: barra inferior, menu Kickoff à esquerda com favoritos, gerenciador de tarefas, bandeja do sistema própria (`[Containments][8]`: rede, volume, notificações, clipboard, dispositivos) e relógio; SDDM Breeze com autologin do live em X11 (`plasmax11.desktop`).
-- **Logo nos três menus Iniciar:** tema de ícones próprio `/usr/share/icons/Kurani/` (herda `breeze,hicolor`) com `start-here-kde`, `start-here-kde-symbolic` e `start-here` = `kurani-logo.png` em 6 tamanhos; `[Icons] Theme=Kurani` no `kdeglobals`; no Kickoff, `icon=kurani-logo` no `appletsrc`. Assim Kickoff, Kicker e Dashboard mostram a logo do Kurani.
-- **Fastfetch com logo do Kurani:** `/etc/xdg/fastfetch/config.jsonc` (parte do `kurani-base-config`, vale já no ISO) usa `/usr/share/kurani/kurani-logo.txt` (ASCII art do `kurani-logo.txt` da raiz com `$1`) em azul-marinho (256/24) e chaves em azul do Kurani — sem logo nem cores do Debian/Devuan. O patch `upstream/patches/fastfetch/kurani-logo.patch` recompila o `fastfetch` (`+kurani1` no repositório APT) com o mesmo ASCII embutido e detecção por `ID=kurani`.
-- **Paletas somente claras ou somente escuras (só Breeze, sem temas de terceiros):** `KuraniGatoPreto` (escuro preto, **padrão da 2.0 Gato Preto**), `KuraniAqua` (claro estilo macOS Sequoia/Aqua), `KuraniCatppuccinMocha`/`KuraniCatppuccinLatte`, `KuraniTokyoNight`/`KuraniTokyoNightDay`. Cada esquema tem janela, cabeçalho, barra de ferramentas, menus, dicas, seleção e decoração no mesmo modo (sem mistura claro/escuro), e cada um tem um esquema de cores próprio do Konsole em `/usr/share/konsole/Kurani<Paleta>.colorscheme` (perfil `Kurani.profile`). Temas de ícones `Kurani` (claro, herda `breeze`) e `KuraniDark` (escuro, herda `breeze-dark`), ambos com a logo do Kurani nos menus Iniciar. `kurani-look <paleta>` (atalhos `light`=Aqua, `dark`=Gato Preto) aplica esquema KDE + ícones + terminal; na Central Kurani fica em **Aparência**, com um clique por paleta. Contraste validado no CI para as 6 paletas e os 6 terminais.
+- **SDDM:** tema Breeze padrão com autologin do live em X11 (`plasmax11.desktop`) apenas no Live; o pós-instalação remove o autologin.
+- **Fastfetch com logo do Kurani:** `/etc/xdg/fastfetch/config.jsonc` (parte do `kurani-base-config`, vale já no ISO) usa `/usr/share/kurani/kurani-logo.txt` (ASCII art do `kurani-logo.txt` da raiz com `$1`) em azul-marinho (256/24). O patch `upstream/patches/fastfetch/kurani-logo.patch` recompila o `fastfetch` (`+kurani1` no repositório APT) com o mesmo ASCII embutido e detecção por `ID=kurani`.
 - **Calamares:** `stylesheet.qss` (carregado automaticamente pelo Calamares na pasta do branding) cobrindo `#mainApp`, `#sidebarApp`, `#logoApp` e todos os widgets: fundo claro `#f4f7fb`, texto escuro `#16242f` e destaque azul `#1f6f9e` (antes o texto escuro ficava sobre o fundo escuro vindo do tema do root); branding `Kurani 2.0 (Gato Preto)`. Senha do usuário com **mínimo de 2 caracteres**, sem limite máximo (`maxLength: -1`) e sem checagem de dicionário (`libpwquality` com `dictcheck=0`, `usercheck=0`, `minlen=0`, `enforcing=0`).
 - **Boas-vindas e ícones dinâmicos:** `kurani-welcome` reescrita em Python + PyQt6, em português, com cartões grandes (Central, Ajuda, Recuperação, Diagnóstico e, **só no Live**, Instalar o Kurani). No sistema instalado, o instalador some também da Área de Trabalho (`kurani-desktop-sync` no autostart + pós-instalação, marcador `/etc/kurani/installed`) e da Central; `kurani-install` se recusa a abrir em sistema já instalado (proteção contra apagar o disco).
 - **Central que abre de verdade:** ferramentas (Diagnóstico, Serviços, Recuperação, Ajuda) abrem com um clique direto, sem tela de confirmação, usando `subprocess.Popen` desacoplado (`start_new_session`), mais confiável que `QProcess.startDetached`; ações de paleta rodam como usuário e ações de root abrem no Konsole pelo `kurani-magic-cmd`.
 - **Português do Brasil primeiro:** Live com `LIVE_LOCALES=pt_BR.UTF-8`, teclado `br` e fuso `America/Sao_Paulo` (`live-config`); Calamares aberto com `LANG/LANGUAGE/LC_ALL=pt_BR.UTF-8` (dá para trocar no seletor); pós-instalação grava `/etc/default/locale` em pt-BR e cria as pastas XDG em português (`Documentos`, `Downloads`, `Imagens`, `Música`, `Vídeos`).
 - **Ajuda do Kurani:** reescrita em Python + PyQt6 (padrão da Central), com barra lateral de assuntos, busca, conteúdo formatado e tema claro/escuro; funciona sem Qt em `kurani-help --text`, `--dry-run` e `--topic <assunto>`.
-- **Painel coerente e troca ao vivo:** `plasmarc` em `default` (claro) ou `breeze-dark` (escuro) acompanha a paleta, então painel, menu e aplicativos ficam no mesmo modo (antes o painel ficava claro com os apps escuros). `kurani-look <paleta>` roda como usuário pela Central (sem sudo nem janela do Konsole), aplica `plasma-apply-colorscheme`, `plasma-apply-desktoptheme`, `kdeglobals`, ícones e Konsole, e avisa o KDE ao vivo (`KGlobalSettings.notifyChange` 0/3/4 + `KWin.reconfigure`): **não precisa sair da sessão nem reiniciar**. Transparência: KWin com blur/contraste/translucency ligados e Konsole com `Opacity=0.9`. `xdg-user-dirs` no ISO e no pós-instalação cria `~/Documents`, `~/Downloads`, `~/Music`, `~/Pictures`, `~/Videos`, `~/Templates` e `~/Public` como o usuário.
 - **Painel:** atalhos com IDs reais dos `.desktop` (`org.kde.dolphin.desktop`, `org.kde.konsole.desktop`, `systemsettings.desktop`, `firefox-esr.desktop`) e sem duplicatas `preferred://`, eliminando ícones vazios/quebrados na barra de tarefas.
-- **Polimento do desktop:** `kdeglobals` (Noto Sans 10, tema de ícones `KuraniDark` com a paleta Gato Preto, accent Kurani #1f6f9e); Central Kurani com modo claro/escuro coerente; SDDM Breeze com logo e wallpaper do Kurani; Konsole com perfil `Kurani` e esquema `KuraniGatoPreto`; tela de bloqueio com o wallpaper padrão; splash Breeze; KWin com decoração Breeze e efeitos pesados desligados; tema de GRUB `kurani` com o wallpaper da distro e nome "Kurani".
+- **Polimento do desktop:** KDE vanilla (Breeze) com a logo no menu Iniciar; Central Kurani com modo claro/escuro coerente; SDDM Breeze só com a logo; tema de GRUB `kurani` legível e nome "Kurani"; xdg-user-dirs criando as pastas em português.
 - Ícones na Área de Trabalho: Central Kurani, Instalar Kurani, Ajuda do Kurani e Recuperação do Kurani.
 
 ## Live Boot e instalação

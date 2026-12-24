@@ -28,6 +28,7 @@ HELP = "/usr/local/bin/kurani-help"
 RESCUE = "/usr/local/bin/kurani-rescue"
 INSTALL = "/usr/local/bin/kurani-install"
 DOCTOR = "/usr/local/bin/kurani-doctor"
+MAGIC = "/usr/local/bin/kurani-magic-cmd"
 
 
 def is_live():
@@ -55,10 +56,17 @@ def base_actions():
         {
             "id": "central",
             "title": "Abrir a Central Kurani",
-            "desc": "Drivers, firmwares, jogos, extras, paletas de cores e manutenção em um só lugar.",
+            "desc": "Drivers, firmwares, jogos, extras da comunidade e manutenção em um só lugar.",
             "exec": [CENTRAL],
             "icon": "system-software-install",
             "primary": True,
+        },
+        {
+            "id": "update",
+            "title": "Atualizar o sistema",
+            "desc": "Abre o terminal e roda o kurani-update: repositórios oficiais e do Kurani, updates e limpeza.",
+            "exec": [MAGIC, "Atualizar o sistema", "kurani-update"],
+            "icon": "system-software-update",
         },
         {
             "id": "help",

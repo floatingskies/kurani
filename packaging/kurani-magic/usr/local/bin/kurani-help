@@ -37,29 +37,22 @@ remove os resíduos do modo live.</li>
 </ul>
 <p>Próxima versão: <b>Kurani 3.0 (Lobo Guará)</b>.</p>
 """),
-    ("aparencia", "Aparência: paletas e terminal", """\
-<h2>Paletas de cores (só Breeze) e terminal</h2>
-<p>O visual do Kurani usa <b>somente o estilo Breeze</b> (sem temas de terceiros),
-com paletas completas — todas claras ou todas escuras, sem mistura. Troque tudo
-de uma vez pela <b>Central Kurani &gt; Aparência</b> ou pelo comando
-<code>kurani-look</code>.</p>
-<table cellspacing="0" cellpadding="6">
-<tr><th align="left">Paleta</th><th align="left">Modo</th><th align="left">Comando</th></tr>
-<tr><td>Gato Preto (padrão)</td><td>Escuro (preto)</td><td><code>kurani-look gato-preto</code></td></tr>
-<tr><td>Aqua (macOS Sequoia)</td><td>Claro</td><td><code>kurani-look aqua</code></td></tr>
-<tr><td>Catppuccin Mocha</td><td>Escuro</td><td><code>kurani-look catppuccin-mocha</code></td></tr>
-<tr><td>Catppuccin Latte</td><td>Claro</td><td><code>kurani-look catppuccin-latte</code></td></tr>
-<tr><td>Tokyo Night</td><td>Escuro</td><td><code>kurani-look tokyo-night</code></td></tr>
-<tr><td>Tokyo Night Day</td><td>Claro</td><td><code>kurani-look tokyo-night-day</code></td></tr>
-</table>
-<p>Atalhos: <code>kurani-look light</code> = Aqua e <code>kurani-look dark</code> =
-Gato Preto. Cada paleta aplica também o tema de ícones (Kurani/KuraniDark) e as
-cores do <b>Konsole</b> (perfil <code>Kurani.profile</code>).</p>
-<p>Papéis de parede: clique com o botão direito na Área de Trabalho &gt;
-<b>Configurar Área de Trabalho</b> &gt; <b>Papel de parede</b>. Os wallpapers do
-Kurani aparecem na lista (categoria <b>Kurani</b>), com a estrutura nativa de
-wallpapers do KDE em <code>/usr/share/wallpapers/</code>; os arquivos originais
-ficam em <code>/usr/share/backgrounds/kurani/</code>.</p>
+    ("aparencia", "Aparência: KDE vanilla e wallpapers", """\
+<h2>KDE Plasma vanilla (Breeze) e wallpapers da comunidade</h2>
+<p>O Kurani não modifica o KDE Plasma: cores, fontes, efeitos, painel e temas
+ficam nos padrões do <b>Plasma 6 / Breeze</b>. A única mudança visual é a
+<b>nossa logo no menu Iniciar</b>. Para mudar o visual, use o próprio KDE:
+<b>Configurações do Sistema &gt; Cores e temas</b>.</p>
+<p><b>Wallpapers da comunidade</b> são um extra opcional (fora do ISO padrão).
+Instale pela <b>Central Kurani &gt; Comunidade &gt; Wallpapers da comunidade</b>
+ou pelo terminal:</p>
+<pre>sudo apt update
+sudo apt install kurani-wallpapers</pre>
+<p>Depois, clique com o botão direito na Área de Trabalho &gt;
+<b>Configurar Área de Trabalho</b> &gt; <b>Papel de parede</b>. As imagens
+aparecem no seletor nativo do KDE (<code>/usr/share/wallpapers/</code>) e os
+arquivos originais ficam em <code>/usr/share/backgrounds/kurani/</code>, com os
+créditos no nome de cada arquivo.</p>
 """),
     ("internet", "Internet e Wi-Fi", """\
 <h2>Internet e Wi-Fi</h2>

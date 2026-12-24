@@ -1,3 +1,0 @@
-# Kurani (kurani-next) - Desliga a indexação pesada do Baloo em hardware modesto.
-[Basic Settings]
-Indexing-Enabled=false

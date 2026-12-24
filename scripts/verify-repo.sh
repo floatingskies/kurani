@@ -293,6 +293,10 @@ fi
 for need in sysvinit-core live-config-sysvinit eudev elogind kdialog konsole; do
     printf '%s\n' "${PKGS[@]}" | grep -qx "$need" && ok "packages.list inclui $need" || fail "packages.list sem $need"
 done
+# melhorias sobre a base Debian/Devuan: microcodigo de CPU, audio SOF e impressao
+for need in intel-microcode amd64-microcode firmware-sof-signed print-manager cups; do
+    printf '%s\n' "${PKGS[@]}" | grep -qx "$need" && ok "melhoria de uso diario no ISO: $need" || fail "melhoria ausente do ISO: $need"
+done
 
 # --- sem systemd nos scripts de build (só menções de proibição/checagem) ---
 if grep -rnE '\bsystemctl[[:space:]]+(enable|start|stop|restart|mask|set-default)' scripts packaging Makefile .github 2>/dev/null | grep -v 'scripts/verify-repo.sh' | grep -q .; then
@@ -325,9 +329,8 @@ else
     fail "os-release sem dpkg-divert; haveria sobrescrita silenciosa de base-files"
 fi
 
-# --- identidade visual: wallpapers e logos do Kurani presentes no pacote ---
+# --- identidade visual: logos no pacote base; wallpapers sao extra da comunidade ---
 for asset in \
-    usr/share/backgrounds/kurani/gato-preto-1.jpeg \
     usr/share/pixmaps/kurani-logo.png \
     usr/share/pixmaps/kurani-tux.png \
     usr/share/pixmaps/kurani-wordmark.png \
@@ -336,25 +339,40 @@ for asset in \
     usr/share/icons/hicolor/512x512/apps/kurani-logo.png; do
     [ -s "packaging/kurani-base-config/$asset" ] && ok "asset visual: $asset" || fail "asset visual ausente: $asset"
 done
-# Os 4 wallpapers AI generated foram removidos do pacote (nao devem voltar).
+# KDE vanilla: o pacote base nao traz configs visuais do KDE/Plasma/SDDM/Konsole.
+for f in etc/skel/.config/kwinrc etc/skel/.config/plasmarc etc/skel/.config/kscreenlockerrc \
+    etc/skel/.config/ksplashrc etc/skel/.config/konsolerc \
+    etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc etc/xdg/baloofilerc \
+    usr/share/color-schemes usr/share/konsole etc/skel/.local/share/konsole \
+    usr/share/backgrounds usr/share/wallpapers; do
+    [ ! -e "packaging/kurani-base-config/$f" ] && ok "KDE vanilla: sem $f no pacote base" || fail "KDE vanilla: $f ainda presente no pacote base"
+done
+# Os wallpapers sao um pacote extra da comunidade (fora do ISO padrao).
+if [ -d packaging/kurani-wallpapers/usr/share/backgrounds/kurani ] \
+    && [ -d packaging/kurani-wallpapers/usr/share/wallpapers ] \
+    && [ -s packaging/kurani-wallpapers/DEBIAN/control ]; then
+    ok "wallpapers separados no pacote extra kurani-wallpapers (fora do ISO)"
+else
+    fail "wallpapers deveriam estar só em kurani-wallpapers"
+fi
 AI_GONE=1
 for ai in kurani-amazonia.jpg kurani-lago-e-floresta.jpg kurani-montanhas.jpg kurani-praia.jpg; do
-    [ ! -e "packaging/kurani-base-config/usr/share/backgrounds/kurani/$ai" ] || AI_GONE=0
+    find packaging -name "$ai" | grep -q . && AI_GONE=0
 done
 [ "$AI_GONE" -eq 1 ] && ok "wallpapers AI generated removidos (amazonia, lago-e-floresta, montanhas, praia)" \
-    || fail "wallpaper AI generated ainda presente em backgrounds/kurani"
-WP_COUNT=$(find packaging/kurani-base-config/usr/share/backgrounds/kurani -maxdepth 1 \( -name '*.jpg' -o -name '*.jpeg' \) | wc -l)
+    || fail "wallpaper AI generated ainda presente"
+WP_COUNT=$(find packaging/kurani-wallpapers/usr/share/backgrounds/kurani -maxdepth 1 \( -name '*.jpg' -o -name '*.jpeg' \) | wc -l)
 if [ "$WP_COUNT" -ge 25 ]; then
-    ok "wallpapers da distro presentes ($WP_COUNT imagens)"
+    ok "wallpapers da comunidade em kurani-wallpapers ($WP_COUNT imagens)"
 else
-    fail "poucos wallpapers em backgrounds/kurani ($WP_COUNT; esperado >= 25)"
+    fail "poucos wallpapers em kurani-wallpapers ($WP_COUNT; esperado >= 25)"
 fi
 # Seletor de wallpapers do KDE Plasma 6: /usr/share/wallpapers/<Id>/metadata.json
 # + contents/images/<WxH>.<ext> + contents/screenshot.<ext> para cada imagem.
 if python3 - <<'PYW'
 import json, os, sys
 from pathlib import Path
-root = Path('packaging/kurani-base-config')
+root = Path('packaging/kurani-wallpapers')
 bg = root/'usr/share/backgrounds/kurani'
 wp = root/'usr/share/wallpapers'
 imgs = sorted(p.name for p in bg.iterdir() if p.suffix.lower() in ('.jpg', '.jpeg', '.png') and 'wordmark' not in p.name)
@@ -386,52 +404,8 @@ PYW
 then
     ok "seletor de wallpapers do KDE: $WP_COUNT pacotes com metadata.json + contents/images + screenshot"
 else
-    fail "pacotes de wallpaper KDE inválidos em usr/share/wallpapers"
+    fail "pacotes de wallpaper KDE inválidos em kurani-wallpapers/usr/share/wallpapers"
 fi
-APPLETSRC="packaging/kurani-base-config/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc"
-if grep -q 'Image=file:///usr/share/backgrounds/kurani/gato-preto-1.jpeg' "$APPLETSRC"; then
-    ok "wallpaper padrão configurado (gato-preto-1.jpeg)"
-else
-    fail "wallpaper padrão não aponta para gato-preto-1.jpeg"
-fi
-# Todo SystrayContainmentId=N precisa de um bloco [Containments][N] com o
-# plugin org.kde.plasma.private.systemtray; senão o Plasma mostra
-# "Error loading Applet: package does not exist".
-SYSTRAY_BAD=0
-while IFS= read -r sid; do
-    [ -z "$sid" ] && continue
-    # awk POSIX (funciona com mawk/gawk): extrai o número do bloco sem match().
-    if awk -v id="$sid" '
-        /^\[Containments\]\[[0-9]+\]$/ {
-            line=$0; sub(/^\[Containments\]\[/, "", line); sub(/\]$/, "", line)
-            inside = (line == id); next
-        }
-        /^\[/ { inside=0 }
-        inside && /^plugin=org\.kde\.plasma\.private\.systemtray$/ { found=1 }
-        END { exit !found }' "$APPLETSRC"; then
-        ok "appletsrc: bandeja do sistema tem contêiner [$sid] definido"
-    else
-        fail "appletsrc: SystrayContainmentId=$sid sem bloco [Containments][$sid] válido (quebra o Plasma)"
-        SYSTRAY_BAD=1
-    fi
-done < <(sed -n 's/^SystrayContainmentId=//p' "$APPLETSRC")
-if [ "$SYSTRAY_BAD" -eq 0 ] && ! grep -q '^SystrayContainmentId=' "$APPLETSRC"; then
-    warn "appletsrc sem SystrayContainmentId (bandeja do sistema não configurada)"
-fi
-# Todo plugin= do appletsrc precisa existir no Plasma 6 do Excalibur
-# (plasma-desktop-data, plasma-workspace-data, plasma-nm, plasma-pa).
-# Plugin inexistente (ex.: org.kde.desktop, org.kde.statusnotifieritem,
-# org.kde.plasma.battery) causa "Error loading Applet: package does not exist".
-KNOWN_PLUGINS=" org.kde.panel org.kde.desktopcontainment org.kde.plasma.kickoff org.kde.plasma.marginsseparator org.kde.plasma.taskmanager org.kde.plasma.panelspacer org.kde.plasma.systemtray org.kde.plasma.digitalclock org.kde.plasma.networkmanagement org.kde.plasma.volume org.kde.plasma.notifications org.kde.plasma.clipboard org.kde.plasma.devicenotifier org.kde.plasma.private.systemtray "
-BAD_PLUGIN=0
-while IFS= read -r plug; do
-    [ -z "$plug" ] && continue
-    case "$KNOWN_PLUGINS" in
-        *" $plug "*) : ;;
-        *) fail "appletsrc: plugin inexistente no Plasma 6 do Excalibur: $plug"; BAD_PLUGIN=1 ;;
-    esac
-done < <(sed -n 's/^plugin=//p' "$APPLETSRC")
-[ "$BAD_PLUGIN" -eq 0 ] && ok "appletsrc: todos os plugins existem no Plasma 6 do Excalibur"
 
 # --- sem sobrescrita silenciosa: nada de overlay copiado por cima do chroot ---
 if grep -rnE 'cp -a .*overlay|overlay/' scripts/*.sh 2>/dev/null | grep -v 'scripts/verify-repo.sh' | grep -vE '^[^:]+:[0-9]+:\s*#' | grep -q .; then
@@ -452,7 +426,7 @@ if python3 packaging/kurani-magic/usr/local/bin/central-kurani --dry-run >"$TMP/
     else
         ok "central-kurani --dry-run sem comandos proibidos"
     fi
-    for a in nvidia broadcom firmware codecs zram flatpak flatpak-update jogos gaming office kernel lts extras dev design trim paleta-gato-preto paleta-aqua paleta-catppuccin-mocha paleta-catppuccin-latte paleta-tokyo-night paleta-tokyo-night-day aptfix repo grub timeshift update clean doctor services rescue help install logs about; do
+    for a in nvidia broadcom firmware codecs zram flatpak flatpak-update jogos gaming office kernel lts extras dev design trim wallpapers aptfix repo grub timeshift update clean doctor services rescue help install logs about; do
         if grep -qE "^${a}[[:space:]]" "$TMP/dry"; then ok "ação dry-run presente: $a"; else fail "ação dry-run ausente: $a"; fi
     done
     if python3 packaging/kurani-magic/usr/local/bin/central-kurani --dry-run office 2>/dev/null | grep -q 'libreoffice-writer'; then
@@ -511,68 +485,26 @@ grep -q 'GRUB_DISTRIBUTOR="Kurani"' packaging/kurani-base-config/etc/default/gru
     && [ ! -e packaging/kurani-base-config/boot/grub/themes/kurani/background.jpg ] \
     && grep -q 'GRUB_THEME="/boot/grub/themes/kurani/theme.txt"' packaging/kurani-base-config/etc/default/grub.d/99-kurani-branding.cfg \
     && ok "GRUB com tema visual Kurani legível (fundo escuro liso, fonte 18, texto claro)" || fail "tema do GRUB ausente, sem contraste ou GRUB_THEME não configurado"
-PALETAS="GatoPreto Aqua CatppuccinMocha CatppuccinLatte TokyoNight TokyoNightDay"
-for f in etc/skel/.config/kdeglobals usr/share/sddm/themes/breeze/theme.conf.user etc/skel/.local/share/konsole/Kurani.profile etc/skel/.config/kscreenlockerrc usr/share/konsole/Kurani.profile; do
-    [ -s "packaging/kurani-base-config/$f" ] && ok "polimento visual: $f" || fail "polimento visual ausente: $f"
-done
-for p in $PALETAS; do
-    for f in "usr/share/color-schemes/Kurani${p}.colors" "usr/share/konsole/Kurani${p}.colorscheme"; do
-        [ -s "packaging/kurani-base-config/$f" ] && ok "paleta: $f" || fail "paleta ausente: $f"
-    done
-done
-for old in KuraniLight.colors KuraniDark.colors KuraniBlue.colors; do
-    [ ! -e "packaging/kurani-base-config/usr/share/color-schemes/$old" ] && ok "esquema antigo removido: $old" || fail "esquema antigo ainda presente: $old"
-done
-[ ! -e packaging/kurani-base-config/etc/skel/.local/share/konsole/Kurani.colorscheme ] \
-    && ok "colorscheme antigo do Konsole removido do skel" || fail "Kurani.colorscheme antigo ainda está no skel"
-grep -q 'ColorScheme=KuraniGatoPreto' packaging/kurani-base-config/etc/skel/.config/kdeglobals \
-    && ok "KDE com esquema escuro KuraniGatoPreto por padrao (v2 Gato Preto)" || fail "kdeglobals sem ColorScheme=KuraniGatoPreto"
-grep -q '^ColorScheme=KuraniGatoPreto' packaging/kurani-base-config/etc/skel/.local/share/konsole/Kurani.profile \
-    && ok "Konsole usa KuraniGatoPreto por padrao" || fail "Kurani.profile sem ColorScheme=KuraniGatoPreto"
-# contraste: cada paleta e totalmente clara OU totalmente escura (sem mistura)
-# em todas as secoes e no WM; o terminal tambem acompanha o modo da paleta.
-python3 - <<'PY2'
-import re
-def rgb(sec, key, path):
-    t=open(path).read()
-    m=re.search(r'^\['+re.escape(sec)+r'\]\n(.*?)(?=^\[|\Z)', t, re.M|re.S)
-    assert m, (path, sec)
-    mm=re.search(r'^'+key+r'=(\d+),(\d+),(\d+)$', m.group(1), re.M)
-    assert mm, (path, sec, key)
-    return tuple(map(int, mm.groups()))
-def lum(c): return 0.2126*c[0]+0.7152*c[1]+0.0722*c[2]
-base='packaging/kurani-base-config/usr/share/color-schemes/'
-kbase='packaging/kurani-base-config/usr/share/konsole/'
-MODES={'GatoPreto':'dark','Aqua':'light','CatppuccinMocha':'dark','CatppuccinLatte':'light','TokyoNight':'dark','TokyoNightDay':'light'}
-for p, mode in MODES.items():
-    f=base+f'Kurani{p}.colors'
-    for sec in ('Colors:Header','Colors:Header][Inactive','Colors:Window','Colors:View','Colors:Button','Colors:Complementary','Colors:Tooltip','Colors:Selection'):
-        b=lum(rgb(sec,'BackgroundNormal',f)); fg=lum(rgb(sec,'ForegroundNormal',f))
-        if sec != 'Colors:Selection':
-            if mode=='light':
-                assert b > 190, (p, sec, 'bg claro', b)
-                assert fg < 120, (p, sec, 'fg escuro', fg)
-            else:
-                assert b < 90, (p, sec, 'bg escuro', b)
-                assert fg > 170, (p, sec, 'fg claro', fg)
-        # contraste minimo razoavel entre fundo e texto
-        hi,lo=max(b,fg),min(b,fg)
-        assert hi-lo >= 110, (p, sec, 'contraste baixo', hi-lo)
-    if mode=='light':
-        assert lum(rgb('WM','activeBackground',f)) > 190 and lum(rgb('WM','activeForeground',f)) < 120, (p,'WM light')
-    else:
-        assert lum(rgb('WM','activeBackground',f)) < 90 and lum(rgb('WM','activeForeground',f)) > 170, (p,'WM dark')
-    kf=kbase+f'Kurani{p}.colorscheme'
-    kt=open(kf).read()
-    for need in ('[Background]','[Foreground]','[General]','Description=') + tuple(f'[Color{i}]' for i in range(8)):
-        assert need in kt, (kf, need)
-    bg=lum(rgb('Background','Color',kf)); fg=lum(rgb('Foreground','Color',kf))
-    if mode=='light':
-        assert bg > 200 and fg < 120, (p, 'terminal light', bg, fg)
-    else:
-        assert bg < 90 and fg > 170, (p, 'terminal dark', bg, fg)
-PY2
-[ $? -eq 0 ] && ok "contraste: 6 paletas (3 claras/3 escuras) sem mistura + terminal Konsole combinando" || fail "contraste/modo invalido nas paletas ou no terminal"
+# KDE vanilla: sem esquemas de cores proprios, sem kurani-look, sem tema forcado
+if [ -s packaging/kurani-base-config/etc/skel/.config/kdeglobals ] \
+    && grep -q '^Theme=Kurani$' packaging/kurani-base-config/etc/skel/.config/kdeglobals \
+    && ! grep -q '^ColorScheme=' packaging/kurani-base-config/etc/skel/.config/kdeglobals \
+    && ! grep -q '^\[KSplash\]' packaging/kurani-base-config/etc/skel/.config/kdeglobals \
+    && [ ! -e packaging/kurani-magic/usr/local/bin/kurani-look ] \
+    && [ ! -e packaging/kurani-base-config/usr/share/color-schemes ] \
+    && [ ! -e packaging/kurani-base-config/usr/share/konsole ]; then
+    ok "KDE vanilla: kdeglobals so escolhe o tema de icones Kurani (logo no menu), sem esquemas de cor/terminal proprios"
+else
+    fail "KDE ainda tem customizacao visual alem da logo (kdeglobals/color-schemes/kurani-look)"
+fi
+if [ -s packaging/kurani-base-config/usr/share/sddm/themes/breeze/theme.conf.user ] \
+    && ! grep -q '^background=' packaging/kurani-base-config/usr/share/sddm/themes/breeze/theme.conf.user \
+    && ! grep -q '^color=' packaging/kurani-base-config/usr/share/sddm/themes/breeze/theme.conf.user \
+    && grep -q '^logo=/usr/share/pixmaps/kurani-logo.png$' packaging/kurani-base-config/usr/share/sddm/themes/breeze/theme.conf.user; then
+    ok "SDDM Breeze vanilla: so a logo do Kurani (sem fundo/cor proprios)"
+else
+    fail "tema do SDDM com fundo/cor proprios ou sem a logo do Kurani"
+fi
 # Calamares: senha minima de 2 caracteres, sem limite maximo e sem dicionario
 UC="packaging/kurani-calamares/etc/calamares/modules/users.conf"
 if grep -qE '^[[:space:]]*minLength:[[:space:]]*2$' "$UC" \
@@ -610,36 +542,6 @@ then
     ok "Calamares: branding 2.0 Gato Preto com stylesheet.qss de contraste (fundo claro/texto escuro)"
 else
     fail "Calamares sem branding 2.0/stylesheet.qss de contraste"
-fi
-# Central: categoria Aparência com as 6 paletas e kurani-look multipaleta
-for pal in gato-preto aqua catppuccin-mocha catppuccin-latte tokyo-night tokyo-night-day; do
-    if grep -q "\"id\": \"paleta-$pal\"" packaging/kurani-magic/usr/local/bin/central-kurani; then
-        ok "Central: ação de paleta $pal"
-    else
-        fail "Central sem ação paleta-$pal"
-    fi
-done
-grep -q '"cat": "aparencia"' packaging/kurani-magic/usr/local/bin/central-kurani && grep -q '("aparencia", "Aparência"' packaging/kurani-magic/usr/local/bin/central-kurani \
-    && ok "Central: categoria Aparência presente" || fail "Central sem categoria Aparência"
-if [ -x packaging/kurani-magic/usr/local/bin/kurani-look ]; then
-    LOOK_OK=1
-    while read -r m sc ic; do
-        out="$(bash packaging/kurani-magic/usr/local/bin/kurani-look --dry-run "$m" 2>/dev/null | tail -1)"
-        case "$out" in *"esquema=$sc icones=$ic terminal=$sc"*) ;; *) LOOK_OK=0; echo "  kurani-look $m: $out" ;; esac
-    done <<'EOF'
-gato-preto KuraniGatoPreto KuraniDark
-aqua KuraniAqua Kurani
-catppuccin-mocha KuraniCatppuccinMocha KuraniDark
-catppuccin-latte KuraniCatppuccinLatte Kurani
-tokyo-night KuraniTokyoNight KuraniDark
-tokyo-night-day KuraniTokyoNightDay Kurani
-light KuraniAqua Kurani
-dark KuraniGatoPreto KuraniDark
-EOF
-    [ "$LOOK_OK" -eq 1 ] && ok "kurani-look: 6 paletas (claro/escuro) + ícones + terminal, com atalhos light/dark" \
-        || fail "kurani-look nao aplica todas as paletas/esquemas/icones/terminal"
-else
-    fail "kurani-look ausente"
 fi
 # Repositorio do Kurani pre-instalado no ISO e no sistema instalado
 if grep -q 'kurani-archive-keyring_\*\.deb /tmp/kurani-repo_\*\.deb' scripts/02-chroot-setup.sh \
@@ -741,26 +643,16 @@ if grep -qF 'if sudo -n true 2>/dev/null; then' packaging/kurani-magic/usr/local
 else
     fail "kurani-install não abre o Calamares via sudo com a sessão gráfica"
 fi
-# Tema coerente entre painel e aplicativos + troca ao vivo + transparencia
-if [ -s packaging/kurani-base-config/etc/skel/.config/plasmarc ] \
-    && awk '/^\[Theme\]/{f=1;next} /^\[/{f=0} f && /^name=breeze-dark$/{ok=1} END{exit !ok}' packaging/kurani-base-config/etc/skel/.config/plasmarc; then
-    ok "plasmarc: tema do Plasma breeze-dark (painel escuro igual ao Gato Preto)"
-else
-    fail "plasmarc ausente ou sem Theme name=breeze-dark (painel claro em tema escuro)"
-fi
-KWINRC="packaging/kurani-base-config/etc/skel/.config/kwinrc"
-if grep -q '^blurEnabled=true' "$KWINRC" && grep -q '^contrastEnabled=true' "$KWINRC" \
-    && grep -q '^kwin4_effect_translucencyEnabled=true' "$KWINRC" && grep -q '^\[Effect-blur\]' "$KWINRC"; then
-    ok "KWin com blur/transparência ligados (janelas e painel translúcidos)"
-else
-    fail "KWin sem blur/transparência (kwinrc)"
-fi
-if grep -q '^Opacity=0.9' packaging/kurani-base-config/usr/share/konsole/Kurani.profile \
-    && grep -q '^Opacity=0.9' packaging/kurani-base-config/etc/skel/.local/share/konsole/Kurani.profile; then
-    ok "Konsole com transparência leve (Opacity=0.9) no perfil Kurani"
-else
-    fail "perfil do Konsole sem Opacity=0.9"
-fi
+# KDE vanilla: nenhum arquivo de configuracao do Plasma/KWin/KScreen/Konsole no skel
+VANILLA_OK=1
+for f in etc/skel/.config/plasmarc etc/skel/.config/kwinrc etc/skel/.config/ksplashrc \
+    etc/skel/.config/kscreenlockerrc etc/skel/.config/konsolerc \
+    etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc \
+    etc/skel/.local/share/konsole etc/xdg/baloofilerc; do
+    [ ! -e "packaging/kurani-base-config/$f" ] || { VANILLA_OK=0; echo "  KDE ainda customizado: $f"; }
+done
+[ "$VANILLA_OK" -eq 1 ] && ok "KDE vanilla: sem plasmarc/kwinrc/ksplash/kscreen/konsolerc/appletsrc/baloo (padrao do Plasma 6)" \
+    || fail "configs do KDE ainda presentes no skel (KDE deve ser vanilla)"
 if grep -q '^xdg-user-dirs$' config/packages.list \
     && grep -q 'xdg-user-dirs-update' packaging/kurani-calamares/usr/lib/kurani/calamares-postinstall.sh \
     && grep -q 'runuser -u "$u"' packaging/kurani-calamares/usr/lib/kurani/calamares-postinstall.sh; then
@@ -768,29 +660,19 @@ if grep -q '^xdg-user-dirs$' config/packages.list \
 else
     fail "xdg-user-dirs ausente (pacote ou pós-instalação)"
 fi
-LOOK_AQUA="$(bash packaging/kurani-magic/usr/local/bin/kurani-look --dry-run aqua 2>/dev/null || true)"
-LOOK_DARK="$(bash packaging/kurani-magic/usr/local/bin/kurani-look --dry-run gato-preto 2>/dev/null || true)"
-if printf '%s\n' "$LOOK_AQUA" | grep -q 'plasma-apply-desktoptheme default' \
-    && printf '%s\n' "$LOOK_DARK" | grep -q 'plasma-apply-desktoptheme breeze-dark' \
-    && printf '%s\n' "$LOOK_AQUA" | grep -q 'notifyChange 0' \
-    && grep -q 'org.kde.KGlobalSettings.notifyChange "$t" 0' packaging/kurani-magic/usr/local/bin/kurani-look \
-    && grep -q 'org.kde.KWin.reconfigure' packaging/kurani-magic/usr/local/bin/kurani-look; then
-    ok "kurani-look: troca ao vivo (plasma-apply-colorscheme/desktoptheme + notifyChange 0/3/4 + KWin reconfigure)"
+if grep -q '"id": "wallpapers"' packaging/kurani-magic/usr/local/bin/central-kurani \
+    && grep -q 'apt-get install -y kurani-wallpapers' packaging/kurani-magic/usr/local/bin/central-kurani \
+    && grep -q '^Package: kurani-wallpapers$' packaging/kurani-wallpapers/DEBIAN/control \
+    && ! grep -vE '^\s*(#|$)' config/packages.list | grep -qx 'kurani-wallpapers'; then
+    ok "Central: ação 'Wallpapers da comunidade' instala kurani-wallpapers (extra opcional, fora do ISO)"
 else
-    fail "kurani-look não aplica tema/ícones/cores ao vivo"
+    fail "faltou a ação de wallpapers da comunidade ou kurani-wallpapers entrou no ISO"
 fi
-if python3 - <<'PYC'
-import re
-s=open('packaging/kurani-magic/usr/local/bin/central-kurani', encoding='utf-8').read()
-for m in ('gato-preto','aqua','catppuccin-mocha','catppuccin-latte','tokyo-night','tokyo-night-day'):
-    blk=re.search(r'"id": "paleta-%s"(.*?)\n    \},' % re.escape(m), s, re.S)
-    assert blk and '"user": True' in blk.group(1), m
-assert 'action.get("user")' in s
-PYC
-then
-    ok "Central: paletas rodam como usuário, sem sudo/Konsole, e aplicam ao vivo"
+if ! grep -q 'paleta-' packaging/kurani-magic/usr/local/bin/central-kurani \
+    && ! grep -q 'kurani-look' packaging/kurani-magic/usr/local/bin/central-kurani; then
+    ok "Central sem ações de paletas (KDE vanilla, sem kurani-look)"
 else
-    fail "Central: ações de paleta ainda pedem sudo ou não têm modo ao vivo"
+    fail "Central ainda referencia paletas/kurani-look"
 fi
 # Ajuda: reescrita em Python/Qt6 com fallback de texto
 if [ -x packaging/kurani-magic/usr/local/bin/kurani-help ] \
@@ -823,9 +705,7 @@ grep -q 'Kurani GNU/Linux 2.0 (Gato Preto)' packaging/kurani-base-config/etc/mot
     && grep -q 'Lobo Guará' packaging/kurani-magic/usr/local/bin/central-kurani \
     && ok "motd e Central com a versão 2.0 Gato Preto e a próxima 3.0 Lobo Guará" \
     || fail "textos de versão 2.0 Gato Preto / 3.0 Lobo Guará ausentes (motd/Central)"
-# --- Logo do Kurani nos menus Iniciar (Kickoff, Kicker e Dashboard) ---
-# Tema de icones proprio (herda breeze) sobrescrevendo start-here-kde,
-# start-here-kde-symbolic e start-here; Kickoff tambem usa icon=kurani-logo.
+# --- Logo do Kurani no menu Iniciar (unica mudanca visual no KDE) ---
 IT="packaging/kurani-base-config/usr/share/icons/Kurani"
 if [ -s "$IT/index.theme" ] && grep -q '^Inherits=breeze,hicolor' "$IT/index.theme"; then
     ok "tema de ícones Kurani (herda breeze) presente"
@@ -839,25 +719,19 @@ for s in 22 32 48 64 128 256; do
 done
 ok "ícones start-here-kde/start-here-kde-symbolic/start-here com a logo do Kurani (6 tamanhos)"
 if grep -q '^\[Icons\]$' packaging/kurani-base-config/etc/skel/.config/kdeglobals \
-    && awk '/^\[Icons\]/{f=1;next} /^\[/{f=0} f && /^Theme=KuraniDark$/{ok=1} END{exit !ok}' packaging/kurani-base-config/etc/skel/.config/kdeglobals; then
-    ok "kdeglobals: tema de ícones KuraniDark ativo (paleta Gato Preto, 3 menus Iniciar com a logo)"
+    && awk '/^\[Icons\]/{f=1;next} /^\[/{f=0} f && /^Theme=Kurani$/{ok=1} END{exit !ok}' packaging/kurani-base-config/etc/skel/.config/kdeglobals; then
+    ok "kdeglobals: tema Kurani ativo (Breeze + logo nos menus Iniciar)"
 else
-    fail "kdeglobals: [Icons] Theme=Kurani ausente"
+    fail "kdeglobals sem [Icons] Theme=Kurani"
 fi
-if awk '/^\[Containments\]\[1\]\[Applets\]\[2\]\[Configuration\]\[General\]/{f=1;next} /^\[/{f=0} f && /^icon=kurani-logo-symbolic$/{ok=1} END{exit !ok}' "$APPLETSRC"; then
-    ok "Kickoff configurado com icon=kurani-logo-symbolic (segue claro/escuro do painel)"
-else
-    fail "Kickoff (appletsrc) sem icon=kurani-logo-symbolic"
-fi
-# Logo do Kurani em SVG dinâmico (claro/escuro): o traço usa currentColor com a
-# classe ColorScheme-Text (mecanismo do Breeze); os nomes *-symbolic o KDE
-# recolore conforme o tema atual (escuro em tema claro, claro em tema escuro).
-# Kurani (tema claro) guarda a cor escura; KuraniDark (escuro) guarda a clara.
+[ ! -e packaging/kurani-base-config/usr/share/icons/KuraniDark ] \
+    && ok "tema de ícones extra KuraniDark removido (KDE vanilla)" \
+    || fail "KuraniDark ainda presente"
+# Logo do Kurani em SVG dinâmico (claro/escuro): currentColor + ColorScheme-Text.
 if python3 - <<'PYS'
 import re, os
 from pathlib import Path
 root = Path('packaging/kurani-base-config')
-icons = root/'usr/share/icons'
 def lum(h):
     h=h.lstrip('#'); c=tuple(int(h[i:i+2],16) for i in (0,2,4))
     return 0.2126*c[0]+0.7152*c[1]+0.0722*c[2]
@@ -874,50 +748,21 @@ def check_plain(p, mode):
     else: assert l > 190, (p, m.group(1), l)
 for n in ('kurani-logo.svg','kurani-logo-symbolic.svg','distributor-logo.svg','distributor-logo-symbolic.svg'):
     for base in ('usr/share/icons/hicolor/scalable/apps','usr/share/pixmaps'):
-        p=f'{base}/{n}'
-        check_plain(p, 'light')
-for theme, mode in (('Kurani','light'),('KuraniDark','dark')):
-    for n in ('kurani-logo.svg','distributor-logo.svg'):
-        check_plain(f'usr/share/icons/{theme}/scalable/apps/{n}', mode)
-    sd=root/'usr/share/icons'/theme/'scalable/apps'
-    for n, tgt in (('kurani-logo-symbolic.svg','/usr/share/icons/hicolor/scalable/apps/kurani-logo-symbolic.svg'),
-                   ('start-here-kde-symbolic.svg','/usr/share/icons/hicolor/scalable/apps/kurani-logo-symbolic.svg'),
-                   ('start-here-symbolic.svg','/usr/share/icons/hicolor/scalable/apps/kurani-logo-symbolic.svg'),
-                   ('start-here-kde.svg','kurani-logo.svg'), ('start-here.svg','kurani-logo.svg')):
-        p=sd/n
-        assert p.is_symlink() and os.readlink(p)==tgt, (p, os.readlink(p) if p.is_symlink() else None)
-    it=(root/f'usr/share/icons/{theme}/index.theme').read_text()
-    assert 'scalable/apps' in it and '[scalable/apps]' in it and 'Type=Scalable' in it, theme
-# atalho da Central usa o logo simbolico (barra de tarefas/painel claro ou escuro)
+        check_plain(f'{base}/{n}', 'light')
+sd=root/'usr/share/icons/Kurani/scalable/apps'
+for n, tgt in (('kurani-logo-symbolic.svg','/usr/share/icons/hicolor/scalable/apps/kurani-logo-symbolic.svg'),
+               ('start-here-kde-symbolic.svg','/usr/share/icons/hicolor/scalable/apps/kurani-logo-symbolic.svg'),
+               ('start-here-symbolic.svg','/usr/share/icons/hicolor/scalable/apps/kurani-logo-symbolic.svg'),
+               ('start-here-kde.svg','kurani-logo.svg'), ('start-here.svg','kurani-logo.svg')):
+    p=sd/n
+    assert p.is_symlink() and os.readlink(p)==tgt, (p, os.readlink(p) if p.is_symlink() else None)
 dk=(root/'etc/skel/Desktop/central-kurani.desktop').read_text()
 assert 'Icon=kurani-logo-symbolic' in dk
 PYS
 then
-    ok "logos SVG dinâmicos (kurani-logo e distributor-logo): currentColor/ColorScheme-Text, -symbolic e cores por tema (Kurani escuro / KuraniDark claro)"
+    ok "logos SVG dinâmicos (kurani-logo e distributor-logo): currentColor/ColorScheme-Text e -symbolic"
 else
-    fail "logos SVG dinâmicos ausentes ou fora do padrão claro/escuro"
-fi
-# tema de icones escuro (breeze-dark) para o KuraniDark
-ITD="packaging/kurani-base-config/usr/share/icons/KuraniDark"
-if [ -s "$ITD/index.theme" ] && grep -q '^Inherits=breeze-dark,hicolor' "$ITD/index.theme" && [ -s "$ITD/48x48/apps/start-here-kde.png" ]; then
-    ok "tema de icones KuraniDark (herda breeze-dark) presente"
-else
-    fail "tema de icones KuraniDark ausente"
-fi
-# painel: IDs de .desktop reais (dolphin/konsole no Plasma 6 sao org.kde.*);
-# atalhos errados apareciam como icones vazios/duplicados no painel.
-if grep -qE 'applications:(dolphin|konsole)\.desktop' "$APPLETSRC"; then
-    fail "appletsrc usa IDs de .desktop inexistentes (dolphin.desktop/konsole.desktop)"
-else
-    ok "painel/appletsrc sem IDs de .desktop quebrados (dolphin/konsole)"
-fi
-for did in applications:org.kde.dolphin.desktop applications:org.kde.konsole.desktop; do
-    grep -q "$did" "$APPLETSRC" && ok "painel: $did configurado" || fail "painel sem $did"
-done
-if grep -q 'preferred://' "$APPLETSRC"; then
-    fail "appletsrc com preferred:// (duplica/gera icone vazio no painel)"
-else
-    ok "painel sem atalhos preferred:// duplicados"
+    fail "logos SVG dinâmicos ausentes ou fora do padrão"
 fi
 # fastfetch no ISO: config do sistema usa o ASCII da raiz (sem logo Debian/Devuan)
 FFCFG="packaging/kurani-base-config/usr/share/kurani/kurani-logo.txt"

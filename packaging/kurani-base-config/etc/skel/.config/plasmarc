@@ -1,5 +1,0 @@
-# Kurani (kurani-next) - tema do Plasma coerente com a paleta padrao (Gato Preto)
-# O kurani-look troca este valor junto com a paleta: breeze-dark (escuro) ou
-# default (claro). Assim o painel, o menu e os widgets ficam no mesmo modo.
-[Theme]
-name=breeze-dark

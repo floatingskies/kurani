@@ -67,6 +67,10 @@ firmware-atheros
 # Broadcom: brcmfmac (Wi-Fi BCM43xx modernos no live; o driver wl proprietario
 # broadcom-sta-dkms e instalado sob demanda pela Central Kurani).
 firmware-brcm80211
+# Áudio em notebooks modernos (DSP/sof) e microcódigo de CPU (estabilidade/segurança)
+firmware-sof-signed
+intel-microcode
+amd64-microcode
 
 # --- Kernel e sistema live (SysVinit) ---
 # Kernel LTS da base (6.12 no Excalibur): instalado aqui e mantido no sistema.
@@ -124,6 +128,9 @@ kde-spectacle
 kio-extras
 kde-config-gtk-style
 p7zip-full
+# Impressão: gerenciador de impressoras do Plasma + servidor CUPS
+print-manager
+cups
 # fastfetch: info do sistema no terminal. O rebuild +kurani1 (do repositório APT)
 # traz a logo do Kurani (kurani-logo.txt) em azul-marinho.
 fastfetch

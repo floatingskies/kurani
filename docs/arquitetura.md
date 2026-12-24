@@ -14,7 +14,7 @@
 │   ├── apt-preferences                 # pinning 100 do backports
 │   └── devuan-archive-keyring.gpg      # chave do arquivo Devuan (usada com signed-by nos scripts)
 ├── packaging/
-│   ├── kurani-base-config/             # branding, sysctl, zram SysVinit, skel, wallpapers, logos
+│   ├── kurani-base-config/             # branding, sysctl, zram SysVinit, skel, logos
 │   ├── kurani-magic/                   # Central Kurani, doctor, services, help, welcome, install
 │   ├── kurani-archive-keyring/         # chave pública do repositório APT
 │   ├── kurani-repo/                    # fonte APT assinada + pin 600
@@ -52,7 +52,7 @@ Construídos por `scripts/make-local-pkgs.sh` com `dpkg-deb --root-owner-group`,
 - `/etc/default/zramswap`, `/etc/init.d/zramswap`, `/etc/init.d/kurani-bootcheck`: zram e marcador de boot; `postinst` habilita com `update-rc.d`.
 - `/etc/sysctl.d/99-kurani.conf`, `/etc/sudoers.d/kurani-live` (0440), `/etc/live/config.conf.d/10-kurani.conf`, `/etc/sddm.conf.d/10-kurani.conf`, `/etc/xdg/baloofilerc`, `/etc/flatpak/remotes.d/flathub.flatpakrepo`.
 - `/etc/skel/`: `.config/kwinrc`, layout do Plasma, autostart das boas-vindas e ícones da Área de Trabalho.
-- `/usr/share/backgrounds/kurani/` (23 wallpapers + wordmark), `/usr/share/pixmaps/`, `/usr/share/icons/hicolor/{256x256,512x512}/apps/`.
+- `/usr/share/pixmaps/`, `/usr/share/icons/hicolor/{256x256,512x512}/apps/` e `usr/share/icons/Kurani/` (só a logo no menu Iniciar). Wallpapers ficam no pacote opcional `kurani-wallpapers`.
 
 ### `kurani-magic`
 
@@ -126,4 +126,4 @@ Antes do `mksquashfs` (etapas 02 e 03):
 - Tux + Kurani: ícone `kurani-tux` (instalador e boas-vindas).
 - Assinatura "Kurani": `kurani-wordmark.png`.
 - Wallpaper padrão: `/usr/share/backgrounds/kurani/gato-preto-1.jpeg`.
-- 19 wallpapers extras do Unsplash (1920x1080) com crédito no nome do arquivo.
+- 19 wallpapers extras do Unsplash (1920x1080, crédito no nome) no pacote opcional `kurani-wallpapers`.

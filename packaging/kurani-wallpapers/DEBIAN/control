@@ -1,0 +1,14 @@
+Package: kurani-wallpapers
+Version: 2.0.0
+Architecture: all
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 1
+Recommends: kurani-base-config
+Section: graphics
+Priority: optional
+Description: Wallpapers da comunidade Kurani (pacote extra, opcional)
+ Colecao de papeis de parede da comunidade, com creditos no nome dos
+ arquivos, e o pacote nativo de cada imagem para o seletor de wallpapers
+ do KDE Plasma (/usr/share/wallpapers). Fica fora do ISO padrao para
+ manter o sistema enxuto; instale quando quiser pela Central Kurani ou
+ com: apt install kurani-wallpapers.
