@@ -1,4 +1,4 @@
-# Kurani - perfil padrao do Konsole para utilizadores novos
+# Kurani - perfil padrao do Konsole para usuários novos
 [Appearance]
 ColorScheme=KuraniLowContrast
 Font=DejaVu Sans Mono,10,-1,5,50,0,0,0,0,0

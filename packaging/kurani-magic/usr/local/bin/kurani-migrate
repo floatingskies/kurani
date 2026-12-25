@@ -180,7 +180,7 @@ if [ -x /usr/local/bin/kurani-wallpaper-sync ] && [ -n "$TARGET_USER" ] && [ "$T
     KURANI_TARGET_USER="$TARGET_USER" /usr/local/bin/kurani-wallpaper-sync || true
 fi
 # Aplica tipografia/hinting/DPI, perfil do Konsole e pastas XDG a TODOS os
-# utilizadores existentes, preservando qualquer preferencia ja definida.
+# usuários existentes, preservando qualquer preferencia ja definida.
 SYNCED_USERS=" "
 sync_existing_user() {
     local user="$1" home="$2"
@@ -198,7 +198,7 @@ sync_existing_user() {
         fi
     fi
 }
-echo "==> Aplicando tipografia, atalhos, pastas XDG e perfil do Konsole aos utilizadores existentes"
+echo "==> Aplicando tipografia, atalhos, pastas XDG e perfil do Konsole aos usuários existentes"
 for home in /home/*; do
     [ -d "$home" ] || continue
     u="$(basename "$home")"

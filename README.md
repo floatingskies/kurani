@@ -2,7 +2,9 @@
 
 Distribuição Linux brasileira derivada do **Devuan Excalibur** (base Debian 13, **sem systemd**), com **SysVinit**, **KDE Plasma 6** enxuto (padrões do Breeze) e repositório próprio (`kurani`). Pensada para hardware modesto, manutenção transparente e uso diário sem atrito — na linha do espírito do Kurumin.
 
-- **Versão:** `26.12` (numeração `YY.MM`: dezembro de 2026)
+- **Site:** [floatingskies.github.io/kurani](https://floatingskies.github.io/kurani/)
+- **Repositório de programas:** [floatingskies.github.io/kurani/debian](https://floatingskies.github.io/kurani/debian/)
+- **Versão:** `26.12` (numeração `YY.MM`: dezembro de 2026); última release: [v26.12.5](https://github.com/floatingskies/kurani/releases/tag/v26.12.5)
 - **Migração (13.4.1 → 26.12):** `sudo apt update && sudo apt full-upgrade -y && sudo kurani-migrate` (ou *Central > Sistema > Migrar 13.4.1 para 26.12*). Guia em [docs/migracao-26.12.md](docs/migracao-26.12.md).
 - **Instalação antiga com `apt update` 404:** rode `curl -fsSL https://raw.githubusercontent.com/floatingskies/kurani/main/scripts/fix-old-repo-url.sh -o /tmp/fix-old-repo-url.sh && sudo bash /tmp/fix-old-repo-url.sh` (o script troca o endereço antigo com sufixo pelo novo e atualiza os índices).
 

@@ -35,6 +35,7 @@ abre a recuperação e o diagnóstico.</li>
 remove os resíduos do modo live.</li>
 <li><b>Kurani Rescue</b>: ferramentas de recuperação e pacote de diagnóstico.</li>
 <li><b>Ajuda</b>: este guia, com os assuntos na barra lateral.</li>
+<li><b>Site e repositório</b>: em <b>https://floatingskies.github.io/kurani/</b> ficam o site do Kurani, as novidades de cada versão e o endereço do repositório de programas (também em <b>/debian/</b>).</li>
 </ul>
 """),
     ("aparencia", "Aparência: KDE vanilla e wallpapers", """\

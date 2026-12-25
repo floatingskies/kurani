@@ -400,7 +400,7 @@ for asset in \
     [ -s "packaging/kurani-base-config/$asset" ] && ok "asset visual: $asset" || fail "asset visual ausente: $asset"
 done
 # KDE vanilla: o pacote base nao traz configs visuais do KDE/Plasma/SDDM/Konsole.
-# Excecao deliberada: perfil do Konsole (margem interna e baixo brilho) para utilizadores novos.
+# Excecao deliberada: perfil do Konsole (margem interna e baixo brilho) para usuários novos.
 for f in etc/skel/.config/kwinrc etc/skel/.config/plasmarc etc/skel/.config/kscreenlockerrc \
     etc/skel/.config/ksplashrc \
     etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc etc/xdg/baloofilerc \
@@ -415,7 +415,7 @@ if [ -s packaging/kurani-base-config/usr/share/konsole/Kurani.profile ] \
     && grep -q '^TerminalMargin=7$' packaging/kurani-base-config/usr/share/konsole/Kurani.profile \
     && grep -q '^ColorScheme=KuraniLowContrast$' packaging/kurani-base-config/usr/share/konsole/Kurani.profile \
     && grep -q '^DefaultProfile=Kurani.profile$' packaging/kurani-base-config/etc/skel/.config/konsolerc; then
-    ok "Konsole: perfil Kurani (margem interna 7, baixo brilho) e konsolerc no skel para utilizadores novos"
+    ok "Konsole: perfil Kurani (margem interna 7, baixo brilho) e konsolerc no skel para usuários novos"
 else
     fail "perfil/esquema do Konsole ausente ou fora do padrao"
 fi
@@ -444,11 +444,11 @@ fi
 if grep -q 'konsolerc' packaging/kurani-magic/usr/local/bin/kurani-desktop-sync \
     && grep -q 'xdg-user-dirs-update' packaging/kurani-magic/usr/local/bin/kurani-desktop-sync \
     && grep -q 'xdg-user-dirs-update --force' packaging/kurani-calamares/usr/lib/kurani/calamares-postinstall.sh \
-    && grep -q 'Perfil do utilizador ativo' packaging/kurani-magic/usr/local/bin/kurani-doctor \
+    && grep -q 'Perfil do usuário ativo' packaging/kurani-magic/usr/local/bin/kurani-doctor \
     && grep -q 'kde_ini_value' packaging/kurani-magic/usr/local/bin/kurani-doctor; then
     ok "Utilizadores novos ficam com pastas XDG, perfil do Konsole e tipografia iguais (skel + desktop-sync + pos-instalacao)"
 else
-    fail "falta uniformizar pastas XDG/perfil Konsole para utilizadores novos"
+    fail "falta uniformizar pastas XDG/perfil Konsole para usuários novos"
 fi
 # Os wallpapers ficam em kurani-wallpapers, instalado por padrao no ISO.
 if [ -d packaging/kurani-wallpapers/usr/share/backgrounds/kurani ] \
@@ -724,6 +724,8 @@ if grep -q 'GRUB_DISTRIBUTOR="Kurani"' "$GRUB_CFG" \
     && grep -q 'boot_menu' "$GRUB_THEME_DIR/theme.txt" \
     && grep -q 'progress_bar' "$GRUB_THEME_DIR/theme.txt" \
     && grep -q 'selected_item_pixmap_style' "$GRUB_THEME_DIR/theme.txt" \
+    && ! grep -q 'menu_pixmap_style' "$GRUB_THEME_DIR/theme.txt" \
+    && grep -qE '^[[:space:]]*item_spacing = 10$' "$GRUB_THEME_DIR/theme.txt" \
     && [ "$GRUB_THEME_OK" = 1 ] \
     && grep -q 'KURANI_THEME_SRC' scripts/03-build-iso.sh \
     && grep -q 'set theme=($root)/boot/grub/themes/kurani/theme.txt' scripts/03-build-iso.sh \
@@ -1015,18 +1017,19 @@ else
 fi
 TYPO_NEW="$TMP/typo-new"
 mkdir -p "$TYPO_NEW"
+bash packaging/kurani-magic/usr/local/bin/kurani-migrate --dry-run >"$TMP/migrate-dry" 2>/dev/null || true
 if [ -x "$TYPO_SYNC" ] \
     && KURANI_HOME="$TYPO_NEW" bash "$TYPO_SYNC" >/dev/null 2>&1 \
     && grep -q '^forceFontDPI=96$' "$TYPO_NEW/.config/kdeglobals" \
     && grep -q '^XftHintStyle=hintslight$' "$TYPO_NEW/.config/kdeglobals" \
     && [ ! -e "$TYPO_NEW/.config/gtk-3.0/settings.ini" ] \
     && grep -q 'kurani-typography-sync' packaging/kurani-magic/usr/local/bin/kurani-migrate \
-    && bash packaging/kurani-magic/usr/local/bin/kurani-migrate --dry-run 2>/dev/null | grep -q 'for home in /home/\*' \
+    && grep -q 'for home in /home/\*' "$TMP/migrate-dry" \
     && grep -q 'kurani-typography-sync' packaging/kurani-magic/usr/local/bin/kurani-desktop-sync \
-    && grep -q 'Perfil do utilizador ativo' packaging/kurani-magic/usr/local/bin/kurani-doctor; then
-    ok "migracao aplica tipografia a todos os utilizadores existentes e o doctor confere o perfil do utilizador ativo"
+    && grep -q 'Perfil do usuário ativo' packaging/kurani-magic/usr/local/bin/kurani-doctor; then
+    ok "migracao aplica tipografia a todos os usuários existentes e o doctor confere o perfil do usuário ativo"
 else
-    fail "migracao/doctor sem checagem de tipografia para utilizadores existentes/ativo"
+    fail "migracao/doctor sem checagem de tipografia para usuários existentes/ativo"
 fi
 # kurani-wallpaper-sync: le o wallpaper do Plasma e atualiza o SDDM Breeze
 WP_SYNC="packaging/kurani-magic/usr/local/bin/kurani-wallpaper-sync"

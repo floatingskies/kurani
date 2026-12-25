@@ -61,7 +61,7 @@ O script não reinstala nada e é seguro para rodar de novo:
 - remove pacotes órfãos e limpa o cache do APT;
 - atualiza o catálogo AppStream da Loja, quando o `appstreamcli` existe;
 - aplica a versão 26.12 nos arquivos de identidade (`/etc/os-release`, `/etc/issue`, `/etc/motd`, `/etc/lsb-release`), se o DPkg tiver mantido os antigos;
-- aplica a tipografia, o hinting e o DPI do Kurani (Qt6, GTK3/4 e Konsole) a **todos os utilizadores existentes**, adicionando apenas chaves ausentes em `~/.config/kdeglobals` e nos `settings.ini` GTK já existentes, sem sobrescrever preferências;
+- aplica a tipografia, o hinting e o DPI do Kurani (Qt6, GTK3/4 e Konsole) a **todos os usuários existentes**, adicionando apenas chaves ausentes em `~/.config/kdeglobals` e nos `settings.ini` GTK já existentes, sem sobrescrever preferências;
 - copia o `konsolerc` Kurani para quem ainda não tem perfil do Konsole e atualiza as pastas XDG;
 - copia o wallpaper atual do KDE Plasma para a tela de login (SDDM, tema Breeze);
 - confere a versão final e mostra o resultado.

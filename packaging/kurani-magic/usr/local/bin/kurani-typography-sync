@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Kurani - kurani-typography-sync
 # ---------------------------------------------------------------------------
-# Aplica tipografia, hinting e DPI alinhados ao perfil do utilizador ATUAL
+# Aplica tipografia, hinting e DPI alinhados ao perfil do usuário ATUAL
 # (ou a KURANI_HOME), sem sobrescrever preferencias:
 #   - ~/.config/kdeglobals: adiciona somente chaves ausentes em [General];
 #   - ~/.config/gtk-3.0/settings.ini e gtk-4.0/settings.ini: adiciona somente
-#     chaves ausentes, se o arquivo do utilizador ja existir.
+#     chaves ausentes, se o arquivo do usuário ja existir.
 # A configuracao global continua em /etc/fonts/conf.d, /etc/gtk-*/settings.ini
 # e /etc/skel/.config/kdeglobals.
 # ---------------------------------------------------------------------------

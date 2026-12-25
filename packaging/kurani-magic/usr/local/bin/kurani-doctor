@@ -82,11 +82,11 @@ if [ -s /etc/fonts/conf.d/99-kurani-hinting.conf ] \
     && [ -s /etc/gtk-3.0/settings.ini ] && grep -q '^gtk-xft-dpi=98304$' /etc/gtk-3.0/settings.ini \
     && [ -s /etc/gtk-4.0/settings.ini ] && grep -q '^gtk-xft-dpi=98304$' /etc/gtk-4.0/settings.ini \
     && grep -q '^forceFontDPI=96$' /etc/skel/.config/kdeglobals 2>/dev/null; then
-    ok "Tipografia do sistema e padrao de novos utilizadores: fontconfig hintslight/rgb, GTK 96 DPI e Qt forceFontDPI=96."
+    ok "Tipografia do sistema e padrao de novos usuários: fontconfig hintslight/rgb, GTK 96 DPI e Qt forceFontDPI=96."
 else
     warn "Tipografia/hinting/DPI diferente entre Qt, GTK ou fontconfig (veja /etc/fonts/conf.d/99-kurani-hinting.conf)."
 fi
-# Perfil do utilizador ativo: confere as chaves de tipografia no kdeglobals dele.
+# Perfil do usuário ativo: confere as chaves de tipografia no kdeglobals dele.
 ACTIVE_USER="$(id -un)"
 if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ]; then
     ACTIVE_USER="$SUDO_USER"
@@ -106,14 +106,14 @@ kde_ini_value() {
     ' "$1" 2>/dev/null
 }
 if [ ! -f "$ACTIVE_KDE" ]; then
-    warn "Perfil do utilizador ativo sem ~/.config/kdeglobals (rode kurani-desktop-sync ou sudo kurani-migrate)."
+    warn "Perfil do usuário ativo sem ~/.config/kdeglobals (rode kurani-desktop-sync ou sudo kurani-migrate)."
 else
     ACTIVE_MISSING=""
     for key in font fixed XftAntialias XftHintStyle XftSubPixel forceFontDPI; do
         [ -n "$(kde_ini_value "$ACTIVE_KDE" General "$key")" ] || ACTIVE_MISSING="$ACTIVE_MISSING $key"
     done
     if [ -n "$ACTIVE_MISSING" ]; then
-        warn "Perfil do utilizador ativo sem chaves de tipografia:$ACTIVE_MISSING (rode kurani-desktop-sync ou sudo kurani-migrate)."
+        warn "Perfil do usuário ativo sem chaves de tipografia:$ACTIVE_MISSING (rode kurani-desktop-sync ou sudo kurani-migrate)."
     else
         ACTIVE_AA="$(kde_ini_value "$ACTIVE_KDE" General XftAntialias)"
         ACTIVE_HINT="$(kde_ini_value "$ACTIVE_KDE" General XftHintStyle)"
@@ -121,9 +121,9 @@ else
         ACTIVE_DPI="$(kde_ini_value "$ACTIVE_KDE" General forceFontDPI)"
         if [ "$ACTIVE_AA" = "true" ] && [ "$ACTIVE_HINT" = "hintslight" ] \
             && [ "$ACTIVE_SUB" = "rgb" ] && [ "$ACTIVE_DPI" = "96" ]; then
-            ok "Perfil do utilizador ativo alinhado: Qt forceFontDPI=96, hintslight e RGB (preferencias de fonte preservadas)."
+            ok "Perfil do usuário ativo alinhado: Qt forceFontDPI=96, hintslight e RGB (preferencias de fonte preservadas)."
         else
-            warn "Perfil do utilizador ativo tem preferencias proprias de tipografia (DPI=${ACTIVE_DPI:-?}, hinting=${ACTIVE_HINT:-?}, subpixel=${ACTIVE_SUB:-?}); preferencias preservadas."
+            warn "Perfil do usuário ativo tem preferencias proprias de tipografia (DPI=${ACTIVE_DPI:-?}, hinting=${ACTIVE_HINT:-?}, subpixel=${ACTIVE_SUB:-?}); preferencias preservadas."
         fi
     fi
 fi
@@ -419,8 +419,8 @@ collect_fixes() {
     if printf '%s\n' "$OUT" | grep -q 'Tipografia/hinting/DPI diferente'; then
         add_fix "Alinhar tipografia, hinting e DPI do sistema e do perfil" "/usr/local/bin/kurani-migrate"
     fi
-    if printf '%s\n' "$OUT" | grep -q 'Perfil do utilizador ativo sem'; then
-        add_fix "Aplicar tipografia, atalhos e perfil do Konsole ao utilizador ativo" "/usr/local/bin/kurani-desktop-sync"
+    if printf '%s\n' "$OUT" | grep -q 'Perfil do usuário ativo sem'; then
+        add_fix "Aplicar tipografia, atalhos e perfil do Konsole ao usuário ativo" "/usr/local/bin/kurani-desktop-sync"
     fi
     if printf '%s\n' "$OUT" | grep -q 'Perfil/esquema do Konsole ausente'; then
         add_fix "Restaurar o perfil e o esquema do Konsole" "DEBIAN_FRONTEND=noninteractive apt-get install -y --reinstall kurani-base-config"
