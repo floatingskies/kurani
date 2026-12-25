@@ -54,8 +54,8 @@ SELF="$(readlink -f "$0" 2>/dev/null || printf '%s' "$0")"
 
 SDDM_DIR="${KURANI_SDDM_DIR:-/usr/share/sddm/themes/breeze}"
 THEME_CONF="$SDDM_DIR/theme.conf.user"
-BG_DIR="${KURANI_BACKGROUNDS_DIR:-/usr/share/backgrounds/kurani}"
-DEFAULT_WP="${KURANI_DEFAULT_WALLPAPER:-/usr/share/backgrounds/kurani/kurani-christian-costa.jpg}"
+BG_DIR="${KURANI_BACKGROUNDS_DIR:-/var/lib/kurani/wallpaper}"
+DEFAULT_WP="${KURANI_DEFAULT_WALLPAPER:-/usr/share/wallpapers/Kurani-christian-costa/contents/images/1920x1080.jpg}"
 
 # Usuario dono da sessao do Plasma: quem chamou o sudo/pkexec ou o usuario atual.
 if [ -n "${KURANI_TARGET_USER:-}" ]; then
@@ -164,8 +164,8 @@ fi
 TARGET_HOME_REAL="$(readlink -f "$TARGET_HOME" 2>/dev/null || printf '%s' "$TARGET_HOME")"
 if [ "$AUTO" -eq 1 ] && [ "$(id -u)" -eq 0 ]; then
     case "$IMAGE" in
-        "$TARGET_HOME_REAL"/*|/usr/share/backgrounds/kurani/*|/usr/share/wallpapers/*) ;;
-        *) echo "ERRO: --auto aceita apenas imagens do usuario ou de /usr/share/backgrounds e /usr/share/wallpapers." >&2; exit 1 ;;
+        "$TARGET_HOME_REAL"/*|/usr/share/wallpapers/*) ;;
+        *) echo "ERRO: --auto aceita apenas imagens do usuario ou de /usr/share/wallpapers." >&2; exit 1 ;;
     esac
 fi
 
@@ -177,7 +177,7 @@ case "$EXT" in
 esac
 
 case "$IMAGE" in
-    /usr/share/backgrounds/kurani/*|/usr/share/wallpapers/*)
+    /usr/share/wallpapers/*)
         DEST="$IMAGE" ;;
     *)
         DEST="$BG_DIR/kurani-sddm-wallpaper.$EXT" ;;

@@ -46,12 +46,12 @@ remove os resíduos do modo live.</li>
 (kurani-christian-costa.jpg), também usado na tela de login (SDDM).
 Para mudar o visual, use o próprio KDE:
 <b>Configurações do Sistema &gt; Cores e temas</b>.</p>
-<p>O pacote <b>kurani-wallpapers</b> já vem instalado, com os wallpapers da
-comunidade, incluindo a coleção nova, e os créditos no nome de cada arquivo.
+<p>O pacote <b>kurani-wallpapers</b> já vem instalado, com os 46 wallpapers da
+comunidade e os créditos no nome de cada pacote.
 Clique com o botão direito na Área de Trabalho &gt;
 <b>Configurar Área de Trabalho</b> &gt; <b>Papel de parede</b>. As imagens
-aparecem no seletor nativo do KDE (<code>/usr/share/wallpapers/</code>) e os
-arquivos originais ficam em <code>/usr/share/backgrounds/kurani/</code>.</p>
+aparecem no seletor nativo do KDE (<code>/usr/share/wallpapers/</code>), com
+um pacote Kurani por imagem e sem cópias duplicadas.</p>
 <p>O wallpaper atual do Plasma vai sozinho para a tela de login (SDDM, tema
 Breeze) no login e sempre que você troca o papel de parede: o observador
 <code>kurani-wallpaper-watch</code> cuida disso em segundo plano, sem pedir

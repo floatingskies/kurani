@@ -108,5 +108,5 @@ kurani-wallpaper-sync --file ~/Imagens/meu-wallpaper.jpg
 - **`apt update` com 404:** o endereço antigo ainda está na lista; rode o `fix-old-repo-url.sh` do passo 1 (ele troca a URL e atualiza os índices).
 - **`NO_PUBKEY` ou chave faltando:** rode `sudo apt-get install -y --reinstall kurani-archive-keyring kurani-repo`.
 - **Sistema ainda mostra 13.4.1:** veja se `/etc/os-release.dpkg-dist` existe e rode `sudo kurani-migrate` de novo.
-- **Tela de login sem fundo:** rode `sudo kurani-wallpaper-sync --file /usr/share/backgrounds/kurani/kurani-christian-costa.jpg` e confira `ls -l /usr/share/sddm/themes/breeze/theme.conf.user`.
+- **Tela de login sem fundo:** rode `sudo kurani-wallpaper-sync --file /usr/share/wallpapers/Kurani-christian-costa/contents/images/1920x1080.jpg` e confira `ls -l /usr/share/sddm/themes/breeze/theme.conf.user`.
 - **Ainda com dúvida:** `kurani-doctor --text` mostra o que está fora do padrão.

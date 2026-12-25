@@ -451,18 +451,18 @@ else
     fail "falta uniformizar pastas XDG/perfil Konsole para usuários novos"
 fi
 # Os wallpapers ficam em kurani-wallpapers, instalado por padrao no ISO.
-if [ -d packaging/kurani-wallpapers/usr/share/backgrounds/kurani ] \
+if [ ! -e packaging/kurani-wallpapers/usr/share/backgrounds ] \
     && [ -d packaging/kurani-wallpapers/usr/share/wallpapers ] \
     && [ -s packaging/kurani-wallpapers/DEBIAN/control ] \
     && grep -q 'kurani-wallpapers_\*\.deb' scripts/02-chroot-setup.sh \
     && grep -q 'for p in kurani-archive-keyring kurani-repo kurani-base-config kurani-magic kurani-calamares kurani-wallpapers' scripts/02-chroot-setup.sh; then
-    ok "wallpapers no pacote kurani-wallpapers, instalado por padrao no ISO"
+    ok "wallpapers no pacote kurani-wallpapers, instalado por padrao no ISO (sem pasta backgrounds duplicada)"
 else
     fail "wallpapers deveriam estar em kurani-wallpapers, instalado por padrao"
 fi
-# Papel de parede padrao: kurani-christian-costa.jpg no Plasma e no SDDM.
-DEFAULT_WP="kurani-christian-costa"
-if [ -s packaging/kurani-wallpapers/usr/share/backgrounds/kurani/$DEFAULT_WP.jpg ] \
+# Papel de parede padrao: pacote Kurani-christian-costa no Plasma e no SDDM.
+DEFAULT_WP="christian-costa"
+if [ -s packaging/kurani-wallpapers/usr/share/wallpapers/Kurani-$DEFAULT_WP/contents/images/1920x1080.jpg ] \
     && grep -q '^Image=Kurani-christian-costa$' packaging/kurani-base-config/usr/share/plasma/look-and-feel/org.kde.breeze.desktop/contents/defaults \
     && grep -q '^Image=Kurani-christian-costa$' packaging/kurani-base-config/usr/share/plasma/look-and-feel/org.kde.breezedark.desktop/contents/defaults \
     && grep -q '^Image=Kurani-christian-costa$' packaging/kurani-base-config/usr/share/plasma/look-and-feel/org.kde.breezetwilight.desktop/contents/defaults \
@@ -471,7 +471,7 @@ if [ -s packaging/kurani-wallpapers/usr/share/backgrounds/kurani/$DEFAULT_WP.jpg
     && grep -q 'dpkg-divert' packaging/kurani-base-config/DEBIAN/preinst \
     && grep -q 'org.kde.breeze.desktop/contents/defaults' packaging/kurani-base-config/DEBIAN/preinst \
     && grep -q 'org.kde.breeze.desktop/contents/defaults' packaging/kurani-base-config/DEBIAN/postrm; then
-    ok "papel de parede padrao do Plasma: $DEFAULT_WP.jpg nos temas Breeze/Breeze Dark/Breeze Twilight (look-and-feel e tema, com dpkg-divert)"
+    ok "papel de parede padrao do Plasma: Kurani-$DEFAULT_WP (pacote nativo) nos temas Breeze/Breeze Dark/Breeze Twilight (look-and-feel e tema, com dpkg-divert)"
 else
     fail "papel de parede padrao do Plasma ausente ou sem dpkg-divert"
 fi
@@ -481,23 +481,24 @@ for ai in kurani-amazonia.jpg kurani-lago-e-floresta.jpg kurani-montanhas.jpg ku
 done
 [ "$AI_GONE" -eq 1 ] && ok "wallpapers AI generated removidos (amazonia, lago-e-floresta, montanhas, praia)" \
     || fail "wallpaper AI generated ainda presente"
-WP_COUNT=$(find packaging/kurani-wallpapers/usr/share/backgrounds/kurani -maxdepth 1 \( -name '*.jpg' -o -name '*.jpeg' \) | wc -l)
+WP_COUNT=$(find packaging/kurani-wallpapers/usr/share/wallpapers -mindepth 4 -maxdepth 4 -type f -path '*/contents/images/*' \( -name '*.jpg' -o -name '*.jpeg' -o -name '*.png' \) | wc -l)
 if [ "$WP_COUNT" -ge 40 ]; then
     ok "wallpapers da comunidade em kurani-wallpapers ($WP_COUNT imagens)"
 else
     fail "poucos wallpapers em kurani-wallpapers ($WP_COUNT; esperado >= 40)"
 fi
 # Seletor de wallpapers do KDE Plasma 6: /usr/share/wallpapers/<Id>/metadata.json
-# + contents/images/<WxH>.<ext> + contents/screenshot.<ext> para cada imagem.
+# + contents/images/<WxH>.<ext> (imagem real) + contents/screenshot.<ext> (link
+# relativo para ela). Sem /usr/share/backgrounds: o Plasma lista imagens soltas
+# dessa pasta junto com os pacotes nativos, e a imagem aparece duas vezes.
 if python3 - <<'PYW'
-import json, os, sys
+import json, os
 from pathlib import Path
 root = Path('packaging/kurani-wallpapers')
-bg = root/'usr/share/backgrounds/kurani'
 wp = root/'usr/share/wallpapers'
-imgs = sorted(p.name for p in bg.iterdir() if p.suffix.lower() in ('.jpg', '.jpeg', '.png') and 'wordmark' not in p.name)
+assert not (root/'usr/share/backgrounds').exists(), 'pasta backgrounds duplicaria imagens no seletor'
 pkgs = sorted(d for d in wp.iterdir() if d.is_dir())
-assert len(pkgs) == len(imgs), (len(pkgs), len(imgs))
+assert pkgs, 'nenhum pacote de wallpaper'
 ids = set()
 for d in pkgs:
     m = d/'metadata.json'
@@ -508,48 +509,52 @@ for d in pkgs:
     assert kp['Id'] == d.name, (kp['Id'], d.name)
     assert kp['Id'] not in ids, kp['Id']
     ids.add(kp['Id'])
+    files = list((d/'contents/images').iterdir())
+    assert len(files) == 1, d
+    f = files[0]
+    assert f.is_file() and not f.is_symlink(), f
+    assert f.suffix.lower() in ('.jpg', '.jpeg', '.png'), f.name
+    assert f.stem.count('x') == 1, f.name
     shots = list((d/'contents').glob('screenshot.*'))
     assert len(shots) == 1, d
-    files = list((d/'contents/images').iterdir())
-    assert files, d
-    for f in files:
-        assert f.is_symlink(), f
-        tgt = os.readlink(f)
-        assert tgt.startswith('/usr/share/backgrounds/kurani/'), tgt
-        assert (bg/Path(tgt).name).is_file(), tgt
-        assert f.stem.count('x') == 1, f.name
-    shot_tgt = os.readlink(shots[0])
-    assert (bg/Path(shot_tgt).name).is_file(), shot_tgt
+    assert shots[0].is_symlink(), shots[0]
+    st = os.readlink(shots[0])
+    assert not os.path.isabs(st), st
+    assert (d/'contents'/st).is_file(), (d, st)
+    assert (d/'contents'/st).resolve() == f.resolve(), (d, st)
 PYW
 then
-    ok "seletor de wallpapers do KDE: $WP_COUNT pacotes com metadata.json + contents/images + screenshot"
+    ok "seletor de wallpapers do KDE: $WP_COUNT pacotes com metadata.json + contents/images (imagem real) + screenshot"
 else
     fail "pacotes de wallpaper KDE inválidos em kurani-wallpapers/usr/share/wallpapers"
 fi
-# Deduplicacao: um unico pacote no seletor KDE por imagem; sem calma, low-poly ou AI
+# Deduplicacao: uma entrada no seletor KDE por imagem. Um pacote por imagem,
+# sem pasta backgrounds solta (o Plasma listaria como copia), sem conteudo ou
+# nomes repetidos e sem calma, low-poly ou AI.
 if python3 - <<'PYD'
-import json, os
+import hashlib, json
 from pathlib import Path
 root = Path('packaging/kurani-wallpapers')
-bg = root/'usr/share/backgrounds/kurani'
 wp = root/'usr/share/wallpapers'
-imgs = sorted(p.name for p in bg.iterdir() if p.suffix.lower() in ('.jpg', '.jpeg') and 'wordmark' not in p.name)
-targets, names = [], []
+assert not (root/'usr/share/backgrounds').exists(), 'pasta backgrounds presente'
+ids, names, seen = [], [], {}
 for d in sorted(x for x in wp.iterdir() if x.is_dir()):
     data = json.loads((d/'metadata.json').read_text(encoding='utf-8'))['KPlugin']
+    ids.append(data['Id'])
     names.append(data['Name'])
     for f in (d/'contents/images').iterdir():
-        targets.append(Path(os.readlink(f)).name)
+        h = hashlib.sha256(f.read_bytes()).hexdigest()
+        assert h not in seen, ('conteudo repetido', f, seen.get(h))
+        seen[h] = f
+assert len(ids) == len(set(ids)), 'Ids duplicados no seletor KDE'
 assert len(names) == len(set(names)), 'nomes duplicados no seletor KDE'
-assert sorted(targets) == imgs, 'imagem sem pacote ou pacote repetido'
 for bad in ('calma', 'low-poly', 'amazonian-village', 'bamboo-forest', 'boreal-cabin-forest',
             'copacabana', 'everest-snow', 'gato-preto', 'mt-fuji-and-cherry-grove', 'plains',
             'road-to-hexa', 'snowy-taiga', 'ype-forest'):
-    assert not any(bad in p.name.lower() for p in bg.iterdir()), bad
     assert not any(bad in d.name.lower() for d in wp.iterdir()), bad
 PYD
 then
-    ok "seletor do KDE sem duplicatas: um pacote por imagem ($WP_COUNT imagens), sem calma, low-poly ou AI"
+    ok "seletor do KDE sem duplicatas: um pacote real por imagem ($WP_COUNT imagens), sem pasta backgrounds, sem calma, low-poly ou AI"
 else
     fail "seletor do KDE com duplicatas ou wallpapers antigos (calma, low-poly, AI) ainda presentes"
 fi
@@ -764,7 +769,7 @@ else
     fail "KDE ainda tem customizacao visual alem da logo/Contraste/Konsole (kdeglobals/color-schemes/kurani-look)"
 fi
 if [ -s packaging/kurani-base-config/usr/share/sddm/themes/breeze/theme.conf.user ] \
-    && grep -q '^background=/usr/share/backgrounds/kurani/kurani-christian-costa.jpg$' packaging/kurani-base-config/usr/share/sddm/themes/breeze/theme.conf.user \
+    && grep -q '^background=/usr/share/wallpapers/Kurani-christian-costa/contents/images/1920x1080.jpg$' packaging/kurani-base-config/usr/share/sddm/themes/breeze/theme.conf.user \
     && ! grep -q '^color=' packaging/kurani-base-config/usr/share/sddm/themes/breeze/theme.conf.user \
     && grep -q '^logo=/usr/share/pixmaps/kurani-logo.png$' packaging/kurani-base-config/usr/share/sddm/themes/breeze/theme.conf.user; then
     ok "SDDM Breeze vanilla: so a logo do Kurani (sem fundo/cor proprios)"
@@ -1048,7 +1053,7 @@ else
 fi
 WP_DIR="$TMP/wpsync"
 mkdir -p "$WP_DIR/sddm" "$WP_DIR/bg"
-cp packaging/kurani-wallpapers/usr/share/backgrounds/kurani/kurani-christian-costa.jpg "$WP_DIR/foto do plasma.jpeg"
+cp packaging/kurani-wallpapers/usr/share/wallpapers/Kurani-christian-costa/contents/images/1920x1080.jpg "$WP_DIR/foto do plasma.jpeg"
 cat > "$WP_DIR/plasma-config" <<EOF
 [Containments][1]
 wallpaperplugin=org.kde.image
@@ -1060,7 +1065,7 @@ cat > "$WP_DIR/sddm/theme.conf.user" <<'EOF'
 [General]
 logo=/usr/share/pixmaps/kurani-logo.png
 showlogo=true
-background=/usr/share/backgrounds/kurani/kurani-christian-costa.jpg
+background=/usr/share/wallpapers/Kurani-christian-costa/contents/images/1920x1080.jpg
 EOF
 if KURANI_WALLPAPER_SYNC_NO_SUDO=1 KURANI_SDDM_DIR="$WP_DIR/sddm" KURANI_BACKGROUNDS_DIR="$WP_DIR/bg" \
     KURANI_PLASMA_CONFIG="$WP_DIR/plasma-config" \
@@ -1069,7 +1074,7 @@ if KURANI_WALLPAPER_SYNC_NO_SUDO=1 KURANI_SDDM_DIR="$WP_DIR/sddm" KURANI_BACKGRO
     && cmp -s "$WP_DIR/foto do plasma.jpeg" "$WP_DIR/bg/kurani-sddm-wallpaper.jpeg" \
     && grep -q '^background=.*kurani-sddm-wallpaper\.jpeg$' "$WP_DIR/sddm/theme.conf.user" \
     && grep -q '^logo=/usr/share/pixmaps/kurani-logo.png$' "$WP_DIR/sddm/theme.conf.user" \
-    && ! grep -q 'background=/usr/share/backgrounds/kurani/kurani-christian-costa.jpg' "$WP_DIR/sddm/theme.conf.user"; then
+    && ! grep -q 'background=/usr/share/wallpapers/Kurani-christian-costa/contents/images/1920x1080.jpg' "$WP_DIR/sddm/theme.conf.user"; then
     ok "kurani-wallpaper-sync: teste real copiou o wallpaper do Plasma (com espaco no nome) para o SDDM"
 else
     fail "kurani-wallpaper-sync nao aplicou o wallpaper do Plasma no SDDM"
