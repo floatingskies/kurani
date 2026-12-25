@@ -41,7 +41,7 @@ Não há outro segredo. O `GITHUB_TOKEN`, com permissão de escrita, é usado pa
 
 ## GitHub Pages
 
-A branch `gh-pages` é a pasta publicada pelo GitHub Pages em `/kurani/`. A página inicial tem as instruções de uso e links para `kurani.list`, a chave e o `Packages`.
+A branch `gh-pages` é a pasta publicada pelo GitHub Pages em `/kurani/`. A página inicial é o site do Kurani, copiado de `website/`. A página do repositório fica em `/kurani/debian/`, com as instruções de uso e links para `kurani.list`, a chave e o `Packages`.
 
 ## Rodar à mão
 

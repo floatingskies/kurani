@@ -7,7 +7,8 @@ O Kurani tem um repositório de programas próprio, assinado, publicado no GitHu
 - Componente: `main`
 - Arquitetura: `amd64`
 - Branch: `gh-pages`, atualizada pelo workflow `.github/workflows/build-repo.yml`
-- Página inicial: `https://floatingskies.github.io/kurani/`
+- Site do Kurani (página inicial): `https://floatingskies.github.io/kurani/`
+- Página do repositório na web: `https://floatingskies.github.io/kurani/debian/`
 
 ## O que tem no repositório
 
@@ -20,7 +21,7 @@ O Kurani tem um repositório de programas próprio, assinado, publicado no GitHu
    - `nano`, com números de linha, autoindentação, mouse, quebra de linha, barra de status e tabulação de 4 espaços por padrão;
    - `fastfetch`, com a logo do Kurani aparecendo no lugar da logo padrão.
 
-Os índices usam `Acquire-By-Hash: yes`, e a página inicial lista os pacotes com a versão de cada um.
+Os índices usam `Acquire-By-Hash: yes`, e a página do repositório em `/kurani/debian/` lista os pacotes com a versão de cada um. A página inicial `/kurani/` é o site do Kurani, copiado de `website/` pelo `build-repo.sh --site website`.
 
 ### VSCodium e VS Code: repositórios oficiais
 
@@ -85,6 +86,7 @@ O `scripts/build-repo.sh` aceita:
 
 - `--out DIR`: pasta de saída (padrão `repo-out`);
 - `--pool-extra DIR`: inclui os `.deb` das versões recompiladas;
+- `--site DIR`: pasta do site copiada para a raiz do GitHub Pages (padrão: `website/`);
 - `--gpg-key KEYID`, ou `KURANI_GPG_KEY_ID`: assina os índices.
 
 Sem chave, o repositório é gerado sem assinatura e o script avisa.
@@ -168,7 +170,7 @@ O `scripts/rebuild-upstream.sh` faz o seguinte:
 
 1. **verify:** roda `verify-repo.sh --no-iso`.
 2. **upstream:** compila os programas listados em `upstream/rebuild.conf` e guarda os pacotes.
-3. **publish:** importa a chave privada em um chaveiro GPG temporário e isolado (`$RUNNER_TEMP/kurani-gnupg`, apagado no fim do job), gera o repositório assinado, valida com `verify-repo.sh --no-iso --repo public` e publica na branch `gh-pages`.
+3. **publish:** importa a chave privada em um chaveiro GPG temporário e isolado (`$RUNNER_TEMP/kurani-gnupg`, apagado no fim do job), gera o repositório assinado com `build-repo.sh --out public --site website` (que copia o site de `website/` para a raiz do Pages e a página do repositório para `debian/index.html`), valida com `verify-repo.sh --no-iso --repo public` e publica na branch `gh-pages`.
 
 ## Arquivos publicados
 

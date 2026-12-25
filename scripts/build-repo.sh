@@ -7,7 +7,8 @@
 #   <out>/debian/dists/excalibur/{Release,InRelease,Release.gpg}
 #   <out>/debian/dists/excalibur/main/binary-amd64/{Packages,Packages.gz,Packages.bz2}
 #   <out>/debian/pool/main/*.deb
-#   <out>/kurani-archive-keyring.gpg, <out>/kurani.list, <out>/index.html
+#   <out>/kurani-archive-keyring.gpg, <out>/kurani.list, <out>/debian/index.html
+#   <out>/index.html, <out>/styles.css, <out>/main.js, <out>/assets/ (site de --site)
 #
 # Inclui:
 #   - todos os pacotes locais de packaging/ (kurani-*)
@@ -18,7 +19,7 @@
 # avisa (não publique sem assinatura em produção).
 #
 # Uso:
-#   scripts/build-repo.sh [--out DIR] [--pool-extra DIR] [--gpg-key KEYID]
+#   scripts/build-repo.sh [--out DIR] [--pool-extra DIR] [--site DIR] [--gpg-key KEYID]
 # ---------------------------------------------------------------------------
 set -euo pipefail
 
@@ -27,6 +28,7 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 OUT_DIR="$REPO_ROOT/repo-out"
 EXTRA_POOL=""
+SITE_DIR="$REPO_ROOT/website"
 GPG_KEY="${KURANI_GPG_KEY_ID:-}"
 # Chaveiro isolado opcional (CI usa um GNUPGHOME temporario e descartavel).
 if [ -n "${KURANI_GNUPGHOME:-}" ]; then
@@ -45,8 +47,9 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --out)        OUT_DIR="${2:?}"; shift 2 ;;
         --pool-extra) EXTRA_POOL="${2:?}"; shift 2 ;;
+        --site)       SITE_DIR="${2:?}"; shift 2 ;;
         --gpg-key)    GPG_KEY="${2:?}"; shift 2 ;;
-        -h|--help)    sed -n '2,24p' "$0"; exit 0 ;;
+        -h|--help)    sed -n '2,25p' "$0"; exit 0 ;;
         *) die "argumento desconhecido: $1" ;;
     esac
 done
@@ -162,18 +165,17 @@ awk '/^Package: /{p=$2} /^Version: /{v=$2} /^Architecture: /{a=$2; if (p!="" && 
     echo "- Proibido: testing/sid, fontes sem verificacao de assinatura e executar scripts baixados direto na shell."
     echo "- Indices imutaveis por hash: Acquire-By-Hash: yes."
 } > "$OUT_DIR/backports.policy"
-( cd "$OUT_DIR" && find . -type f ! -name SHA256SUMS -print0 \
-    | LC_ALL=C sort -z | xargs -0 sha256sum > SHA256SUMS )
-log "Artefatos: packages.manifest ($(wc -l < "$OUT_DIR/packages.manifest") pacotes), backports.policy, SHA256SUMS"
+log "Artefatos: packages.manifest ($(wc -l < "$OUT_DIR/packages.manifest") pacotes), backports.policy"
 
 COUNT="$(grep -c '^Package: ' "$DIST/$COMP/binary-$ARCH/Packages" || true)"
 PKG_ROWS="$(awk '/^Package: /{p=$2} /^Version: /{print "<tr><td><code>" p "</code></td><td>" $2 "</td></tr>"}' "$DIST/$COMP/binary-$ARCH/Packages")"
-cat > "$OUT_DIR/index.html" <<EOF
+cat > "$OUT_DIR/debian/index.html" <<EOF
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kurani APT Repository</title>
 <style>body{font-family:sans-serif;max-width:56rem;margin:2rem auto;padding:0 1rem;line-height:1.55;color:#1b2a38}h1,h2{color:#14324a}code,pre{background:#eef3f8;padding:.15rem .35rem;border-radius:4px}pre{padding:.8rem;overflow:auto}a{color:#1f5f8b}table{border-collapse:collapse;width:100%;margin:.5rem 0}td,th{border-bottom:1px solid #d9e2ea;padding:.35rem .5rem;text-align:left}.badge{display:inline-block;background:#1f6f9e;color:#fff;border-radius:4px;padding:.1rem .5rem;font-size:.8rem}</style></head>
 <body>
 <h1>Repositório APT do Kurani</h1>
+<p><a href="../">&larr; Voltar ao site do Kurani</a></p>
 <p><strong>Kurani</strong> — distribuição brasileira, tradicional e leve, baseada no Devuan Excalibur (Debian 13 Trixie sem systemd, SysVinit, KDE Plasma 6). Trabalha junto com o upstream: pacotes próprios + rebuilds de pacotes upstream com patches (<code>+kuraniN</code>).</p>
 <p><span class="badge">$([ "$SIGNED" -eq 1 ] && echo "Assinado (InRelease/Release.gpg)" || echo "NÃO assinado")</span> Suíte <code>$SUITE</code> &middot; Componente <code>$COMP</code> &middot; Arquitetura <code>$ARCH</code> &middot; <code>Acquire-By-Hash: yes</code></p>
 <h2>Como usar</h2>
@@ -216,13 +218,33 @@ $PKG_ROWS
 </tbody></table>
 <h2>Arquivos</h2>
 <ul>
-<li><a href="kurani.list">kurani.list</a> &middot; <a href="kurani-archive-keyring.gpg">kurani-archive-keyring.gpg</a></li>
-<li><a href="debian/dists/$SUITE/InRelease">debian/dists/$SUITE/InRelease</a> &middot; <a href="debian/dists/$SUITE/Release">Release</a> &middot; <a href="debian/dists/$SUITE/Release.gpg">Release.gpg</a></li>
-<li><a href="debian/dists/$SUITE/$COMP/binary-$ARCH/Packages">Packages</a> &middot; <a href="debian/dists/$SUITE/$COMP/binary-$ARCH/Packages.gz">Packages.gz</a> &middot; <a href="debian/dists/$SUITE/$COMP/binary-$ARCH/Packages.bz2">Packages.bz2</a></li>
+<li><a href="../kurani.list">kurani.list</a> &middot; <a href="../kurani-archive-keyring.gpg">kurani-archive-keyring.gpg</a></li>
+<li><a href="dists/$SUITE/InRelease">dists/$SUITE/InRelease</a> &middot; <a href="dists/$SUITE/Release">Release</a> &middot; <a href="dists/$SUITE/Release.gpg">Release.gpg</a></li>
+<li><a href="dists/$SUITE/$COMP/binary-$ARCH/Packages">Packages</a> &middot; <a href="dists/$SUITE/$COMP/binary-$ARCH/Packages.gz">Packages.gz</a> &middot; <a href="dists/$SUITE/$COMP/binary-$ARCH/Packages.bz2">Packages.bz2</a></li>
 </ul>
 <p>Repositório: <a href="https://github.com/floatingskies/kurani">github.com/floatingskies/kurani</a></p>
 </body></html>
 EOF
+
+# --- 6c. Página inicial do GitHub Pages: site do Kurani (website/) ---
+if [ -d "$SITE_DIR" ] && [ -f "$SITE_DIR/index.html" ]; then
+    log "Copiando o site do Kurani para a página inicial do GitHub Pages..."
+    rm -rf "$OUT_DIR/assets"
+    cp "$SITE_DIR/index.html" "$OUT_DIR/index.html"
+    for f in styles.css main.js; do
+        [ -f "$SITE_DIR/$f" ] && cp "$SITE_DIR/$f" "$OUT_DIR/$f"
+    done
+    if [ -d "$SITE_DIR/assets" ]; then
+        cp -R "$SITE_DIR/assets" "$OUT_DIR/assets"
+    fi
+else
+    warn "Site não encontrado em $SITE_DIR; o index.html da raiz não foi gerado."
+fi
+
+# --- 6d. Somas de tudo o que é publicado (inclui o site) ---
+( cd "$OUT_DIR" && find . -type f ! -name SHA256SUMS -print0 \
+    | LC_ALL=C sort -z | xargs -0 sha256sum > SHA256SUMS )
+log "SHA256SUMS gerado com todos os arquivos publicados."
 
 # --- 7. Resumo / checagem mínima ---
 log "Pacotes no repositório: $COUNT"
@@ -232,9 +254,14 @@ for need in kurani-base-config kurani-magic kurani-calamares kurani-desktop kura
     grep -qx "Package: $need" "$DIST/$COMP/binary-$ARCH/Packages" \
         || die "pacote obrigatório ausente no repositório: $need"
 done
-for need in packages.manifest backports.policy SHA256SUMS 99-kurani-repo; do
+for need in packages.manifest backports.policy SHA256SUMS 99-kurani-repo debian/index.html; do
     [ -s "$OUT_DIR/$need" ] || die "artefato ausente no repositório: $need"
 done
+if [ -f "$SITE_DIR/index.html" ]; then
+    for need in index.html styles.css main.js; do
+        [ -s "$OUT_DIR/$need" ] || die "arquivo do site ausente no Pages: $need"
+    done
+fi
 ( cd "$OUT_DIR" && sha256sum -c SHA256SUMS >/dev/null ) || die "SHA256SUMS do repositório não confere."
 grep -q '^Acquire-By-Hash: yes$' "$DIST/Release" || die "Release sem Acquire-By-Hash: yes"
 if [ "$SIGNED" -eq 1 ]; then

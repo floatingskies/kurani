@@ -866,6 +866,7 @@ if grep -q 'kurani-archive-keyring_\*\.deb /tmp/kurani-repo_\*\.deb' scripts/02-
 else
     fail "repositório Kurani não está pré-instalado no ISO/sistema ou falta chave/lista/pin"
 fi
+bash packaging/kurani-magic/usr/local/bin/kurani-update --dry-run >"$TMP/kurani-update-dry" 2>/dev/null || true
 if [ -x packaging/kurani-magic/usr/local/bin/kurani-update ] \
     && grep -qF '/kurani/debian' packaging/kurani-repo/DEBIAN/postinst \
     && grep -qF '/kurani-.*/debian' packaging/kurani-repo/DEBIAN/postinst \
@@ -876,17 +877,18 @@ if [ -x packaging/kurani-magic/usr/local/bin/kurani-update ] \
     && grep -qF '/kurani/debian' packaging/kurani-magic/usr/local/bin/kurani-doctor \
     && grep -qF '/kurani-.*/debian' packaging/kurani-magic/usr/local/bin/kurani-doctor \
     && [ "$(printf '%s\n' 'deb https://floatingskies.github.io/kurani-old/debian excalibur main' | sed 's#floatingskies\.github\.io/kurani-.*/debian#floatingskies.github.io/kurani/debian#g')" = 'deb https://floatingskies.github.io/kurani/debian excalibur main' ] \
-    && bash packaging/kurani-magic/usr/local/bin/kurani-update --dry-run 2>/dev/null | grep -q '^apt-get update$' \
-    && bash packaging/kurani-magic/usr/local/bin/kurani-update --dry-run 2>/dev/null | grep -q '/etc/apt/sources.list.d/kurani.list' \
+    && grep -q '^apt-get update$' "$TMP/kurani-update-dry" \
+    && grep -q '/etc/apt/sources.list.d/kurani.list' "$TMP/kurani-update-dry" \
     && grep -q 'kurani-update' packaging/kurani-base-config/etc/motd \
     && grep -q 'kurani-update' packaging/kurani-magic/usr/local/bin/kurani-help; then
     ok "kurani-update: atualização pelos repositórios oficiais (com reparo do repo Kurani), citado no motd e na Ajuda"
 else
     fail "kurani-update ausente ou sem modo --dry-run"
 fi
+python3 packaging/kurani-magic/usr/local/bin/central-kurani --dry-run >"$TMP/central-dry" 2>/dev/null || true
 if grep -q '"id": "repo"' packaging/kurani-magic/usr/local/bin/central-kurani \
     && grep -q 'kurani-archive-keyring kurani-repo' packaging/kurani-magic/usr/local/bin/central-kurani \
-    && python3 packaging/kurani-magic/usr/local/bin/central-kurani --dry-run 2>/dev/null | grep -q '^repo '; then
+    && grep -q '^repo ' "$TMP/central-dry"; then
     ok "Central: ação 'Repositório Kurani' reinstala chave/lista assinada e atualiza índices"
 else
     fail "Central sem ação de repositório Kurani"
@@ -1874,7 +1876,7 @@ if [ -n "$REPO_DIR" ]; then
     RPACK="$RDIST/main/binary-amd64/Packages"
     for f in "$RDIST/Release" "$RDIST/InRelease" "$RDIST/Release.gpg" "$RPACK" "$RPACK.gz" \
              "$REPO_DIR/kurani-archive-keyring.gpg" "$REPO_DIR/kurani.list" "$REPO_DIR/index.html" \
-             "$REPO_DIR/packages.manifest" "$REPO_DIR/backports.policy" \
+             "$REPO_DIR/debian/index.html" "$REPO_DIR/packages.manifest" "$REPO_DIR/backports.policy" \
              "$REPO_DIR/SHA256SUMS" "$REPO_DIR/99-kurani-repo"; do
         [ -s "$f" ] && ok "repositório: $(basename "$f")" || fail "repositório sem $f"
     done

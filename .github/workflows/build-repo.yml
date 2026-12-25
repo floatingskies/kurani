@@ -3,8 +3,10 @@ name: Build Kurani APT Repository
 # Constrói e publica o repositório APT do Kurani (mini-PPA) no GitHub Pages:
 #   1. verify   - lint, empacotamento e políticas (verify-repo.sh)
 #   2. upstream - recompila pacotes upstream com patches (+kurani1)
-#   3. publish  - indexa tudo, assina com a chave do secret KURANI_GPG_PRIVATE_KEY
-#                 e publica na branch gh-pages (https://floatingskies.github.io/kurani/)
+#   3. publish  - indexa tudo, assina com a chave do secret KURANI_GPG_PRIVATE_KEY,
+#                 copia o site de website/ para a página inicial e publica na branch
+#                 gh-pages (site em https://floatingskies.github.io/kurani/ e
+#                 repositório APT em https://floatingskies.github.io/kurani/debian/)
 
 on:
   workflow_dispatch:
@@ -16,6 +18,7 @@ on:
       - "repo/**"
       - "upstream/**"
       - "config/**"
+      - "website/**"
       - "kurani-logo.txt"
       - "scripts/make-local-pkgs.sh"
       - "scripts/build-repo.sh"
@@ -128,7 +131,7 @@ jobs:
       - name: Construir e assinar o repositório
         run: |
           set -euo pipefail
-          bash scripts/build-repo.sh --out public --pool-extra upstream-pool --gpg-key "$KEYID"
+          bash scripts/build-repo.sh --out public --pool-extra upstream-pool --site website --gpg-key "$KEYID"
 
       - name: Limpar chaveiro temporário
         if: always()
@@ -145,6 +148,6 @@ jobs:
           publish_branch: gh-pages
           user_name: "github-actions[bot]"
           user_email: "41898282+github-actions[bot]@users.noreply.github.com"
-          commit_message: "Publica repositório APT do Kurani (${{ github.sha }})"
+          commit_message: "Publica site e repositório APT do Kurani (${{ github.sha }})"
           force_orphan: true
           enable_jekyll: false

@@ -138,7 +138,7 @@ Antes de gerar o SquashFS:
 | `SHA256SUMS` | `dist/` | Somas da ISO, do manifesto e da política do backports |
 | `packages.manifest` | `dist/` e `/.disk/` na ISO | Pacotes instalados com versão e arquitetura |
 | `backports.policy` | `dist/` e `/.disk/` na ISO | Fontes e regras de prioridade |
-| repositório APT | branch `gh-pages` | Pacotes, índices assinados, chave e página inicial |
+| site e repositório APT | branch `gh-pages` | Site na raiz (`/kurani/`); pacotes, índices assinados, chave e página do repositório em `/kurani/debian/` |
 
 ## Identidade
 
