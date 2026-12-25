@@ -190,7 +190,8 @@ sudo apt update</pre>
 <li><code>kurani-extras</code> — extras sob demanda (fora do ISO padrão): LibreOffice Fresh 26.x, design e desenvolvimento.</li>
 <li><code>kurani-trabalho</code> — trabalho: Thunderbird em pt-BR, LibreOffice, Simple Scan e sane-airscan, Remmina (RDP), FileZilla, KDE Connect, PDF Arranger e impressoras.</li>
 <li><code>kurani-financas</code> — finanças: HomeBank, GnuCash, KMyMoney, LibreOffice Calc, PDF Arranger e Java (IRPF).</li>
-<li><code>kurani-cidadao</code> — cidadania: app Serviços do Brasil, Chromium, Java, PDF Arranger e corretor em pt-BR.</li>
+<li><code>kurani-cidadao</code> — cidadania: app Serviços do Brasil, IRPF oficial para Linux, certificados digitais ICP-Brasil, Chromium, Java, PDF Arranger e corretor em pt-BR.</li>
+<li><code>kurani-certificados</code> — certificado digital ICP-Brasil (e-CPF/e-CNPJ): pcscd, pcsc-tools, OpenSC, opensc-pkcs11, libccid, p11-kit, libnss3-tools e libengine-pkcs11-openssl para tokens A3 e certificados A1 no Firefox/Chromium.</li>
 <li><code>kurani-brasil</code> — app com atalhos oficiais: bancos, Caixa, Banco do Brasil, FGTS, Meu INSS, Bolsa Família, Gov.br, Receita Federal (IRPF/e-CAC), Carteira de Trabalho, CNH, TSE, Correios, MEI, Simples Nacional, eSocial, Consumidor.gov.br e WhatsApp Web.</li>
 <li><code>kurani-gaming</code> — otimização para jogos: GameMode, MangoHud, GOverlay, vkBasalt, Vulkan/Mesa, Wine e sysctl de jogos (estilo MX Linux).</li>
 <li><code>kurani-rescue</code> — recuperação: GParted, TestDisk, smartmontools, ddrescue, partclone, fsarchiver, memtest86+, Timeshift.</li>
@@ -227,7 +228,7 @@ EOF
 log "Pacotes no repositório: $COUNT"
 grep '^Package: ' "$DIST/$COMP/binary-$ARCH/Packages" | sed 's/^Package: /  - /'
 [ "$COUNT" -gt 0 ] || die "nenhum pacote indexado."
-for need in kurani-base-config kurani-magic kurani-calamares kurani-desktop kurani-devel kurani-design kurani-extras kurani-gaming kurani-rescue kurani-wallpapers kurani-archive-keyring kurani-repo kurani-apt-guard kurani-brasil kurani-trabalho kurani-financas kurani-cidadao kurani-compiladores kurani-rust kurani-node kurani-go kurani-java kurani-python kurani-vscodium kurani-vscode kurani-programacao kurani-editores kurani-web kurani-redes kurani-retrogaming kurani-multimidia; do
+for need in kurani-base-config kurani-magic kurani-calamares kurani-desktop kurani-devel kurani-design kurani-extras kurani-gaming kurani-rescue kurani-wallpapers kurani-archive-keyring kurani-repo kurani-apt-guard kurani-brasil kurani-trabalho kurani-financas kurani-cidadao kurani-certificados kurani-compiladores kurani-rust kurani-node kurani-go kurani-java kurani-python kurani-vscodium kurani-vscode kurani-programacao kurani-editores kurani-web kurani-redes kurani-retrogaming kurani-multimidia; do
     grep -qx "Package: $need" "$DIST/$COMP/binary-$ARCH/Packages" \
         || die "pacote obrigatório ausente no repositório: $need"
 done

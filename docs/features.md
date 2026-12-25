@@ -16,7 +16,8 @@ O **Kurani** é uma distribuição Linux brasileira, leve e sem complicação, f
 - Tudo em português do Brasil desde o primeiro boot.
 - Programas essenciais já instalados: navegador Firefox, Dolphin, Konsole, Kate, Okular, Gwenview, Ark, calculadora, captura de tela, impressão e Bluetooth.
 - Loja de aplicativos do KDE (Discover), com PackageKit/APT e catálogo AppStream, para procurar, instalar e atualizar programas com interface gráfica.
-- App **Serviços do Brasil** já instalado, com atalhos para Caixa, Banco do Brasil, FGTS, Meu INSS, Bolsa Família, Gov.br, Receita Federal (IRPF), Carteira de Trabalho, CNH, TSE, Correios, MEI, Simples Nacional, eSocial, Consumidor.gov.br e WhatsApp Web.
+- App **Serviços do Brasil** já instalado, com atalhos para Caixa, Banco do Brasil, FGTS, Meu INSS, Bolsa Família, Gov.br, Receita Federal (IRPF/e-CAC), certificados digitais ICP-Brasil (Meu Certificado, VALIDAR e ITI), Carteira de Trabalho, CNH, TSE, Correios, MEI, Simples Nacional, eSocial, Consumidor.gov.br e WhatsApp Web.
+- **IRPF e certificados digitais:** `kurani-irpf` acha o instalador oficial do IRPF para Linux na página da Receita Federal, baixa para `~/Downloads/IRPF` e executa como usuário (sem root; traz o Java). `kurani-certificados` testa leitor e token A3 (pcscd/OpenSC), lista certificados, registra o OpenSC no Firefox e Chromium, importa certificado A1 (.pfx/.p12) nos bancos NSS e abre Meu Certificado e VALIDAR.
 - Recuperação e diagnóstico: GParted, TestDisk, PhotoRec, smartmontools, ddrescue, Timeshift, memtest86+ e uma central de recuperação.
 - Qualquer senha é aceita na instalação, sem tamanho mínimo obrigatório e sem limite de caracteres.
 - Drivers e firmwares para placas de vídeo, Wi-Fi, áudio e microcódigo de processador da Intel e da AMD.
@@ -70,7 +71,9 @@ O **Kurani** é uma distribuição Linux brasileira, leve e sem complicação, f
 | Categoria / Ação | Comando ou pacote principal | Notas |
 | :--- | :--- | :--- |
 | Atualização / catálogo | `kurani-update` / `kurani-updates-run` | Requer `root` para instalar; atualiza AppStream |
-| Serviços do Brasil | `kurani-brasil` | Atalhos oficiais (bancos, Gov.br, INSS, IRPF, MEI); `--text` / `--dry-run` |
+| Serviços do Brasil | `kurani-brasil` | Atalhos oficiais (bancos, Gov.br, INSS, IRPF, certificados, MEI); `--text` / `--dry-run` |
+| IRPF | `kurani-irpf` | Instalador oficial do IRPF para Linux (Receita Federal), e-CAC e instruções |
+| Certificados digitais | `kurani-certificados` / `kurani-certificados` | Token A3 (pcscd/OpenSC), A1 (.pfx/.p12), registro nos navegadores e links do ITI |
 | Trabalho / Finanças / Cidadania | `kurani-trabalho`, `kurani-financas`, `kurani-cidadao` | LibreOffice/Thunderbird, finanças e cidadania |
 | Criação e multimídia | `kurani-extras`, `kurani-design` | Mantém a ISO base em ~1 GB; LibreOffice Fresh 26.x |
 | Jogos | `kurani-gaming` + Flatpak | GameMode, MangoHud, Vulkan, `vm.max_map_count`; Steam/Lutris via Flathub |

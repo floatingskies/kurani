@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=IRPF (Imposto de Renda)
+Name[pt_BR]=IRPF (Imposto de Renda)
+GenericName=Imposto de Renda
+Comment=Baixe e instale o IRPF oficial para Linux (Receita Federal) e abra o Meu Imposto de Renda (e-CAC)
+Comment[pt_BR]=Baixe e instale o IRPF oficial para Linux (Receita Federal) e abra o Meu Imposto de Renda (e-CAC)
+Exec=/usr/local/bin/kurani-irpf
+Icon=x-office-spreadsheet
+Terminal=false
+Categories=Office;Finance;Network;
+Keywords=irpf;imposto;renda;receita;federal;e-cac;dirpf;leao;
+StartupNotify=true

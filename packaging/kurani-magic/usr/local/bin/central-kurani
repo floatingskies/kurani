@@ -41,6 +41,8 @@ IMPRESSORAS = "/usr/local/bin/kurani-impressoras"
 HELP = "/usr/local/bin/kurani-help"
 INSTALL = "/usr/local/bin/kurani-install"
 BRASIL = "/usr/local/bin/kurani-brasil"
+IRPF = "/usr/local/bin/kurani-irpf"
+CERTIFICADOS = "/usr/local/bin/kurani-certificados"
 DISCOVER = "/usr/bin/plasma-discover"
 WELCOME = "/usr/local/bin/kurani-welcome"
 LOG_DIR = "/var/log/kurani"
@@ -492,13 +494,33 @@ ACTIONS = [
     {
         "id": "cidadao",
         "title": "Cidadania e documentos (kurani-cidadao)",
-        "desc": "Metapacote com o app Serviços do Brasil, Chromium (sites do governo e bancos), Java para o IRPF, PDF Arranger e corretor em português. Junta o que falta para resolver contas, documentos e benefícios.",
+        "desc": "Metapacote com o app Serviços do Brasil, IRPF oficial para Linux, certificados digitais ICP-Brasil, Chromium (sites do governo e bancos), Java, PDF Arranger e corretor em português. Junta o que falta para resolver contas, documentos e benefícios.",
         "cat": "brasil",
         "icon": "internet-web-browser",
         "badge": "Metapacote",
         "pkgs": ["kurani-cidadao"],
         "metapkg": "kurani-cidadao",
         "cmd": "apt-get update && apt-get install -y kurani-cidadao && echo \"kurani-cidadao instalado: Serviços do Brasil, Chromium, Java, PDF Arranger e corretor.\"",
+    },
+    {
+        "id": "irpf",
+        "title": "IRPF (Imposto de Renda)",
+        "desc": "Baixa e instala o IRPF oficial para Linux (Receita Federal), abre o Meu Imposto de Renda (e-CAC) e as instruções. O instalador roda como usuário, sem root, e traz o Java embutido.",
+        "cat": "brasil",
+        "icon": "x-office-spreadsheet",
+        "badge": "Receita Federal",
+        "pkgs": [],
+        "tool": IRPF,
+    },
+    {
+        "id": "certificados",
+        "title": "Certificados digitais (e-CPF/e-CNPJ)",
+        "desc": "Testa leitor e token A3 (pcscd/OpenSC), lista certificados do token, registra o OpenSC no Firefox e Chromium, importa certificado A1 (.pfx/.p12) e abre Meu Certificado e VALIDAR.",
+        "cat": "brasil",
+        "icon": "security-high",
+        "badge": "ICP-Brasil",
+        "pkgs": [],
+        "tool": CERTIFICADOS,
     },
     # ---------------- Comunidade (extras opcionais) ----------------
     {
@@ -741,6 +763,10 @@ PACKAGE_GROUPS = {
     "kurani-cidadao": [
         "kurani-brasil", "chromium", "default-jre", "pdfarranger",
         "hunspell-pt-br", "hyphen-pt-br",
+    ],
+    "kurani-certificados": [
+        "pcscd", "pcsc-tools", "opensc", "opensc-pkcs11", "libccid",
+        "libpcsclite1", "p11-kit", "libnss3-tools", "libengine-pkcs11-openssl",
     ],
     "kurani-rescue": [
         "gparted", "testdisk", "smartmontools", "gddrescue", "partclone",

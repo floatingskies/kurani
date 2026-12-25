@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Certificados Digitais
+Name[pt_BR]=Certificados Digitais
+GenericName=Certificado Digital ICP-Brasil
+Comment=Certificado digital ICP-Brasil (e-CPF/e-CNPJ): token A3, A1, navegadores e validação
+Comment[pt_BR]=Certificado digital ICP-Brasil (e-CPF/e-CNPJ): token A3, A1, navegadores e validação
+Exec=/usr/local/bin/kurani-certificados
+Icon=security-high
+Terminal=false
+Categories=Utility;Network;Office;
+Keywords=certificado;digital;icp-brasil;ecpf;ecnpj;a1;a3;token;opensc;pcscd;iti;
+StartupNotify=true

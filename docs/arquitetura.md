@@ -57,12 +57,14 @@ São gerados por `scripts/make-local-pkgs.sh` com `dpkg-deb`. O build instala es
 ### `kurani-brasil`
 
 - `/usr/local/bin/kurani-brasil`: app em Python e PyQt6 com atalhos para sites oficiais do Brasil, com busca e modos `--text` e `--dry-run`.
-- Atalho em `/usr/share/applications` e em `/etc/skel/Desktop`.
+- `/usr/local/bin/kurani-irpf`: acha o instalador oficial do IRPF para Linux na página da Receita Federal, baixa para `~/Downloads/IRPF` e executa como usuário (sem root). Também abre o e-CAC e as instruções. Modos `--download`, `--text` e `--dry-run`.
+- `/usr/local/bin/kurani-certificados`: assistente de certificado digital ICP-Brasil (e-CPF/e-CNPJ): instala os pacotes que faltam, inicia o pcscd, testa leitor/token A3, lista certificados com PKCS#11/OpenSC, registra o OpenSC no Firefox e Chromium, importa A1 (.pfx/.p12) nos bancos NSS e abre Meu Certificado, VALIDAR e ITI. Modos `--text` e `--dry-run`.
+- Atalhos em `/usr/share/applications` (Serviços do Brasil, IRPF e Certificados Digitais) e em `/etc/skel/Desktop` (Serviços do Brasil).
 - Entra na ISO e no repositório, e depende de `python3` e `python3-pyqt6`.
 
 ### Metapacotes
 
-`kurani-desktop`, `kurani-extras`, `kurani-gaming`, `kurani-devel`, `kurani-design`, `kurani-rescue`, `kurani-trabalho`, `kurani-financas`, `kurani-cidadao`, `kurani-compiladores`, `kurani-rust`, `kurani-node`, `kurani-go`, `kurani-java`, `kurani-python`, `kurani-vscodium`, `kurani-vscode`, `kurani-programacao`, `kurani-editores`, `kurani-web`, `kurani-redes`, `kurani-retrogaming` e `kurani-multimidia`. Eles só declaram dependências e ficam no repositório; `kurani-desktop` também depende de `kurani-brasil`, da Loja Discover (`plasma-discover`), de `packagekit-tools`, de `kde-config-updates` e dos ícones do AppStream.
+`kurani-desktop`, `kurani-extras`, `kurani-gaming`, `kurani-devel`, `kurani-design`, `kurani-rescue`, `kurani-trabalho`, `kurani-financas`, `kurani-cidadao`, `kurani-certificados`, `kurani-compiladores`, `kurani-rust`, `kurani-node`, `kurani-go`, `kurani-java`, `kurani-python`, `kurani-vscodium`, `kurani-vscode`, `kurani-programacao`, `kurani-editores`, `kurani-web`, `kurani-redes`, `kurani-retrogaming` e `kurani-multimidia`. Eles só declaram dependências e ficam no repositório; `kurani-desktop` também depende de `kurani-brasil`, da Loja Discover (`plasma-discover`), de `packagekit-tools`, de `kde-config-updates` e dos ícones do AppStream.
 
 O pacote `kurani-repo` adiciona também os repositórios oficiais do VSCodium (`https://repo.vscodium.dev/deb`, chave `/usr/share/keyrings/vscodium.gpg`) e do VS Code (`https://packages.microsoft.com/repos/code`, chave `/usr/share/keyrings/microsoft-vscode.gpg`). Assim `codium`, `code` e os metapacotes `kurani-vscodium`/`kurani-vscode` instalam direto do upstream, com atualizações pelo APT, sem os `.deb` grandes no `gh-pages` do Kurani.
 
@@ -76,6 +78,10 @@ O desktop usa somente a sessão X11 (`plasmax11.desktop`) com `kwin-x11`. O `kur
 - `kurani-multimidia`: mpv, VLC, FFmpeg, plugins GStreamer, Audacity, Kdenlive, OBS Studio, HandBrake, yt-dlp, MKVToolNix, Kid3, Picard, EasyTAG e OpenShot.
 
 Os quatro são instalados pela Central (Aplicativos, ou Rede no caso do `kurani-redes`) e não entram na ISO padrão.
+
+### Metapacote de certificados digitais
+
+`kurani-certificados` reúne `pcscd`, `pcsc-tools`, `opensc`, `opensc-pkcs11`, `libccid`, `libpcsclite1`, `p11-kit`, `libnss3-tools` e `libengine-pkcs11-openssl` para tokens A3, cartões e certificados A1 no Firefox/Chromium. `kurani-cidadao` depende dele. Tokens com driver próprio (SafeNet/SafeSign) precisam da biblioteca do fabricante.
 
 ### `kurani-archive-keyring`
 

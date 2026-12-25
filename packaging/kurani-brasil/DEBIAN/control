@@ -9,6 +9,9 @@ Priority: optional
 Description: Servicos do Brasil: atalhos para contas, documentos e trabalho
  Janela em PyQt6 com atalhos para os sites oficiais mais usados pelo
  brasileiro: bancos, Caixa, Banco do Brasil, FGTS, Meu INSS, Bolsa Familia,
- Gov.br, Receita Federal (IRPF), Carteira de Trabalho Digital, MEI, Simples
+ Gov.br, Receita Federal (IRPF e e-CAC), certificados digitais ICP-Brasil
+ (Meu Certificado, VALIDAR e ITI), Carteira de Trabalho Digital, MEI, Simples
  Nacional, eSocial, Correios, Consumidor.gov.br, WhatsApp Web e e-mail.
+ Inclui os assistentes kurani-irpf (instalador oficial do IRPF para Linux) e
+ kurani-certificados (token A3, certificado A1 e navegadores).
  Abre os enderecos no navegador padrao, com busca e sem guardar dados.

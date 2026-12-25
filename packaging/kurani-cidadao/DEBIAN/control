@@ -3,12 +3,14 @@ Version: 26.12
 Architecture: all
 Maintainer: Kurani Project <kurani@localhost>
 Installed-Size: 1
-Depends: kurani-brasil, chromium, default-jre, pdfarranger, hunspell-pt-br, hyphen-pt-br
+Depends: kurani-brasil, kurani-certificados, chromium, default-jre, pdfarranger, hunspell-pt-br, hyphen-pt-br
 Section: metapackages
 Priority: optional
-Description: Kurani Cidadao: servicos do Brasil, documentos e IRPF
+Description: Kurani Cidadao: servicos do Brasil, IRPF e certificados digitais
  Metapacote para resolver o dia a dia no Brasil: aplicativo Servicos do
  Brasil (Caixa, Banco do Brasil, FGTS, Meu INSS, gov.br, Receita Federal,
- carteira de trabalho, MEI, Simples Nacional, eSocial, Correios,
- Consumidor.gov.br), Chromium para sites do governo e dos bancos, Java para
- o IRPF e programas oficiais, PDF Arranger e corretor ortografico.
+ IRPF, certificados digitais ICP-Brasil, carteira de trabalho, MEI, Simples
+ Nacional, eSocial, Correios, Consumidor.gov.br), assistentes kurani-irpf
+ (IRPF oficial para Linux) e kurani-certificados (token A3, A1 e navegadores),
+ Chromium para sites do governo e dos bancos, Java para programas oficiais,
+ PDF Arranger e corretor ortografico.

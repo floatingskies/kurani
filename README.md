@@ -45,6 +45,8 @@ Distribuição Linux brasileira derivada do **Devuan Excalibur** (base Debian 13
 | `kurani-kernels` | Lista/limpa kernels antigos e configura entrada de reserva no GRUB |
 | `kurani-impressoras` | Detecção via CUPS/Avahi/SANE e atalhos de configuração |
 | `kurani-services` / `kurani-help` | Gestão de `/etc/init.d` e ajuda offline em português |
+| `kurani-irpf` | Baixa e instala o IRPF oficial para Linux (Receita Federal) e abre o e-CAC |
+| `kurani-certificados` | Certificado digital ICP-Brasil: token A3 (pcscd/OpenSC), A1 (.pfx/.p12), navegadores e ITI |
 | Timeshift | Snapshots Btrfs (`@` fora de `@home`) ou RSYNC; agendamento diário às 12:15 (`/etc/cron.d/kurani-backup`) e `kurani-backup-now` |
 
 ---
@@ -53,7 +55,7 @@ Distribuição Linux brasileira derivada do **Devuan Excalibur** (base Debian 13
 
 Instale pela **Central Kurani** ou via `apt install`:
 
-- **Cotidiano e Brasil:** `kurani-trabalho`, `kurani-financas`, `kurani-cidadao`, `kurani-brasil`
+- **Cotidiano e Brasil:** `kurani-trabalho`, `kurani-financas`, `kurani-cidadao`, `kurani-brasil`, `kurani-certificados` (IRPF e certificado digital ICP-Brasil)
 - **Criação e mídia:** `kurani-extras`, `kurani-design`, `kurani-multimidia`, `kurani-wallpapers` (42 imagens, incluindo *Kurani Calma*)
 - **Jogos:** `kurani-gaming`, `kurani-retrogaming` (Flatpak/Flathub habilitáveis na Central/Discover)
 - **Infra e redes:** `kurani-redes`

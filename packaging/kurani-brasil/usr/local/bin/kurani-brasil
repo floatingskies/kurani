@@ -41,15 +41,26 @@ SECTIONS = [
     {
         "id": "documentos",
         "title": "Documentos e impostos",
-        "desc": "gov.br, Receita Federal, Imposto de Renda, CNH e título de eleitor.",
+        "desc": "gov.br, Receita Federal, CNH, carteira de trabalho e título de eleitor.",
         "links": [
             ("Gov.br", "Portal do governo com todos os serviços", "https://www.gov.br"),
             ("Receita Federal", "Imposto de Renda, CPF, CNPJ e certidões", "https://www.gov.br/receitafederal/pt-br"),
-            ("Meu Imposto de Renda (e-CAC)", "Declarar e consultar o IRPF", "https://cav.receita.fazenda.gov.br"),
             ("Carteira de Trabalho Digital", "Vínculos, contratos e benefícios trabalhistas", "https://www.gov.br/trabalho-e-emprego/pt-br/servicos/carteira-de-trabalho-digital"),
             ("CNH Digital e SENATRAN", "Habilitação, veículos e multas", "https://www.gov.br/transportes/pt-br"),
             ("TSE", "Título de eleitor, zona e situação eleitoral", "https://www.tse.jus.br"),
             ("Correios", "Rastreamento de encomendas e CEP", "https://rastreamento.correios.com.br"),
+        ],
+    },
+    {
+        "id": "irpf",
+        "title": "IRPF e certificados digitais",
+        "desc": "Programa oficial do IRPF para Linux, Meu Imposto de Renda, certificado ICP-Brasil e validação de assinaturas.",
+        "links": [
+            ("IRPF oficial (Linux)", "Baixar o programa da Receita Federal para Linux", "https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/download/pgd/dirpf"),
+            ("Meu Imposto de Renda (e-CAC)", "Declarar, consultar e retificar o IRPF", "https://cav.receita.fazenda.gov.br"),
+            ("Meu Certificado (ITI)", "Consultar certificados digitais emitidos", "https://meucertificado.iti.gov.br/"),
+            ("VALIDAR (ITI)", "Validar assinaturas digitais em documentos", "https://validar.iti.gov.br/"),
+            ("Certificação Digital (ITI)", "Entender o certificado ICP-Brasil (e-CPF e e-CNPJ)", "https://www.gov.br/iti/pt-br"),
         ],
     },
     {
@@ -186,7 +197,7 @@ def run_gui():
     kicker.setObjectName("kicker")
     title = QLabel("Serviços do Brasil")
     title.setObjectName("title")
-    sub = QLabel("Atalhos para contas, documentos, benefícios, trabalho e comunicação. "
+    sub = QLabel("Atalhos para contas, documentos, benefícios, trabalho, IRPF, certificados digitais e comunicação. "
                  "Tudo abre no seu navegador padrão.")
     sub.setObjectName("sub")
     sub.setWordWrap(True)
@@ -195,7 +206,7 @@ def run_gui():
     root.addWidget(sub)
 
     search = QLineEdit()
-    search.setPlaceholderText("Buscar serviço (ex.: INSS, boleto, MEI, IRPF, WhatsApp)...")
+    search.setPlaceholderText("Buscar serviço (ex.: INSS, boleto, MEI, IRPF, certificado, WhatsApp)...")
     search.setClearButtonEnabled(True)
     root.addWidget(search)
 

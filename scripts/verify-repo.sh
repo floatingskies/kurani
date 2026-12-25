@@ -1205,6 +1205,52 @@ if [ -s packaging/kurani-brasil/usr/share/applications/kurani-brasil.desktop ] \
 else
     fail "kurani-brasil sem .desktop, sem atalho executável ou fora da instalação do ISO"
 fi
+# --- IRPF e certificados digitais (ICP-Brasil) ---
+BR_CERT_OK=1
+for f in packaging/kurani-brasil/usr/local/bin/kurani-irpf \
+    packaging/kurani-brasil/usr/local/bin/kurani-certificados \
+    packaging/kurani-brasil/usr/share/applications/kurani-irpf.desktop \
+    packaging/kurani-brasil/usr/share/applications/kurani-certificados.desktop; do
+    [ -x "$f" ] || [ -f "$f" ] || { BR_CERT_OK=0; fail "arquivo de IRPF/certificados ausente: $f"; }
+done
+[ -x packaging/kurani-brasil/usr/local/bin/kurani-irpf ] || BR_CERT_OK=0
+[ -x packaging/kurani-brasil/usr/local/bin/kurani-certificados ] || BR_CERT_OK=0
+bash -n packaging/kurani-brasil/usr/local/bin/kurani-irpf || BR_CERT_OK=0
+bash -n packaging/kurani-brasil/usr/local/bin/kurani-certificados || BR_CERT_OK=0
+bash packaging/kurani-brasil/usr/local/bin/kurani-irpf --dry-run > "$TMP/irpf-dry" 2>&1 || BR_CERT_OK=0
+bash packaging/kurani-brasil/usr/local/bin/kurani-irpf --text > "$TMP/irpf-text" 2>&1 || BR_CERT_OK=0
+grep -q 'downloadirpf.receita.fazenda.gov.br' "$TMP/irpf-dry" || BR_CERT_OK=0
+grep -q 'cav.receita.fazenda.gov.br' "$TMP/irpf-text" || BR_CERT_OK=0
+bash packaging/kurani-brasil/usr/local/bin/kurani-certificados --text > "$TMP/cert-text" 2>&1 || BR_CERT_OK=0
+bash packaging/kurani-brasil/usr/local/bin/kurani-certificados --dry-run > "$TMP/cert-dry" 2>&1 || BR_CERT_OK=0
+grep -q 'pcscd' "$TMP/cert-text" || BR_CERT_OK=0
+grep -q 'OpenSC' "$TMP/cert-text" || BR_CERT_OK=0
+grep -q 'modutil' "$TMP/cert-dry" || BR_CERT_OK=0
+python3 packaging/kurani-brasil/usr/local/bin/kurani-brasil --text > "$TMP/br-text" 2>&1 || BR_CERT_OK=0
+python3 packaging/kurani-brasil/usr/local/bin/kurani-brasil --dry-run > "$TMP/br-dry" 2>&1 || BR_CERT_OK=0
+grep -q 'certificados digitais' "$TMP/br-text" || BR_CERT_OK=0
+grep -q 'download/pgd/dirpf' "$TMP/br-dry" || BR_CERT_OK=0
+grep -q 'validar.iti.gov.br' "$TMP/br-dry" || BR_CERT_OK=0
+for spec in "kurani-certificados:pcscd" "kurani-certificados:pcsc-tools" \
+    "kurani-certificados:opensc" "kurani-certificados:opensc-pkcs11" \
+    "kurani-certificados:libccid" "kurani-certificados:libnss3-tools"; do
+    pkg="${spec%%:*}"; dep="${spec#*:}"
+    grep -q "^Depends:.*${dep}" "packaging/$pkg/DEBIAN/control" 2>/dev/null || { BR_CERT_OK=0; fail "metapacote $pkg sem dependencia $dep"; }
+done
+grep -q 'kurani-certificados' packaging/kurani-cidadao/DEBIAN/control || BR_CERT_OK=0
+grep -q '"id": "irpf"' packaging/kurani-magic/usr/local/bin/central-kurani || BR_CERT_OK=0
+grep -q '"id": "certificados"' packaging/kurani-magic/usr/local/bin/central-kurani || BR_CERT_OK=0
+python3 packaging/kurani-magic/usr/local/bin/central-kurani --dry-run irpf > "$TMP/ck-irpf" 2>&1 || BR_CERT_OK=0
+python3 packaging/kurani-magic/usr/local/bin/central-kurani --dry-run certificados > "$TMP/ck-cert" 2>&1 || BR_CERT_OK=0
+python3 packaging/kurani-magic/usr/local/bin/central-kurani --packages kurani-certificados > "$TMP/ck-pkgs" 2>&1 || BR_CERT_OK=0
+grep -q '/usr/local/bin/kurani-irpf' "$TMP/ck-irpf" || BR_CERT_OK=0
+grep -q '/usr/local/bin/kurani-certificados' "$TMP/ck-cert" || BR_CERT_OK=0
+grep -qx 'opensc' "$TMP/ck-pkgs" || BR_CERT_OK=0
+if [ "$BR_CERT_OK" -eq 1 ]; then
+    ok "IRPF e certificados digitais: kurani-irpf, kurani-certificados, metapacote kurani-certificados, app e acoes na Central"
+else
+    fail "IRPF/certificados digitais ausentes ou incompletos (scripts, metapacote, app ou Central)"
+fi
 if [ -s packaging/kurani-trabalho/DEBIAN/control ] \
     && grep -q '^Package: kurani-trabalho$' packaging/kurani-trabalho/DEBIAN/control \
     && grep -q 'thunderbird-l10n-pt-br' packaging/kurani-trabalho/DEBIAN/control \

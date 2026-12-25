@@ -1,0 +1,298 @@
+#!/usr/bin/env bash
+# Kurani - kurani-irpf
+# ---------------------------------------------------------------------------
+# IRPF oficial da Receita Federal no Kurani:
+#   - encontra o instalador Linux (.sh.bin) mais novo na pagina oficial;
+#   - baixa para ~/Downloads/IRPF e executa como usuario (sem root; traz Java);
+#   - abre o Meu Imposto de Renda (e-CAC), a pagina de download e as instrucoes.
+#
+# Uso:
+#   kurani-irpf              # menu grafico (kdialog)
+#   kurani-irpf --download   # baixa e inicia o instalador oficial
+#   kurani-irpf --text       # estado e links (terminal)
+#   kurani-irpf --dry-run    # mostra o que seria feito, sem baixar
+#   kurani-irpf --version
+# ---------------------------------------------------------------------------
+set -u
+
+APP_NAME="IRPF (Receita Federal)"
+VERSION="26.12"
+IRPF_PAGE="https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/download/pgd/dirpf"
+IRPF_GUIDE="https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/download/pgd/dirpf/instalacao"
+ECAC_URL="https://cav.receita.fazenda.gov.br"
+KD="kdialog"
+LINK_URL=""
+LINK_ERROR=""
+
+have() { command -v "$1" >/dev/null 2>&1; }
+
+notify() {
+    if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && have "$KD"; then
+        "$KD" --msgbox "$1" --title "$APP_NAME"
+    else
+        printf '%b\n' "$1" >&2
+    fi
+}
+
+open_url() {
+    local url="$1"
+    if have xdg-open; then
+        nohup xdg-open "$url" >/dev/null 2>&1 &
+        disown 2>/dev/null || true
+    elif have firefox; then
+        nohup firefox "$url" >/dev/null 2>&1 &
+        disown 2>/dev/null || true
+    else
+        notify "Nenhum navegador padrao foi encontrado (pacote xdg-utils).\n\nAbra este endereco no navegador:\n$url"
+    fi
+}
+
+open_terminal() {
+    local title="$1"
+    shift
+    if have konsole; then
+        nohup konsole --title "Kurani - $title" --hold -e "$@" >/dev/null 2>&1 &
+    elif have x-terminal-emulator; then
+        nohup x-terminal-emulator -e "$@" >/dev/null 2>&1 &
+    else
+        notify "Nenhum terminal grafico encontrado (Konsole ou x-terminal-emulator).\n\nO arquivo foi baixado, mas nao pode ser aberto automaticamente."
+        return 1
+    fi
+    disown 2>/dev/null || true
+    return 0
+}
+
+download_dir() {
+    local dl=""
+    if have xdg-user-dir; then
+        dl="$(xdg-user-dir DOWNLOAD 2>/dev/null || true)"
+    fi
+    if [ -z "$dl" ] || [ "$dl" = "$HOME" ]; then
+        dl="${XDG_DOWNLOAD_DIR:-$HOME/Downloads}"
+    fi
+    printf '%s/IRPF' "$dl"
+}
+
+# Le a pagina oficial e encontra o link Linux (.sh.bin) mais novo.
+# Retorna 0 com LINK_URL preenchido, 2 se a pagina nao abriu, 1 se nao ha link.
+find_linux_url() {
+    local html url
+    LINK_URL=""
+    LINK_ERROR=""
+    if ! have curl; then
+        LINK_ERROR="curl"
+        return 2
+    fi
+    if ! html="$(curl -fsSL --max-time 30 "$IRPF_PAGE" 2>/dev/null)"; then
+        LINK_ERROR="net"
+        return 2
+    fi
+    url="$(printf '%s\n' "$html" \
+        | grep -oE 'https?://downloadirpf\.receita\.fazenda\.gov\.br/[^"<> ]+\.sh\.bin' \
+        | sort -u | tail -n 1)"
+    case "$url" in
+        https://downloadirpf.receita.fazenda.gov.br/*.sh.bin)
+            LINK_URL="$url"
+            return 0 ;;
+        *)
+            LINK_ERROR="link"
+            return 1 ;;
+    esac
+}
+
+find_installed() {
+    local d exe
+    if ! have find; then
+        return 1
+    fi
+    for d in "$HOME" "$HOME/Downloads" "$HOME/Programas" "$HOME/IRPF"; do
+        [ -d "$d" ] || continue
+        exe="$(find "$d" -maxdepth 3 -type f -perm -u+x \
+            \( -iname 'irpf*' -o -iname 'IRPF*' \) ! -name '*.sh.bin' 2>/dev/null | head -n 1)"
+        if [ -n "$exe" ]; then
+            printf '%s' "$exe"
+            return 0
+        fi
+    done
+    return 1
+}
+
+run_download() {
+    local rc dir file base tmp
+    rc=0
+    find_linux_url || rc=$?
+    if [ "$rc" -eq 2 ]; then
+        if [ "$LINK_ERROR" = "curl" ]; then
+            notify "O curl nao esta instalado.\n\nInstale o pacote curl (ou use a Central > Sistema > Reparar pacotes) e tente de novo."
+        else
+            notify "Nao foi possivel acessar a pagina oficial da Receita Federal.\n\nVerifique a internet, o DNS e a data do sistema, e tente de novo.\n\nEndereco: $IRPF_PAGE"
+        fi
+        return 1
+    fi
+    if [ "$rc" -ne 0 ]; then
+        notify "A pagina oficial abriu, mas o link do IRPF para Linux nao foi encontrado.\n\nA pagina sera aberta no navegador; procure por Linux (.sh.bin) na secao Para outros sistemas operacionais."
+        open_url "$IRPF_PAGE"
+        return 1
+    fi
+
+    base="$(basename "$LINK_URL")"
+    dir="$(download_dir)"
+    file="$dir/$base"
+    tmp="$dir/.$base.part"
+
+    if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && have "$KD"; then
+        "$KD" --yesno "Baixar e instalar o IRPF oficial para Linux?\n\nArquivo: $base\nOrigem: downloadirpf.receita.fazenda.gov.br\nDestino: $dir\n\nO instalador roda como seu usuario (sem root) e traz o Java embutido." \
+            --yes-label "Baixar" --no-label "Cancelar" \
+            --title "$APP_NAME" || return 0
+    fi
+
+    if ! mkdir -p "$dir" 2>/dev/null; then
+        notify "Nao foi possivel criar a pasta de download:\n\n$dir\n\nVerifique as permissoes da sua pasta pessoal e o espaco em disco."
+        return 1
+    fi
+    if [ ! -w "$dir" ]; then
+        notify "A pasta de download nao tem permissao de escrita:\n\n$dir\n\nEscolha outra pasta ou corrija as permissoes."
+        return 1
+    fi
+
+    printf 'Baixando %s...\n' "$LINK_URL"
+    rm -f "$tmp" 2>/dev/null
+    if ! curl -fL --progress-bar -o "$tmp" "$LINK_URL"; then
+        rm -f "$tmp" 2>/dev/null
+        notify "Falha no download do IRPF.\n\nVerifique a internet, o espaco em disco e tente de novo. Se continuar, baixe pelo navegador na pagina oficial:\n$IRPF_PAGE"
+        return 1
+    fi
+    if [ ! -s "$tmp" ]; then
+        rm -f "$tmp" 2>/dev/null
+        notify "O download do IRPF terminou vazio.\n\nTente de novo ou baixe pelo navegador na pagina oficial:\n$IRPF_PAGE"
+        return 1
+    fi
+    if head -c 64 "$tmp" 2>/dev/null | tr -d '\0' | tr -d '[:space:]' | grep -q '^<'; then
+        rm -f "$tmp" 2>/dev/null
+        notify "A Receita Federal retornou uma pagina em vez do instalador.\n\nTente de novo mais tarde ou baixe pelo navegador na pagina oficial:\n$IRPF_PAGE"
+        return 1
+    fi
+    if ! chmod +x "$tmp" 2>/dev/null; then
+        rm -f "$tmp" 2>/dev/null
+        notify "Nao foi possivel marcar o instalador como executavel:\n\n$tmp"
+        return 1
+    fi
+    if ! mv -f "$tmp" "$file" 2>/dev/null; then
+        rm -f "$tmp" 2>/dev/null
+        notify "Nao foi possivel salvar o instalador em:\n\n$file\n\nVerifique as permissoes e o espaco em disco."
+        return 1
+    fi
+    if [ ! -r "$file" ] || [ ! -x "$file" ]; then
+        notify "O instalador foi salvo, mas nao pode ser lido ou executado:\n\n$file\n\nVerifique as permissoes do arquivo."
+        return 1
+    fi
+
+    open_terminal "Instalar IRPF" bash -c '
+        cd "$1" || { echo "Pasta nao encontrada: $1"; exit 1; }
+        echo "Iniciando o instalador oficial do IRPF..."
+        ./"$2"
+        rc=$?
+        echo
+        if [ "$rc" -ne 0 ]; then
+            echo "O instalador terminou com erro (codigo $rc)."
+            echo "Tente baixar de novo ou use o Meu Imposto de Renda (e-CAC) no navegador."
+        else
+            echo "Instalador concluido. Use Abrir o IRPF ja instalado."
+        fi
+    ' _ "$dir" "$base" || return 1
+    return 0
+}
+
+run_open_installed() {
+    local exe
+    if ! have find; then
+        notify "O comando find nao foi encontrado (pacote findutils)."
+        return 1
+    fi
+    if ! exe="$(find_installed)" || [ -z "$exe" ]; then
+        notify "Nenhuma instalacao do IRPF foi encontrada em ~/Downloads, ~/Programas ou na pasta pessoal.\n\nUse Baixar e instalar primeiro."
+        return 1
+    fi
+    if [ ! -r "$exe" ] || [ ! -x "$exe" ]; then
+        notify "Encontrei o IRPF em:\n\n$exe\n\nmas o arquivo nao tem permissao de leitura ou execucao."
+        return 1
+    fi
+    nohup bash -c 'cd "$1" && exec "$2"' _ "$(dirname "$exe")" "$exe" >/dev/null 2>&1 &
+    disown 2>/dev/null || true
+    return 0
+}
+
+text_mode() {
+    local state="nao instalado"
+    printf '%s %s — Kurani\n\n' "$APP_NAME" "$VERSION"
+    printf 'Programa oficial do IRPF (Receita Federal):\n'
+    printf '  Baixar e instalar (Linux 64 bits): %s\n' "$IRPF_PAGE"
+    printf '  Instrucoes oficiais de instalacao:  %s\n' "$IRPF_GUIDE"
+    printf '  Meu Imposto de Renda (e-CAC):       %s\n' "$ECAC_URL"
+    if find_installed >/dev/null 2>&1; then
+        state="encontrado"
+    fi
+    printf '  Instalacao local: %s\n\n' "$state"
+    printf 'Comandos: kurani-irpf (menu), kurani-irpf --download, --text, --dry-run\n'
+    printf 'Na Central Kurani: Brasil > IRPF (Imposto de Renda).\n'
+    return 0
+}
+
+DRY_RUN=0
+case "${1:-gui}" in
+    --version)
+        printf '%s %s\n' "$APP_NAME" "$VERSION"
+        exit 0 ;;
+    --text|-h|--help)
+        text_mode
+        exit 0 ;;
+    --download)
+        run_download
+        exit $? ;;
+    --dry-run)
+        DRY_RUN=1 ;;
+    gui|"") : ;;
+    *)
+        echo "Uso: kurani-irpf [--download|--text|--dry-run|--version|--help]" >&2
+        exit 2 ;;
+esac
+
+if [ "$DRY_RUN" -eq 1 ]; then
+    echo "# Kurani: IRPF oficial da Receita Federal para Linux (roda como usuario, sem root)"
+    echo "curl -fsSL '$IRPF_PAGE'   # procura o link https://downloadirpf.receita.fazenda.gov.br/.../*.sh.bin mais novo"
+    echo "curl -fL -o \"\$(xdg-user-dir DOWNLOAD 2>/dev/null || echo \"\$HOME/Downloads\")/IRPF/IRPF-Linux.sh.bin\" '<link-oficial>'"
+    echo "chmod +x '<arquivo>.sh.bin' && './<arquivo>.sh.bin'"
+    echo "xdg-open '$ECAC_URL'"
+    echo "xdg-open '$IRPF_PAGE'"
+    exit 0
+fi
+
+if [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] || ! have "$KD"; then
+    text_mode
+    exit 0
+fi
+
+while true; do
+    INST_STATE="nao encontrado"
+    if find_installed >/dev/null 2>&1; then
+        INST_STATE="instalado"
+    fi
+    ESCOLHA="$("$KD" --menu "IRPF — Imposto de Renda (Receita Federal)\nPrograma oficial para Linux · instalacao local: $INST_STATE" \
+        --title "$APP_NAME" \
+        --cancel-label "Sair" \
+        download  "Baixar e instalar o IRPF oficial (Linux 64 bits)" \
+        installed "Abrir o IRPF ja instalado" \
+        ecac      "Abrir Meu Imposto de Renda (e-CAC)" \
+        page      "Abrir a pagina oficial de download" \
+        guide     "Abrir as instrucoes oficiais de instalacao" \
+        3>&1 1>&2 2>&3)" || exit 0
+
+    case "$ESCOLHA" in
+        download)  run_download ;;
+        installed) run_open_installed ;;
+        ecac)      open_url "$ECAC_URL" ;;
+        page)      open_url "$IRPF_PAGE" ;;
+        guide)     open_url "$IRPF_GUIDE" ;;
+        *)         exit 0 ;;
+    esac
+done

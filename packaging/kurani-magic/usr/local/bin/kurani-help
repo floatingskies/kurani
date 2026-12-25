@@ -163,6 +163,15 @@ marque só os programas que quer instalar ou remover e escolha
 pacotes, só o metapacote, ou os dois. A lista também mostra o que já está
 instalado. Pelo terminal: <code>central-kurani --packages kurani-web</code>
 lista os pacotes do metapacote.</p>
+<p><b>IRPF e certificados digitais:</b> na Central Kurani &gt; Brasil &gt;
+<b>IRPF (Imposto de Renda)</b> (ou <code>kurani-irpf</code>) você baixa e
+instala o programa oficial do IRPF para Linux na Receita Federal (roda como
+usuário, sem root) e abre o Meu Imposto de Renda (e-CAC). Em
+<b>Certificados digitais</b> (ou <code>kurani-certificados</code>) você testa o
+leitor e o token A3 (pcscd/OpenSC), lista os certificados, registra o OpenSC
+no Firefox e no Chromium, importa certificado A1 (.pfx/.p12) e abre o Meu
+Certificado e o VALIDAR (ITI). O metapacote <code>kurani-certificados</code>
+traz pcscd, pcsc-tools, OpenSC, libccid e libnss3-tools.</p>
 <p>No terminal, abra <code>retroarch</code>, <code>scummvm</code>,
 <code>dosbox</code> ou <code>mednafen</code>. O <code>kurani-retrogaming</code>
 não inclui jogos, ROMs nem BIOS; coloque-os nas pastas do RetroArch. Para

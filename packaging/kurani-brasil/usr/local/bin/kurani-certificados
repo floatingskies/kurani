@@ -1,0 +1,477 @@
+#!/usr/bin/env bash
+# Kurani - kurani-certificados
+# ---------------------------------------------------------------------------
+# Certificado digital ICP-Brasil (e-CPF / e-CNPJ) no Kurani:
+#   - instala pcscd, pcsc-tools, OpenSC, libccid e NSS (libnss3-tools);
+#   - testa leitor e token/cartao A3;
+#   - lista os certificados do token (PKCS#11/OpenSC);
+#   - registra o modulo OpenSC no Chromium/Chrome e nos perfis do Firefox;
+#   - importa certificado A1 (.p12/.pfx) nos bancos NSS dos navegadores;
+#   - abre Meu Certificado, VALIDAR e a pagina do ITI.
+#
+# Tokens com driver proprio (SafeNet/SafeSign) devem usar a biblioteca do
+# fabricante; o OpenSC cobre os modelos compativeis com PKCS#15.
+#
+# Uso:
+#   kurani-certificados              # menu grafico (kdialog)
+#   kurani-certificados --text       # estado e acoes (terminal)
+#   kurani-certificados --dry-run    # mostra os comandos, sem executar
+#   kurani-certificados --version
+# ---------------------------------------------------------------------------
+set -u
+
+APP_NAME="Certificados Digitais"
+VERSION="26.12"
+KD="kdialog"
+PKGS="pcscd pcsc-tools opensc opensc-pkcs11 libccid libnss3-tools"
+ITO_URL="https://www.gov.br/iti/pt-br"
+MEUCERT_URL="https://meucertificado.iti.gov.br/"
+VALIDAR_URL="https://validar.iti.gov.br/"
+TMP_PW=""
+
+cleanup() {
+    if [ -n "$TMP_PW" ]; then
+        rm -f "$TMP_PW" 2>/dev/null
+    fi
+    return 0
+}
+trap cleanup EXIT
+
+have() { command -v "$1" >/dev/null 2>&1; }
+
+pkg_installed() {
+    dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q 'install ok installed'
+}
+
+missing_pkgs() {
+    local p out=""
+    for p in $PKGS; do
+        pkg_installed "$p" || out="$out $p"
+    done
+    printf '%s' "${out# }"
+}
+
+opensc_module() {
+    local m="/usr/lib/x86_64-linux-gnu/opensc-pkcs11.so"
+    if [ -r "$m" ]; then
+        printf '%s' "$m"
+        return 0
+    fi
+    m="$(find /usr/lib -name 'opensc-pkcs11.so' 2>/dev/null | head -n 1)"
+    if [ -n "$m" ] && [ -r "$m" ]; then
+        printf '%s' "$m"
+        return 0
+    fi
+    return 1
+}
+
+pcscd_state() {
+    if pgrep -x pcscd >/dev/null 2>&1; then
+        printf 'ativo'
+    elif pkg_installed pcscd; then
+        printf 'parado'
+    else
+        printf 'nao instalado'
+    fi
+}
+
+nss_state() {
+    if have modutil && have certutil && have pk12util; then
+        printf 'ok'
+    else
+        printf 'ausente'
+    fi
+}
+
+notify() {
+    if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && have "$KD"; then
+        "$KD" --msgbox "$1" --title "$APP_NAME"
+    else
+        printf '%b\n' "$1" >&2
+    fi
+}
+
+open_url() {
+    local url="$1"
+    if have xdg-open; then
+        nohup xdg-open "$url" >/dev/null 2>&1 &
+        disown 2>/dev/null || true
+    elif have firefox; then
+        nohup firefox "$url" >/dev/null 2>&1 &
+        disown 2>/dev/null || true
+    else
+        notify "Nenhum navegador padrao foi encontrado (pacote xdg-utils).\n\nAbra este endereco no navegador:\n$url"
+    fi
+}
+
+open_terminal() {
+    local title="$1"
+    shift
+    if have konsole; then
+        nohup konsole --title "Kurani - $title" --hold -e "$@" >/dev/null 2>&1 &
+    elif have x-terminal-emulator; then
+        nohup x-terminal-emulator -e "$@" >/dev/null 2>&1 &
+    else
+        notify "Nenhum terminal grafico encontrado (Konsole ou x-terminal-emulator)."
+        return 1
+    fi
+    disown 2>/dev/null || true
+    return 0
+}
+
+run_install() {
+    local missing
+    missing="$(missing_pkgs)"
+    if [ -z "$missing" ]; then
+        notify "Os pacotes de certificado digital ja estao instalados."
+        return 0
+    fi
+    if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && have "$KD"; then
+        "$KD" --yesno "Instalar os pacotes que faltam para certificado digital?\n\n$missing\n\nO terminal vai pedir a senha de administrador." \
+            --yes-label "Instalar" --no-label "Cancelar" \
+            --title "$APP_NAME" || return 0
+    fi
+    if ! have sudo; then
+        notify "O sudo nao foi encontrado.\n\nInstale manualmente os pacotes: $missing"
+        return 1
+    fi
+    open_terminal "Instalar certificados" bash -c \
+        "sudo apt-get update && sudo apt-get install -y $missing && printf '\nInstalacao concluida. Volte ao assistente.\n' || printf '\nFalha ao instalar. Verifique a internet, os repositorios e o espaco em disco.\n'"
+    return 0
+}
+
+run_start() {
+    if ! pkg_installed pcscd; then
+        notify "O pcscd nao esta instalado.\n\nUse Instalar pacotes de certificado digital."
+        return 1
+    fi
+    if ! have sudo; then
+        notify "O sudo nao foi encontrado."
+        return 1
+    fi
+    open_terminal "Ativar pcscd" bash -c '
+        sudo update-rc.d pcscd defaults >/dev/null 2>&1 || true
+        if ! sudo /etc/init.d/pcscd start 2>/dev/null && ! sudo /etc/init.d/pcscd restart; then
+            echo "Falha ao iniciar o pcscd. Veja a mensagem acima e confira o pacote pcscd."
+        fi
+        sleep 1
+        echo
+        if pgrep -x pcscd >/dev/null 2>&1; then
+            echo "pcscd: ativo"
+        else
+            echo "pcscd: parado. Confira /var/log/syslog e se o pacote pcscd esta instalado."
+        fi
+        echo
+        if command -v pcsc_scan >/dev/null 2>&1; then
+            pcsc_scan -r 2>/dev/null || true
+        else
+            echo "pcsc_scan nao instalado (pacote pcsc-tools)."
+        fi
+        echo
+        echo "Conecte o token ou cartao e rode Testar leitor e token."
+    '
+    return 0
+}
+
+run_test() {
+    if ! have pcsc_scan; then
+        notify "O pcsc-tools nao esta instalado (comando pcsc_scan)."
+        return 1
+    fi
+    if ! pgrep -x pcscd >/dev/null 2>&1; then
+        notify "O servico pcscd nao esta ativo.\n\nUse Iniciar o servico pcscd (leitor de cartao) primeiro."
+        return 1
+    fi
+    open_terminal "Testar leitor e token" bash -c '
+        echo "Leitores e cartoes detectados:"
+        echo
+        if ! pcsc_scan -r; then
+            echo "Falha ao consultar os leitores. Confira o pcscd e a conexao do leitor."
+        fi
+        echo
+        echo "OpenSC:"
+        if command -v opensc-tool >/dev/null 2>&1; then
+            opensc-tool --list-readers 2>/dev/null || true
+        else
+            echo "opensc-tool nao instalado (pacote opensc)."
+        fi
+        echo
+        if pgrep -x pcscd >/dev/null 2>&1; then
+            echo "Se o token aparecer acima, use Listar certificados do token."
+        else
+            echo "O pcscd parou. Use Iniciar o servico pcscd e teste de novo."
+        fi
+    '
+    return 0
+}
+
+run_list_certs() {
+    local mod
+    if ! have pkcs11-tool; then
+        notify "O OpenSC nao esta instalado (pacote opensc)."
+        return 1
+    fi
+    mod="$(opensc_module)"
+    if [ -z "$mod" ]; then
+        notify "Modulo opensc-pkcs11.so nao encontrado.\n\nInstale o pacote opensc-pkcs11."
+        return 1
+    fi
+    open_terminal "Certificados do token" bash -c '
+        echo "Modulo PKCS#11: $1"
+        echo
+        if ! pkcs11-tool --module "$1" -O; then
+            echo
+            echo "Falha ao acessar o token. Confira: pcscd ativo, leitor conectado, token inserido e modulo compativel (OpenSC)."
+        fi
+        echo
+        echo "Para tokens com driver proprio (SafeNet/SafeSign), use a biblioteca do fabricante."
+    ' _ "$mod"
+    return 0
+}
+
+run_register_browsers() {
+    local mod count=0 errors="" prof name
+    if ! have modutil || ! have certutil; then
+        notify "Faltam as ferramentas NSS (pacote libnss3-tools).\n\nUse Instalar pacotes de certificado digital."
+        return 1
+    fi
+    mod="$(opensc_module)"
+    if [ -z "$mod" ]; then
+        notify "Modulo opensc-pkcs11.so nao encontrado.\n\nInstale o pacote opensc-pkcs11."
+        return 1
+    fi
+
+    # Chromium, Chrome, Edge, Brave e Vivaldi usam o banco NSS compartilhado.
+    local db="$HOME/.pki/nssdb" first_err="" err
+    if ! mkdir -p "$db" 2>/dev/null; then
+        notify "Nao foi possivel criar o banco NSS em:\n\n$db\n\nVerifique as permissoes da sua pasta pessoal e o espaco em disco."
+        return 1
+    fi
+    if [ ! -w "$db" ]; then
+        notify "O banco NSS nao tem permissao de escrita:\n\n$db\n\nCorrija as permissoes e tente de novo."
+        return 1
+    fi
+    if [ ! -f "$db/cert9.db" ] && [ ! -f "$db/cert8.db" ]; then
+        certutil -N -d "sql:$db" --empty-password </dev/null >/dev/null 2>&1 || true
+    fi
+    err="$(modutil -dbdir "sql:$db" -add "OpenSC" -libfile "$mod" -force </dev/null 2>&1)"
+    if [ $? -eq 0 ]; then
+        count=$((count + 1))
+    else
+        [ -z "$first_err" ] && first_err="$(printf '%s' "$err" | tr '\n' ' ' | cut -c1-160)"
+        errors="$errors Chromium"
+    fi
+
+    # Firefox: um banco NSS por perfil.
+    for prof in "$HOME"/.mozilla/firefox/*/; do
+        [ -f "${prof}cert9.db" ] || continue
+        name="$(basename "${prof%/}")"
+        err="$(modutil -dbdir "sql:${prof%/}" -add "OpenSC" -libfile "$mod" -force </dev/null 2>&1)"
+        if [ $? -eq 0 ]; then
+            count=$((count + 1))
+        else
+            [ -z "$first_err" ] && first_err="$(printf '%s' "$err" | tr '\n' ' ' | cut -c1-160)"
+            errors="$errors Firefox($name)"
+        fi
+    done
+
+    if [ "$count" -gt 0 ]; then
+        notify "OpenSC registrado em $count banco(s) de certificados (Chromium/Chrome e perfis do Firefox).\n\nReinicie o navegador e conecte o token.${errors:+ Falhas: $errors}${first_err:+\nMotivo: $first_err}\n\nSe o token usar driver proprio (SafeNet/SafeSign), escolha a biblioteca do fabricante no navegador."
+    else
+        notify "Nao foi possivel registrar o OpenSC nos navegadores.${errors:+ Falhas:$errors}${first_err:+\nMotivo: $first_err}\n\nConfira se a pasta do perfil tem permissao de escrita e se o navegador nao esta bloqueando o banco."
+        return 1
+    fi
+    return 0
+}
+
+run_import_a1() {
+    local file pw tmp db count=0 errors="" prof name err rc wrong_pw=0 first_err=""
+    if ! have pk12util || ! have certutil; then
+        notify "Faltam as ferramentas NSS (pacote libnss3-tools).\n\nUse Instalar pacotes de certificado digital."
+        return 1
+    fi
+    file="$("$KD" --getopenfilename "$HOME" "*.p12 *.pfx *.P12 *.PFX|Certificado A1 (.p12/.pfx)" \
+        --title "Escolher certificado A1")" || return 0
+    [ -n "$file" ] || return 0
+    if [ ! -f "$file" ]; then
+        notify "Arquivo nao encontrado:\n\n$file"
+        return 1
+    fi
+    if [ ! -r "$file" ]; then
+        notify "Sem permissao para ler o arquivo:\n\n$file\n\nVerifique as permissoes e tente de novo."
+        return 1
+    fi
+    if [ ! -s "$file" ]; then
+        notify "O arquivo escolhido esta vazio:\n\n$file"
+        return 1
+    fi
+    pw="$("$KD" --password "Senha do certificado A1:" --title "$APP_NAME")" || return 0
+    if [ -z "$pw" ]; then
+        notify "Senha vazia. Importacao cancelada."
+        return 1
+    fi
+    if ! tmp="$(mktemp /tmp/kurani-certpw-XXXXXX 2>/dev/null)"; then
+        notify "Nao foi possivel criar um arquivo temporario em /tmp.\n\nVerifique o espaco em disco e as permissoes de /tmp."
+        return 1
+    fi
+    TMP_PW="$tmp"
+    if ! chmod 600 "$tmp" 2>/dev/null || ! printf '%s' "$pw" > "$tmp" 2>/dev/null; then
+        rm -f "$tmp" 2>/dev/null
+        TMP_PW=""
+        unset pw
+        notify "Nao foi possivel preparar o arquivo temporario da senha em /tmp.\n\nVerifique o espaco em disco e tente de novo."
+        return 1
+    fi
+    unset pw
+
+    db="$HOME/.pki/nssdb"
+    if ! mkdir -p "$db" 2>/dev/null; then
+        rm -f "$tmp" 2>/dev/null
+        TMP_PW=""
+        notify "Nao foi possivel criar o banco NSS em:\n\n$db\n\nVerifique as permissoes da sua pasta pessoal e o espaco em disco."
+        return 1
+    fi
+    if [ ! -w "$db" ]; then
+        rm -f "$tmp" 2>/dev/null
+        TMP_PW=""
+        notify "O banco NSS nao tem permissao de escrita:\n\n$db\n\nCorrija as permissoes e tente de novo."
+        return 1
+    fi
+    if [ ! -f "$db/cert9.db" ] && [ ! -f "$db/cert8.db" ]; then
+        certutil -N -d "sql:$db" --empty-password </dev/null >/dev/null 2>&1 || true
+    fi
+    err="$(pk12util -i "$file" -d "sql:$db" -w "$tmp" </dev/null 2>&1)"
+    rc=$?
+    if [ "$rc" -eq 0 ]; then
+        count=$((count + 1))
+    else
+        [ -z "$first_err" ] && first_err="$(printf '%s' "$err" | tr '\n' ' ' | cut -c1-160)"
+        if printf '%s' "$err" | grep -qiE 'BAD_PASSWORD|bad password|decrypt|MAC verify|invalid password|senha|Password or Pin'; then
+            wrong_pw=1
+        fi
+        errors="$errors Chromium"
+    fi
+    for prof in "$HOME"/.mozilla/firefox/*/; do
+        [ -f "${prof}cert9.db" ] || continue
+        name="$(basename "${prof%/}")"
+        err="$(pk12util -i "$file" -d "sql:${prof%/}" -w "$tmp" </dev/null 2>&1)"
+        rc=$?
+        if [ "$rc" -eq 0 ]; then
+            count=$((count + 1))
+        else
+            [ -z "$first_err" ] && first_err="$(printf '%s' "$err" | tr '\n' ' ' | cut -c1-160)"
+            if printf '%s' "$err" | grep -qiE 'BAD_PASSWORD|bad password|decrypt|MAC verify|invalid password|senha|Password or Pin'; then
+                wrong_pw=1
+            fi
+            errors="$errors Firefox($name)"
+        fi
+    done
+    rm -f "$tmp" 2>/dev/null
+    TMP_PW=""
+
+    if [ "$count" -gt 0 ]; then
+        notify "Certificado A1 importado em $count banco(s) (Chromium/Chrome e perfis do Firefox).\n\nReinicie o navegador. Se o banco tiver senha principal, o navegador pode pedir para libera-la.${errors:+ Falhas: $errors}${first_err:+\nMotivo: $first_err}"
+    elif [ "$wrong_pw" -eq 1 ]; then
+        notify "Senha do certificado A1 (ou do banco NSS do navegador) incorreta.\n\nNada foi importado. Confira a senha e tente de novo."
+        return 1
+    elif [ -n "$first_err" ]; then
+        notify "Nao foi possivel importar o certificado A1.${errors:+ Falhas:$errors}\n\nMotivo: $first_err\n\nConfira se o arquivo e um certificado A1 (.p12/.pfx) valido e se o navegador nao esta usando outro banco."
+        return 1
+    else
+        notify "Nao foi possivel importar o certificado A1.${errors:+ Falhas:$errors}\n\nConfira o arquivo e as permissoes dos bancos NSS dos navegadores."
+        return 1
+    fi
+    return 0
+}
+
+text_mode() {
+    local missing mod
+    missing="$(missing_pkgs)"
+    mod="$(opensc_module)"
+    printf '%s %s — Kurani\n\n' "$APP_NAME" "$VERSION"
+    printf 'pcscd (leitor):       %s\n' "$(pcscd_state)"
+    printf 'OpenSC (PKCS#11):     %s\n' "${mod:-nao instalado}"
+    printf 'Ferramentas NSS:      %s\n' "$(nss_state)"
+    printf 'Pacotes faltando:     %s\n\n' "${missing:-nenhum}"
+    printf 'Acoes no assistente (kurani-certificados):\n'
+    printf '  Instalar pacotes de certificado digital (pcscd, pcsc-tools, OpenSC, libccid, libnss3-tools)\n'
+    printf '  Iniciar o servico pcscd (leitor de cartao)\n'
+    printf '  Testar leitor e token (pcsc_scan)\n'
+    printf '  Listar certificados do token (PKCS#11/OpenSC)\n'
+    printf '  Registrar OpenSC no Firefox e Chromium\n'
+    printf '  Importar certificado A1 (.pfx/.p12) nos navegadores\n'
+    printf '  Abrir Meu Certificado (ITI): %s\n' "$MEUCERT_URL"
+    printf '  Abrir VALIDAR (assinaturas): %s\n' "$VALIDAR_URL"
+    printf '  Abrir pagina do ITI:         %s\n' "$ITO_URL"
+    return 0
+}
+
+DRY_RUN=0
+case "${1:-gui}" in
+    --version)
+        printf '%s %s\n' "$APP_NAME" "$VERSION"
+        exit 0 ;;
+    --text|-h|--help)
+        text_mode
+        exit 0 ;;
+    --dry-run)
+        DRY_RUN=1 ;;
+    gui|"") : ;;
+    *)
+        echo "Uso: kurani-certificados [--text|--dry-run|--version|--help]" >&2
+        exit 2 ;;
+esac
+
+if [ "$DRY_RUN" -eq 1 ]; then
+    echo "# Kurani: certificado digital ICP-Brasil (e-CPF/e-CNPJ) no Linux"
+    echo "sudo apt-get update && sudo apt-get install -y $PKGS"
+    echo "sudo update-rc.d pcscd defaults && sudo /etc/init.d/pcscd start"
+    echo "pcsc_scan -r"
+    echo "pkcs11-tool --module /usr/lib/x86_64-linux-gnu/opensc-pkcs11.so -O"
+    echo "modutil -dbdir \"sql:\$HOME/.pki/nssdb\" -add \"OpenSC\" -libfile /usr/lib/x86_64-linux-gnu/opensc-pkcs11.so -force"
+    echo "modutil -dbdir \"sql:\$HOME/.mozilla/firefox/<perfil>\" -add \"OpenSC\" -libfile /usr/lib/x86_64-linux-gnu/opensc-pkcs11.so -force"
+    echo "certutil -N -d \"sql:\$HOME/.pki/nssdb\" --empty-password"
+    echo "pk12util -i <certificado.pfx> -d \"sql:\$HOME/.pki/nssdb\" -w <arquivo-de-senha>"
+    echo "xdg-open '$MEUCERT_URL'"
+    exit 0
+fi
+
+if [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] || ! have "$KD"; then
+    text_mode
+    exit 0
+fi
+
+while true; do
+    MISSING="$(missing_pkgs)"
+    if [ -n "$MISSING" ]; then
+        INST_LABEL="Instalar pacotes que faltam: $MISSING"
+    else
+        INST_LABEL="Reinstalar/atualizar pacotes de certificado digital"
+    fi
+    ESCOLHA="$("$KD" --menu "Certificados digitais ICP-Brasil (e-CPF / e-CNPJ)\npcscd: $(pcscd_state) · OpenSC: $(opensc_module >/dev/null && echo ok || echo ausente) · NSS: $(nss_state)" \
+        --title "$APP_NAME" \
+        --cancel-label "Sair" \
+        install   "$INST_LABEL" \
+        start     "Iniciar o servico pcscd (leitor de cartao)" \
+        test      "Testar leitor e token (pcsc_scan)" \
+        list      "Listar certificados do token (PKCS#11/OpenSC)" \
+        browsers  "Registrar OpenSC no Firefox e Chromium" \
+        a1        "Importar certificado A1 (.pfx/.p12)" \
+        meucert   "Abrir Meu Certificado (ITI)" \
+        validar   "Abrir VALIDAR (assinaturas digitais)" \
+        iti       "Abrir pagina de certificacao digital (ITI)" \
+        3>&1 1>&2 2>&3)" || exit 0
+
+    case "$ESCOLHA" in
+        install)  run_install ;;
+        start)    run_start ;;
+        test)     run_test ;;
+        list)     run_list_certs ;;
+        browsers) run_register_browsers ;;
+        a1)       run_import_a1 ;;
+        meucert)  open_url "$MEUCERT_URL" ;;
+        validar)  open_url "$VALIDAR_URL" ;;
+        iti)      open_url "$ITO_URL" ;;
+        *)        exit 0 ;;
+    esac
+done

@@ -1,0 +1,15 @@
+Package: kurani-certificados
+Version: 26.12
+Architecture: all
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 1
+Depends: pcscd, pcsc-tools, opensc, opensc-pkcs11, libccid, libpcsclite1, p11-kit, libnss3-tools, libengine-pkcs11-openssl
+Section: metapackages
+Priority: optional
+Description: Certificado digital ICP-Brasil (e-CPF/e-CNPJ) no Kurani
+ Metapacote para certificado digital no Linux: pcscd e pcsc-tools (leitor
+ e cartao), OpenSC e opensc-pkcs11 (tokens e cartoes A3 compativeis com
+ PKCS#15), libccid (leitores USB), p11-kit, libengine-pkcs11-openssl e
+ libnss3-tools (modutil, certutil e pk12util para Firefox e Chromium).
+ O assistente kurani-certificados testa o token, lista certificados,
+ registra o OpenSC nos navegadores e importa certificado A1 (.pfx/.p12).
