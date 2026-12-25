@@ -526,28 +526,33 @@ then
 else
     fail "pacotes de wallpaper KDE inválidos em kurani-wallpapers/usr/share/wallpapers"
 fi
-# Novos wallpapers da colecao 26.12 presentes no pacote e no seletor do KDE
-NEW_WP_OK=1
-for slug in amazonian-village bamboo-forest boreal-cabin-forest copacabana \
-    everest-snow low-poly-dog-2 low-poly-dog-3 mt-fuji-and-cherry-grove plains \
-    road-to-hexa snowy-taiga ype-forest; do
-    [ -s "packaging/kurani-wallpapers/usr/share/backgrounds/kurani/$slug.jpeg" ] \
-        && [ -s "packaging/kurani-wallpapers/usr/share/wallpapers/Kurani-$slug/metadata.json" ] \
-        || { NEW_WP_OK=0; echo "  wallpaper novo ausente: $slug"; }
-done
-[ "$NEW_WP_OK" -eq 1 ] && ok "novos wallpapers incluidos no kurani-wallpapers e no seletor nativo do KDE (12)" \
-    || fail "novos wallpapers ausentes ou sem pacote nativo do KDE"
-# Variantes "Kurani Calma": zona calma (gradiente inferior e vinheta) para painel e rotulos
-CALMA_OK=1
-for slug in christian-costa copacabana mt-fuji-and-cherry-grove plains; do
-    ext="jpeg"
-    [ "$slug" = "christian-costa" ] && ext="jpg"
-    [ -s "packaging/kurani-wallpapers/usr/share/backgrounds/kurani/kurani-calma-$slug.$ext" ] \
-        && [ -s "packaging/kurani-wallpapers/usr/share/wallpapers/Kurani-calma-$slug/metadata.json" ] \
-        || { CALMA_OK=0; echo "  variante calma ausente: $slug"; }
-done
-[ "$CALMA_OK" -eq 1 ] && ok "wallpapers Kurani Calma (zona calma para painel e rotulos) no pacote e no seletor KDE (4)" \
-    || fail "variantes Kurani Calma ausentes ou sem pacote nativo"
+# Deduplicacao: um unico pacote no seletor KDE por imagem; sem calma, low-poly ou AI
+if python3 - <<'PYD'
+import json, os
+from pathlib import Path
+root = Path('packaging/kurani-wallpapers')
+bg = root/'usr/share/backgrounds/kurani'
+wp = root/'usr/share/wallpapers'
+imgs = sorted(p.name for p in bg.iterdir() if p.suffix.lower() in ('.jpg', '.jpeg') and 'wordmark' not in p.name)
+targets, names = [], []
+for d in sorted(x for x in wp.iterdir() if x.is_dir()):
+    data = json.loads((d/'metadata.json').read_text(encoding='utf-8'))['KPlugin']
+    names.append(data['Name'])
+    for f in (d/'contents/images').iterdir():
+        targets.append(Path(os.readlink(f)).name)
+assert len(names) == len(set(names)), 'nomes duplicados no seletor KDE'
+assert sorted(targets) == imgs, 'imagem sem pacote ou pacote repetido'
+for bad in ('calma', 'low-poly', 'amazonian-village', 'bamboo-forest', 'boreal-cabin-forest',
+            'copacabana', 'everest-snow', 'gato-preto', 'mt-fuji-and-cherry-grove', 'plains',
+            'road-to-hexa', 'snowy-taiga', 'ype-forest'):
+    assert not any(bad in p.name.lower() for p in bg.iterdir()), bad
+    assert not any(bad in d.name.lower() for d in wp.iterdir()), bad
+PYD
+then
+    ok "seletor do KDE sem duplicatas: um pacote por imagem ($WP_COUNT imagens), sem calma, low-poly ou AI"
+else
+    fail "seletor do KDE com duplicatas ou wallpapers antigos (calma, low-poly, AI) ainda presentes"
+fi
 
 # --- sem sobrescrita silenciosa: nada de overlay copiado por cima do chroot ---
 if grep -rnE 'cp -a .*overlay|overlay/' scripts/*.sh 2>/dev/null | grep -v 'scripts/verify-repo.sh' | grep -vE '^[^:]+:[0-9]+:\s*#' | grep -q .; then
@@ -1043,7 +1048,7 @@ else
 fi
 WP_DIR="$TMP/wpsync"
 mkdir -p "$WP_DIR/sddm" "$WP_DIR/bg"
-cp packaging/kurani-wallpapers/usr/share/backgrounds/kurani/low-poly-dog.jpeg "$WP_DIR/foto do plasma.jpeg"
+cp packaging/kurani-wallpapers/usr/share/backgrounds/kurani/kurani-christian-costa.jpg "$WP_DIR/foto do plasma.jpeg"
 cat > "$WP_DIR/plasma-config" <<EOF
 [Containments][1]
 wallpaperplugin=org.kde.image

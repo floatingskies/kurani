@@ -58,11 +58,10 @@ Breeze) no login e sempre que você troca o papel de parede: o observador
 senha. O script mantém a logo do Kurani e o novo fundo aparece na próxima
 tela de login. Se quiser rodar à mão, use <code>kurani-wallpaper-sync</code>
 ou a Central Kurani &gt; Comunidade &gt; <b>Wallpaper do Plasma no SDDM</b>.</p>
-<p>Os wallpapers <b>Kurani Calma</b> têm uma zona calma (gradiente inferior e
-vinheta suave) para o painel e os rótulos ficarem legíveis. O Konsole usa o
-perfil <b>Kurani</b> de baixo brilho com margem interna, alinhado ao Qt6 e ao
-GTK em 96 DPI, e o fastfetch tem uma logo compacta para caber em janelas
-estreitas.</p>
+<p>Cada imagem aparece uma única vez no seletor do KDE (sem cópias
+duplicadas). O Konsole usa o perfil <b>Kurani</b> de baixo brilho com margem
+interna, alinhado ao Qt6 e ao GTK em 96 DPI, e o fastfetch tem uma logo
+compacta para caber em janelas estreitas.</p>
 """),
     ("internet", "Internet e Wi-Fi", """\
 <h2>Internet e Wi-Fi</h2>

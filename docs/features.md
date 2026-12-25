@@ -27,7 +27,7 @@ O **Kurani** é uma distribuição Linux brasileira, leve e sem complicação, f
 
 ## Destaques da 26.12
 
-- **Identidade e zona calma:** 42 papéis de parede no pacote `kurani-wallpapers` (incluindo os 12 novos e 4 variantes *Kurani Calma* para reforçar o contraste de ícones e painel), tipografia/hinting/DPI alinhados entre Qt6, GTK3/4 e Konsole, e perfil *Kurani Low Contrast* no Konsole.
+- **Identidade visual:** 46 papéis de parede no pacote `kurani-wallpapers`, com um único pacote por imagem no seletor do KDE (sem duplicatas), tipografia/hinting/DPI alinhados entre Qt6, GTK3/4 e Konsole, e perfil *Kurani Low Contrast* no Konsole.
 - **Sincronização da tela de login:** `kurani-wallpaper-sync` e `kurani-wallpaper-watch` levam o fundo atual do Plasma para o SDDM (tema Breeze), preservando o emblema do Kurani.
 - **Segurança automatizada:** serviço SysVinit `kurani-updates` com instalação automática de `excalibur-security` e notificação no Plasma via `kurani-update-notify`.
 - **Diagnóstico sanitizado:** `kurani-doctor` mascara MAC, IPv4, caminhos de `/home` e e-mails antes de exibir/copiar o relatório, sugerindo comandos de correção com confirmação.

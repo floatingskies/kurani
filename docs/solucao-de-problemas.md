@@ -19,7 +19,7 @@ Com a raiz em Btrfs (`@` e `@home`), o Kurani já configura o **Timeshift** para
 
 | Problema | Motivo provável | O que fazer |
 |----------|-----------------|-------------|
-| Rótulos da Área de Trabalho difíceis de ler em fundo claro | Wallpaper muito claro atrás dos ícones | Escolha um wallpaper **Kurani Calma** em Configurar Área de Trabalho > Papel de parede; o tema Breeze já usa texto branco com sombra e o `plasmarc` tem contraste discreto |
+| Rótulos da Área de Trabalho difíceis de ler em fundo claro | Wallpaper muito claro atrás dos ícones | Escolha um wallpaper com fundo mais escuro em Configurar Área de Trabalho > Papel de parede; o tema Breeze já usa texto branco com sombra e o `plasmarc` tem contraste discreto |
 | Texto serrilhado ou tamanhos diferentes entre Qt, GTK e Konsole | Configuração de hinting/DPI divergente ou perfil antigo | Rode `sudo kurani-migrate` (ou `kurani-desktop-sync` no seu usuário) para preencher só as chaves ausentes do `~/.config/kdeglobals` e dos `settings.ini` GTK; depois confira `kurani-doctor --text`, que lê o perfil do usuário ativo |
 | Konsole sem margem ou muito brilhante | Perfil antigo do usuário | Em Configurar Perfil do Konsole, escolha **Kurani**; para usuários novos o `konsolerc` já aponta para ele |
 | Painel com lançador repetido ou relógio fora do padrão | Perfil antigo do Plasma | O Kurani não traz `appletsrc` customizado; remova o lançador extra pelo próprio Plasma e rode `kurani-doctor --text` |

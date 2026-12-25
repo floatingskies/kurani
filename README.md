@@ -58,7 +58,7 @@ Distribuição Linux brasileira derivada do **Devuan Excalibur** (base Debian 13
 Instale pela **Central Kurani** ou via `apt install`:
 
 - **Cotidiano e Brasil:** `kurani-trabalho`, `kurani-financas`, `kurani-cidadao`, `kurani-brasil`, `kurani-certificados` (IRPF e certificado digital ICP-Brasil)
-- **Criação e mídia:** `kurani-extras`, `kurani-design`, `kurani-multimidia`, `kurani-wallpapers` (42 imagens, incluindo *Kurani Calma*)
+- **Criação e mídia:** `kurani-extras`, `kurani-design`, `kurani-multimidia`, `kurani-wallpapers` (46 imagens)
 - **Jogos:** `kurani-gaming`, `kurani-retrogaming` (Flatpak/Flathub habilitáveis na Central/Discover)
 - **Infra e redes:** `kurani-redes`
 - **Desenvolvimento:** `kurani-devel`, `kurani-compiladores`, `kurani-rust`, `kurani-node`, `kurani-go`, `kurani-java`, `kurani-python`, `kurani-web`, `kurani-editores`, `kurani-programacao`

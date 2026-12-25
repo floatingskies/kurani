@@ -44,8 +44,8 @@ São gerados por `scripts/make-local-pkgs.sh` com `dpkg-deb`. O build instala es
 
 ### `kurani-wallpapers`
 
-- `/usr/share/backgrounds/kurani/`: 42 imagens da comunidade (incluindo os 12 wallpapers novos e as 4 variantes **Kurani Calma** de 26.12, com zona calma para painel e rótulos), com créditos no nome dos arquivos e o `kurani-wordmark.png`.
-- `/usr/share/wallpapers/Kurani-*/`: pacote nativo de cada imagem para o seletor de papéis de parede do KDE Plasma (`metadata.json` + `contents/images/<WxH>.<ext>` + `contents/screenshot.<ext>`, estes últimos como links simbólicos para `/usr/share/backgrounds/kurani/`).
+- `/usr/share/backgrounds/kurani/`: 46 imagens da comunidade, com créditos no nome dos arquivos e o `kurani-wordmark.png`. Cada imagem tem um único pacote no seletor do KDE (sem cópias duplicadas).
+- `/usr/share/wallpapers/Kurani-*/`: pacote nativo de cada imagem para o seletor de papéis de parede do KDE Plasma (`metadata.json` + `contents/images/<WxH>.<ext>` + `contents/screenshot.<ext>`, estes últimos como links simbólicos para `/usr/share/backgrounds/kurani/`), um pacote por imagem.
 - Vem instalado por padrão no ISO; o comando `kurani-wallpaper-sync` copia o wallpaper atual do Plasma para o SDDM (tema Breeze), mantendo a logo.
 
 ### `kurani-calamares`
@@ -145,5 +145,5 @@ Antes de gerar o SquashFS:
 - O logo principal é o ícone `kurani-logo` e o `distributor-logo`.
 - O Tux com o Kurani é o ícone `kurani-tux`, usado no instalador e nas boas-vindas.
 - O papel de parede padrão é `kurani-christian-costa.jpg`, em `/usr/share/backgrounds/kurani/`. Ele aparece no Plasma (padrão dos temas Breeze, Breeze Dark e Breeze Twilight, com `dpkg-divert`) e na tela de login do SDDM (tema Breeze).
-- Os wallpapers da comunidade ficam no pacote `kurani-wallpapers`, instalado por padrão, com créditos no nome de cada arquivo. A 26.12 inclui os novos wallpapers, as variantes Kurani Calma (gradiente inferior e vinheta suave) e o `kurani-wallpaper-sync`, que atualiza `/usr/share/sddm/themes/breeze/theme.conf.user` com o wallpaper atual do Plasma. O `kurani-wallpaper-watch` roda no login e ao trocar o papel de parede, sem comando nem botão.
+- Os wallpapers da comunidade ficam no pacote `kurani-wallpapers`, instalado por padrão, com créditos no nome de cada arquivo e um único pacote por imagem no seletor do KDE. O `kurani-wallpaper-sync` atualiza `/usr/share/sddm/themes/breeze/theme.conf.user` com o wallpaper atual do Plasma. O `kurani-wallpaper-watch` roda no login e ao trocar o papel de parede, sem comando nem botão.
 - O painel inferior fica no layout padrão do Plasma 6 (sem `appletsrc` no pacote ou no skel); o `kurani-doctor` alerta se houver lançadores Kickoff duplicados no perfil do usuário e confere `pt_BR.UTF-8` e a sessão via `elogind`/D-Bus.
