@@ -9,6 +9,7 @@ export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 
 # --- Residuos do sistema live ---
 rm -f /etc/sudoers.d/kurani-live
+rm -f /etc/sddm.conf 2>/dev/null || true
 rm -rf /etc/live
 rm -f /etc/apt/sources.list.d/live.list 2>/dev/null || true
 

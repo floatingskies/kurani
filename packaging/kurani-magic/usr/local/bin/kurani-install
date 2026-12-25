@@ -182,6 +182,7 @@ EOF
 
 # --- Remove resíduos do modo live ---
 rm -f "$TARGET/etc/sudoers.d/kurani-live"
+rm -f "$TARGET/etc/sddm.conf"
 rm -f "$TARGET/etc/sddm.conf.d/10-kurani.conf"
 rm -f "$TARGET/etc/live/config.conf.d/10-kurani.conf"
 rm -f "$TARGET/etc/skel/.config/autostart/kurani-welcome.desktop"

@@ -899,10 +899,12 @@ done
 if grep -qx kwin-x11 config/packages.list && ! grep -qx kwin-wayland config/packages.list \
     && grep -q 'wayland-sessions/plasma.desktop' packaging/kurani-base-config/DEBIAN/preinst \
     && grep -q 'wayland-sessions/plasma.desktop' packaging/kurani-base-config/DEBIAN/postrm \
-    && grep -q '^Session=plasmax11.desktop$' packaging/kurani-base-config/etc/sddm.conf.d/10-kurani.conf; then
-    ok "SDDM somente X11: kwin-x11 no ISO, kwin-wayland fora da lista e sessao Wayland desviada"
+    && grep -q '^Session=plasmax11.desktop$' packaging/kurani-base-config/etc/sddm.conf.d/10-kurani.conf \
+    && grep -q '^LIVE_CONFIG_NOX11AUTOLOGIN="true"$' packaging/kurani-base-config/etc/live/config.conf.d/10-kurani.conf \
+    && grep -q 'rm -f /etc/sddm.conf' packaging/kurani-calamares/usr/lib/kurani/calamares-postinstall.sh; then
+    ok "SDDM somente X11: kwin-x11 no ISO, kwin-wayland fora da lista, sessao Wayland desviada e autologin live sem conflito do live-config"
 else
-    fail "SDDM/kwin: falta kwin-x11, kwin-wayland na lista ou sessao Wayland nao removida"
+    fail "SDDM/kwin: falta kwin-x11, kwin-wayland na lista, sessao Wayland removida ou autologin do live protegido contra /etc/sddm.conf do live-config"
 fi
 # Modulos de configuracao (KCM) que deixam o sistema gerenciavel pelo System Settings
 for kcm in kscreen kgamma bluedevil powerdevil kde-config-sddm kde-config-tablet \
