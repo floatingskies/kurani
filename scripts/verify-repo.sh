@@ -1529,6 +1529,19 @@ for act in web redes retrogaming multimidia; do
     grep -q "\"id\": \"$act\"" packaging/kurani-magic/usr/local/bin/central-kurani || { EXTRAS_OK=0; fail "Central sem acao $act"; }
 done
 [ "$EXTRAS_OK" -eq 1 ] && ok "metapacotes e acoes: kurani-web, kurani-redes, kurani-retrogaming e kurani-multimidia"
+# Corrigidor direto para instalacoes antigas do repositorio
+FIX_OLD="scripts/fix-old-repo-url.sh"
+if [ -x "$FIX_OLD" ] && bash -n "$FIX_OLD" \
+    && printf 'deb [signed-by=/x] https://floatingskies.github.io/kurani-old/debian excalibur main\n' > "$TMP/old-kurani.list" \
+    && KURANI_REPO_LIST="$TMP/old-kurani.list" bash "$FIX_OLD" --dry-run | grep -q 'corrigiria' \
+    && grep -q 'kurani-old/debian' "$TMP/old-kurani.list" \
+    && KURANI_REPO_LIST="$TMP/old-kurani.list" bash "$FIX_OLD" --no-update >/dev/null \
+    && grep -qx 'deb \[signed-by=/x\] https://floatingskies.github.io/kurani/debian excalibur main' "$TMP/old-kurani.list" \
+    && ! grep -q 'kurani-old' "$TMP/old-kurani.list"; then
+    ok "fix-old-repo-url: corrige fonte APT antiga (com sufixo) para /kurani/debian"
+else
+    fail "fix-old-repo-url ausente ou nao migra a URL antiga"
+fi
 REPO_EDITORS_OK=1
 for f in packaging/kurani-repo/usr/share/keyrings/vscodium.gpg \
     packaging/kurani-repo/usr/share/keyrings/microsoft-vscode.gpg \

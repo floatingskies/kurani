@@ -204,6 +204,10 @@ sudo apt update</pre>
 <li><code>kurani-vscode</code> — Visual Studio Code oficial da Microsoft (code), com Git.</li>
 <li><code>kurani-programacao</code> — todos os metapacotes de linguagens e compiladores juntos.</li>
 <li><code>kurani-editores</code> — Neovim, micro, Vim, source-highlight e Kate.</li>
+<li><code>kurani-web</code> — desenvolvimento web: Node, PHP/Composer, Python (Django/Flask), Nginx, SQLite e ferramentas.</li>
+<li><code>kurani-redes</code> — redes e infraestrutura: Wireshark, nmap, Ansible, OpenSSH, UFW e outras.</li>
+<li><code>kurani-retrogaming</code> — retrogaming: RetroArch e núcleos libretro, Mednafen, ScummVM, DOSBox e MAME.</li>
+<li><code>kurani-multimidia</code> — multimídia: mpv, VLC, FFmpeg, Audacity, OpenShot, Kdenlive, OBS Studio, HandBrake e mais.</li>
 </ul>
 <h2>Pacotes neste repositório ($COUNT pacotes)</h2>
 <table><thead><tr><th>Pacote</th><th>Versão</th></tr></thead><tbody>
@@ -223,7 +227,7 @@ EOF
 log "Pacotes no repositório: $COUNT"
 grep '^Package: ' "$DIST/$COMP/binary-$ARCH/Packages" | sed 's/^Package: /  - /'
 [ "$COUNT" -gt 0 ] || die "nenhum pacote indexado."
-for need in kurani-base-config kurani-magic kurani-calamares kurani-desktop kurani-devel kurani-design kurani-extras kurani-gaming kurani-rescue kurani-wallpapers kurani-archive-keyring kurani-repo kurani-apt-guard kurani-brasil kurani-trabalho kurani-financas kurani-cidadao kurani-compiladores kurani-rust kurani-node kurani-go kurani-java kurani-python kurani-vscodium kurani-vscode kurani-programacao kurani-editores; do
+for need in kurani-base-config kurani-magic kurani-calamares kurani-desktop kurani-devel kurani-design kurani-extras kurani-gaming kurani-rescue kurani-wallpapers kurani-archive-keyring kurani-repo kurani-apt-guard kurani-brasil kurani-trabalho kurani-financas kurani-cidadao kurani-compiladores kurani-rust kurani-node kurani-go kurani-java kurani-python kurani-vscodium kurani-vscode kurani-programacao kurani-editores kurani-web kurani-redes kurani-retrogaming kurani-multimidia; do
     grep -qx "Package: $need" "$DIST/$COMP/binary-$ARCH/Packages" \
         || die "pacote obrigatório ausente no repositório: $need"
 done

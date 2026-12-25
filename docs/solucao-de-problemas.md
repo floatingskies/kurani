@@ -10,7 +10,7 @@ Com a raiz em Btrfs (`@` e `@home`), o Kurani já configura o **Timeshift** para
 
 | Problema | Motivo provável | O que fazer |
 |----------|-----------------|-------------|
-| `apt update` dá 404 | A lista ainda aponta para o endereço antigo, com sufixo no caminho | Corrija o endereço conforme [migracao-26.12.md](migracao-26.12.md) ou use a Central > Sistema > Repositório Kurani |
+| `apt update` dá 404 | A lista ainda aponta para o endereço antigo, com sufixo no caminho | Rode o corrigidor de [repositorio-apt.md](repositorio-apt.md) (`fix-old-repo-url.sh`), corrija conforme [migracao-26.12.md](migracao-26.12.md) ou use a Central > Sistema > Repositório Kurani |
 | `kurani-migrate` não existe | Está rodando na 13.4.1 antiga | Atualize primeiro com `sudo apt update && sudo apt full-upgrade -y`; o comando chega no pacote `kurani-magic` 26.12 |
 | O sistema ainda mostra 13.4.1 depois de atualizar | O DPkg manteve os arquivos de identidade antigos | Rode `sudo kurani-migrate` de novo; ele aplica `/etc/os-release.dpkg-dist` se existir |
 | A tela de login ficou sem fundo | O caminho do `background` não é legível pelo SDDM | `sudo kurani-wallpaper-sync --file /usr/share/backgrounds/kurani/kurani-christian-costa.jpg` |

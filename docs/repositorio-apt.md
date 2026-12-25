@@ -62,6 +62,17 @@ No próprio Kurani isso já vem pronto. O pacote `kurani-repo` configura a fonte
 
 O endereço antigo, com sufixo no caminho (diferente de `https://floatingskies.github.io/kurani/debian`), não existe mais e dá erro 404; o repositório no GitHub agora se chama `kurani`. Se uma instalação antiga ainda usar esse endereço, o `kurani-repo` e o `kurani-update` trocam sozinhos para `https://floatingskies.github.io/kurani/debian`. A ação **Repositório Kurani** da Central faz a mesma troca e reinstala a fonte assinada.
 
+### Instalação antiga sem `apt update`
+
+Quem instalou antes da renomeação pode ainda ter a lista apontando para o endereço antigo; nesse caso o `apt update` falha com 404 e o pacote novo não chega sozinho. Baixe e rode o corrigidor oficial (sem pipe) para trocar a URL e atualizar os índices:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/floatingskies/kurani/main/scripts/fix-old-repo-url.sh -o /tmp/fix-old-repo-url.sh
+sudo bash /tmp/fix-old-repo-url.sh
+```
+
+O script confere `/etc/apt/sources.list.d/kurani.list` e outras listas APT, troca qualquer URL com sufixo no caminho por `https://floatingskies.github.io/kurani/debian` e roda `apt-get update`. Aceita `--dry-run` para só mostrar o que faria. Depois, `sudo apt full-upgrade -y` instala o `kurani-update`, o `kurani-migrate` e o `kurani-repo` novos.
+
 ## Gerar o repositório localmente
 
 ```bash

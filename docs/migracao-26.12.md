@@ -15,6 +15,13 @@ grep floatingskies /etc/apt/sources.list.d/kurani.list
 sudo sed -i 's#floatingskies\.github\.io/kurani-.*/debian#floatingskies.github.io/kurani/debian#g' /etc/apt/sources.list.d/kurani.list
 ```
 
+Se o `apt update` já estiver dando 404, o script oficial faz a troca em todas as listas APT e roda o `apt update` de uma vez:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/floatingskies/kurani/main/scripts/fix-old-repo-url.sh -o /tmp/fix-old-repo-url.sh
+sudo bash /tmp/fix-old-repo-url.sh
+```
+
 Se o arquivo `/etc/apt/sources.list.d/kurani.list` ou a chave `/usr/share/keyrings/kurani-archive-keyring.gpg` não existirem, restaure os dois (ou use a Central > Sistema > Repositório Kurani):
 
 ```bash
@@ -39,7 +46,7 @@ Pronto. O comando confere se o sistema respondeu `PRETTY_NAME="Kurani 26.12"`.
 
 ## Caminho pela Central Kurani
 
-1. Se a Central ainda for a antiga, use primeiro **Sistema > Atualizar o sistema** (ou `kurani-update`). Isso corrige o endereço antigo do repositório e já atualiza os pacotes para a 26.12.
+1. Se a Central ainda for a antiga e o `apt update` falhar com 404, rode primeiro o corrigidor do passo 1 (`fix-old-repo-url.sh`), porque o `kurani-update` antigo ainda não conhece o endereço novo. Depois, use **Sistema > Atualizar o sistema** (ou `kurani-update`) para instalar os pacotes novos.
 2. Abra **Sistema > Migrar 13.4.1 para 26.12**. A Central mostra o comando exato antes de executar e roda o `kurani-migrate` no terminal.
 3. Opcional: em **Comunidade > Wallpaper do Plasma no SDDM**, coloque o seu papel de parede favorito na tela de login.
 
@@ -98,7 +105,7 @@ kurani-wallpaper-sync --file ~/Imagens/meu-wallpaper.jpg
 
 ## Se algo der errado
 
-- **`apt update` com 404:** o endereço antigo ainda está na lista; repita o passo 1.
+- **`apt update` com 404:** o endereço antigo ainda está na lista; rode o `fix-old-repo-url.sh` do passo 1 (ele troca a URL e atualiza os índices).
 - **`NO_PUBKEY` ou chave faltando:** rode `sudo apt-get install -y --reinstall kurani-archive-keyring kurani-repo`.
 - **Sistema ainda mostra 13.4.1:** veja se `/etc/os-release.dpkg-dist` existe e rode `sudo kurani-migrate` de novo.
 - **Tela de login sem fundo:** rode `sudo kurani-wallpaper-sync --file /usr/share/backgrounds/kurani/kurani-christian-costa.jpg` e confira `ls -l /usr/share/sddm/themes/breeze/theme.conf.user`.

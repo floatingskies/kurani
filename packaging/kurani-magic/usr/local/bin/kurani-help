@@ -209,11 +209,13 @@ Depois do kernel novo, reinicie o computador.</p>
 <p>Quem já tem o Kurani 13.4.1 instalado atualiza pelo próprio APT, mantendo
 arquivos, programas e configurações.</p>
 <pre>grep floatingskies /etc/apt/sources.list.d/kurani.list
-sudo sed -i 's#floatingskies.github.io/kurani-.*/debian#floatingskies.github.io/kurani/debian#g' /etc/apt/sources.list.d/kurani.list
-sudo apt update
+curl -fsSL https://raw.githubusercontent.com/floatingskies/kurani/main/scripts/fix-old-repo-url.sh -o /tmp/fix-old-repo-url.sh
+sudo bash /tmp/fix-old-repo-url.sh
 sudo apt full-upgrade -y
 sudo kurani-migrate</pre>
-<p>O <code>kurani-migrate</code> garante os wallpapers novos, sincroniza o
+<p>Se o <code>apt update</code> falhar com 404, o script oficial acima troca o
+endereço antigo com sufixo pelo novo e já atualiza os índices. O
+<code>kurani-migrate</code> garante os wallpapers novos, sincroniza o
 wallpaper do Plasma com o SDDM e confere se o sistema mostra Kurani 26.12.
 Na Central Kurani, use <b>Sistema &gt; Migrar 13.4.1 para 26.12</b>. Detalhes em
 <code>docs/migracao-26.12.md</code>.</p>

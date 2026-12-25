@@ -1,9 +1,10 @@
 # Kurani 26.12
 
-Distribuição Linux brasileira derivada do **Devuan Excalibur** (base Debian 13, **sem systemd**), com **SysVinit**, **KDE Plasma 6** enxuto (padrões do Breeze) e repositório próprio (`kurani-next`). Pensada para hardware modesto, manutenção transparente e uso diário sem atrito — na linha do espírito do Kurumin.
+Distribuição Linux brasileira derivada do **Devuan Excalibur** (base Debian 13, **sem systemd**), com **SysVinit**, **KDE Plasma 6** enxuto (padrões do Breeze) e repositório próprio (`kurani`). Pensada para hardware modesto, manutenção transparente e uso diário sem atrito — na linha do espírito do Kurumin.
 
 - **Versão:** `26.12` (numeração `YY.MM`: dezembro de 2026)
 - **Migração (13.4.1 → 26.12):** `sudo apt update && sudo apt full-upgrade -y && sudo kurani-migrate` (ou *Central > Sistema > Migrar 13.4.1 para 26.12*). Guia em [docs/migracao-26.12.md](docs/migracao-26.12.md).
+- **Instalação antiga com `apt update` 404:** rode `curl -fsSL https://raw.githubusercontent.com/floatingskies/kurani/main/scripts/fix-old-repo-url.sh -o /tmp/fix-old-repo-url.sh && sudo bash /tmp/fix-old-repo-url.sh` (o script troca o endereço antigo com sufixo pelo novo e atualiza os índices).
 
 ---
 
@@ -64,7 +65,7 @@ Instale pela **Central Kurani** ou via `apt install`:
 
 ## Repositório, guardrails e SysVinit
 
-- Repositório em `https://floatingskies.github.io/kurani-next/debian` (prioridade `600`; `excalibur-backports` em `100`).
+- Repositório em `https://floatingskies.github.io/kurani/debian` (prioridade `600`; `excalibur-backports` em `100`).
 - `kurani-apt-guard` e `verify-repo.sh` bloqueiam `systemd`, `snapd`, suítes de e-mail/agenda e remoção de itens essenciais (override explícito: `KURANI_ALLOW_BREAK=1`).
 - Rebuilds `+kurani1` atuais: `nano` e `fastfetch` (critérios em `upstream/README.md`).
 
