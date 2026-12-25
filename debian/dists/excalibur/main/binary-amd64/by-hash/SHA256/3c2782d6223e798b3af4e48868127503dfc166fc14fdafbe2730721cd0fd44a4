@@ -1,0 +1,742 @@
+Package: fastfetch
+Architecture: amd64
+Version: 2.40.4+dfsg-1+kurani1
+Multi-Arch: foreign
+Priority: optional
+Section: utils
+Maintainer: Hiago De Franco <hiagofranco@gmail.com>
+Installed-Size: 1840
+Depends: libc6 (>= 2.38)
+Filename: pool/main/fastfetch_2.40.4+dfsg-1+kurani1_amd64.deb
+Size: 580880
+MD5sum: e54a78c8ab1a5193a842f4c01825e278
+SHA1: 93a2dc525ae4657781f0c35f22b3cba624a65f97
+SHA256: 67e475e5855fbb0d8c92e53f2001aa0862676fc72d265b13979c6c5b8ae21a4a
+SHA512: 052f079c3be7f87acf1d5fae5b89717d1c3c858b90393980407a4f9b2c18e7964f3b152347fcabe3c2f117d3e3b3ac654ad5c5b9ea2a77cfdb2ac077d05f0dfa
+Homepage: https://github.com/fastfetch-cli/fastfetch
+Description: neofetch-like tool for fetching system information
+ Fastfetch is a neofetch-like tool for fetching system information and
+ displaying them in a pretty way. It is written mainly in C, with
+ performance and customizability in mind.
+
+Package: kurani-apt-guard
+Architecture: all
+Version: 26.12
+Priority: optional
+Section: admin
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 36
+Depends: apt, dpkg
+Filename: pool/main/kurani-apt-guard_26.12_all.deb
+Size: 1872
+MD5sum: c24ce5aa64db71469e3456e8d96c1aff
+SHA1: 3cdb742dbd92425bb1138faec11b063d1854d7ae
+SHA256: 3c43e2ffbb0282e2e3bfc9d077166fc3ff2e65b0dbc267ddb7fbfb459aa091b2
+SHA512: 1a5b5df11671b1ae6102fed095079d6732f5255dad7299460ee5d4033c160637fc2fe69091be7608e68029d907e43273b257a9ff3050b26b9cc0cbc39aa81be4
+Description: APT guard to prevent systemd/snap installs and base breakage
+ APT pre-install hook that blocks installing systemd/systemd-sysv/snapd and
+ blocks removing/core-destroying the SysVinit base packages (sysvinit-core,
+ elogind, eudev, kurani-base-config, kurani-magic). Override with
+ KURANI_ALLOW_BREAK=1 when you really know what you are doing.
+
+Package: kurani-archive-keyring
+Architecture: all
+Version: 26.12
+Priority: optional
+Section: misc
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 20
+Depends: gnupg
+Filename: pool/main/kurani-archive-keyring_26.12_all.deb
+Size: 1936
+MD5sum: a296fd9fc97568b66060ceb8c0ed0001
+SHA1: 72bdb5b8f1ce1883e3ba0fe1254f54cfd7ed2264
+SHA256: 5c0547bc9e88c48d6033a3b7ce28419019aa229a18044077071096a6923ca137
+SHA512: 14b6b00f8f224c18923774259ef0639bf77f49fabe5df36493953dbd74d6f8efc23cda300d9898073b1f3dc5a9475e32613313605a0cd7e182f02e54553b44c5
+Description: GnuPG keyring for the official Kurani APT repository
+ Installs /usr/share/keyrings/kurani-archive-keyring.gpg, used with signed-by
+ by the kurani-repo APT source. The matching private key never leaves the
+ GitHub Actions secret store.
+
+Package: kurani-base-config
+Architecture: all
+Version: 26.12
+Priority: optional
+Section: admin
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 1928
+Depends: base-files, sysvinit-core, adduser
+Recommends: libnotify-bin, libglib2.0-bin
+Filename: pool/main/kurani-base-config_26.12_all.deb
+Size: 1154810
+MD5sum: 17d5cbd897db03b04543c6a6821bcdc8
+SHA1: 8d789850c888fe73540a16c0103a63286f7dd952
+SHA256: 0ce1aa13016b2d036ad9510da395d9f7259c301e879450dcd4c9c859c83ed87a
+SHA512: 6b19599ac45290dcb36c52aa5f9b6cca5a4e37306bccf3ad5c172bcefd0dba375e6c689da998657f942b2c766c7b0af8c00a58ee1d1807ceb2bf878dab355c31
+Description: Kurani branding, defaults and SysVinit helpers
+ Branding (os-release), sysctl tuning, zram, automatic security updates and
+ Timeshift backup setup SysVinit services (including daily update checks
+ and Plasma update notifications), SDDM live autologin, skeleton files (desktop shortcuts, the Kurani logo in the
+ KDE menu and the Kurani default wallpaper, with Plasma otherwise on
+ Breeze defaults), icons and the Flathub remote file.
+ All files are owned by this package; /etc/os-release and
+ /usr/lib/os-release use dpkg-divert because base-files owns them in
+ Debian/Devuan; the Breeze look-and-feel and Plasma theme files use
+ dpkg-divert too. Wallpapers come from kurani-wallpapers, installed by
+ default.
+
+Package: kurani-brasil
+Architecture: all
+Version: 26.12
+Priority: optional
+Section: utils
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 100
+Depends: python3, python3-pyqt6
+Filename: pool/main/kurani-brasil_26.12_all.deb
+Size: 12798
+MD5sum: 84cd9585c417f76d4d4d4c6d2a0b64aa
+SHA1: f94add560dbb2253902e932b09859642eb174e0d
+SHA256: 798c80c1ac45a790600b6529b10864c8ca57db5e9801b41d3792da90f6f66cea
+SHA512: 547e47e133ef7c444963b41924b3a3993474a2ce0c22eff694923f5e76847a6fa4164734ac308e2c9187060e6bf57706a2cb43a306e50eb3c8630fc342df59cf
+Description: Servicos do Brasil: atalhos para contas, documentos e trabalho
+ Janela em PyQt6 com atalhos para os sites oficiais mais usados pelo
+ brasileiro: bancos, Caixa, Banco do Brasil, FGTS, Meu INSS, Bolsa Familia,
+ Gov.br, Receita Federal (IRPF e e-CAC), certificados digitais ICP-Brasil
+ (Meu Certificado, VALIDAR e ITI), Carteira de Trabalho Digital, MEI, Simples
+ Nacional, eSocial, Correios, Consumidor.gov.br, WhatsApp Web e e-mail.
+ Inclui os assistentes kurani-irpf (instalador oficial do IRPF para Linux) e
+ kurani-certificados (token A3, certificado A1 e navegadores).
+ Abre os enderecos no navegador padrao, com busca e sem guardar dados.
+
+Package: kurani-calamares
+Architecture: all
+Version: 26.12
+Priority: optional
+Section: admin
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 412
+Depends: calamares, bash, rsync
+Conflicts: calamares-settings-debian
+Replaces: calamares-settings-debian
+Filename: pool/main/kurani-calamares_26.12_all.deb
+Size: 158718
+MD5sum: 76417ba4aff9322a47908ec65d646cd2
+SHA1: b6371bd4b8797d91c583b2622a38699652bf10ec
+SHA256: 3e072a5fc3fd5bfd71f5820fc60241857c9b5578d2511793d8dde0cc49c75ed5
+SHA512: 32f5abf72df298b1b15b3263b16bd10c52cc237fd07d45b0d3a750dd77944f2ef37a90ccad96b3ec3c9f8eb0b100e6b0bddcc4a13d0925b67c3ac124d5923c77
+Description: Configuracao e identidade do instalador Calamares no Kurani
+ Configuracao do Calamares ajustada para SysVinit (sem systemd):
+ branding do Kurani, particionamento, bootloader GRUB (BIOS+UEFI), limpeza
+ pos-instalacao (remove residuos do live, autologin, sudoers do live e
+ reativa os servicos com update-rc.d) e remocao dos pacotes live-*.
+
+Package: kurani-certificados
+Architecture: all
+Version: 26.12
+Priority: optional
+Section: metapackages
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 4
+Depends: pcscd, pcsc-tools, opensc, opensc-pkcs11, libccid, libpcsclite1, p11-kit, libnss3-tools, libengine-pkcs11-openssl
+Filename: pool/main/kurani-certificados_26.12_all.deb
+Size: 826
+MD5sum: 2a7ce4bbb0fab9911a686ca3667097c9
+SHA1: 4715df33fd58930946de6f2eea1ac903c9d489b8
+SHA256: 21c546e8b95e60a3bfe3b12b4c634b9e0e6d010159b72a8e0fcae8e2d6b8af37
+SHA512: 074f5e1b4cf43ebeac91624f4e36276a882c08ace4863bc5afe506f7723604c5c52d9552e1cfa34b0df293e9c044f0bb45af5d63e4513a2021998c6344d1008b
+Description: Certificado digital ICP-Brasil (e-CPF/e-CNPJ) no Kurani
+ Metapacote para certificado digital no Linux: pcscd e pcsc-tools (leitor
+ e cartao), OpenSC e opensc-pkcs11 (tokens e cartoes A3 compativeis com
+ PKCS#15), libccid (leitores USB), p11-kit, libengine-pkcs11-openssl e
+ libnss3-tools (modutil, certutil e pk12util para Firefox e Chromium).
+ O assistente kurani-certificados testa o token, lista certificados,
+ registra o OpenSC nos navegadores e importa certificado A1 (.pfx/.p12).
+
+Package: kurani-cidadao
+Architecture: all
+Version: 26.12
+Priority: optional
+Section: metapackages
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 4
+Depends: kurani-brasil, kurani-certificados, chromium, default-jre, pdfarranger, hunspell-pt-br, hyphen-pt-br
+Filename: pool/main/kurani-cidadao_26.12_all.deb
+Size: 874
+MD5sum: ab64b56997fdbf2e4113eea550d61394
+SHA1: 39718c2c2c33369de3152fd34308042422990856
+SHA256: 0f007fb8f0967b06e688818b27b2955f7c509959a866ff6d806a0c48b8aec66d
+SHA512: ce494c62845da091a2bc3f090534ae13a495d85f5a5b1b29d6bd6f6d1504e9896f08d9ce020718a34b242f93a2f381726c307e2e9cfd0c82386ea706f85806a4
+Description: Kurani Cidadao: servicos do Brasil, IRPF e certificados digitais
+ Metapacote para resolver o dia a dia no Brasil: aplicativo Servicos do
+ Brasil (Caixa, Banco do Brasil, FGTS, Meu INSS, gov.br, Receita Federal,
+ IRPF, certificados digitais ICP-Brasil, carteira de trabalho, MEI, Simples
+ Nacional, eSocial, Correios, Consumidor.gov.br), assistentes kurani-irpf
+ (IRPF oficial para Linux) e kurani-certificados (token A3, A1 e navegadores),
+ Chromium para sites do governo e dos bancos, Java para programas oficiais,
+ PDF Arranger e corretor ortografico.
+
+Package: kurani-compiladores
+Architecture: all
+Version: 26.12
+Priority: optional
+Section: metapackages
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 4
+Depends: build-essential, gcc, g++, make, cmake, ninja-build, meson, pkg-config, autoconf, automake, libtool, clang, lld, lldb, gdb, valgrind, ccache, strace
+Filename: pool/main/kurani-compiladores_26.12_all.deb
+Size: 752
+MD5sum: 74caafda28157da4173875e40303cf0e
+SHA1: fa9c6dc16da6b1cd4f3112e6ab70f9f0ef3c240c
+SHA256: a3cf4ed447ca8410fe188f81b6ab15f956606eba4246b546f2909bc15ec54fc5
+SHA512: 1ab1ffbf16107c23746f7effd75c63ff786cd157721c4839171b034be4a3961d5c781ae6e3bdaec6ec388071fcad52ca13f6c0e039f8060e288029a3ee50b838
+Description: Compiladores e ferramentas de build no Kurani (metapacote)
+ GCC/G++, Clang/LLD/LLDB, make, CMake, Ninja, Meson, Autotools, pkg-config,
+ GDB, Valgrind, ccache e strace. Base completa para compilar C, C++, Rust e
+ outros projetos a partir do codigo-fonte.
+
+Package: kurani-design
+Architecture: all
+Version: 26.12
+Priority: optional
+Section: metapackages
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 4
+Depends: gimp, inkscape, krita, blender, kdenlive, obs-studio
+Filename: pool/main/kurani-design_26.12_all.deb
+Size: 674
+MD5sum: 78d11e9e26c4f3da4a9704a9335c92a2
+SHA1: 2d44d33dd72cd1b554bd4e89385065444df3e9fe
+SHA256: 7626430671716b78f95d5a4160ab69e0d2d4c22e7d974e9adb17009375e18208
+SHA512: 1e64f9a781e8d53647675d95f1055591e8a6d6819a2b879972a31135b50597f7a30e47e30fa325a5d6b91895eaa0a74d9ce05db65220d1613581467f9f8f2e8a
+Description: Ferramentas para designers e criadores no Kurani (metapacote)
+ GIMP (imagem), Inkscape (vetor), Krita (pintura digital), Blender (3D),
+ Kdenlive (video) e OBS Studio (gravacao/transmissao).
+
+Package: kurani-desktop
+Architecture: all
+Version: 26.12
+Priority: optional
+Section: metapackages
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 4
+Depends: kurani-base-config, kurani-magic, kurani-calamares, kurani-repo, kurani-archive-keyring, kurani-apt-guard, kurani-brasil, plasma-discover, packagekit-tools, kde-config-updates, apt-config-icons-large, apt-config-icons-hidpi, apt-config-icons-large-hidpi, systemsettings, kscreen, bluedevil, powerdevil, kde-config-sddm, kde-config-tablet, kgamma, plasma-disks, plasma-thunderbolt, plasma-firewall, ufw, kde-config-cron, kinfocenter, kmenuedit
+Filename: pool/main/kurani-desktop_26.12_all.deb
+Size: 818
+MD5sum: c723d6f3cc1bf8cf56fb577301a68851
+SHA1: f2662624fea46c81bdf5e1219773ca0521964133
+SHA256: 68965ce6a54f6db1737e23051266092b005a8584899d678f6c023e35eff50de6
+SHA512: 80dcc66ec1c44c7c660b802000fe1013cd962b19861dad24539040f65f21e5527741f30733e6f30249ece1d1921dc85988d07b1bb0019a0f58c9c823ffdb4e47
+Description: Conjunto completo do desktop Kurani (metapacote)
+ Instala a identidade, a Central Kurani, o instalador Calamares, o
+ repositorio APT assinado e a protecao contra quebras (apt-guard).
+
+Package: kurani-devel
+Architecture: all
+Version: 26.12
+Priority: optional
+Section: metapackages
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 4
+Depends: git, build-essential, cmake, gdb, python3, python3-pip, python3-venv, jq, tree, shellcheck, vim-tiny
+Filename: pool/main/kurani-devel_26.12_all.deb
+Size: 680
+MD5sum: 09b106dc95307b7feb22562a7d616499
+SHA1: 384659ddf70708b44eb3776e2ab1e33e944a1101
+SHA256: ca125fcb6831cee32f85a77eb55686078fbf049c6f5f6c3fe01fa076ea18f6db
+SHA512: 027e5f75ca660b0e81b6a915365ed2110779b33929b231bac40d5c1429d3927ee5e8b004bfdd48ec2bcdf614c71891498a1dbbb0d247163efbdb2032ae140d4f
+Description: Ferramentas para desenvolvedores no Kurani (metapacote)
+ Git, compiladores GCC/G++, make, cmake, gdb, Python 3 com pip/venv, jq,
+ tree, shellcheck e vim-tiny. Base pronta para C/C++, Python e shell.
+
+Package: kurani-editores
+Architecture: all
+Version: 26.12
+Priority: optional
+Section: metapackages
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 4
+Depends: neovim, micro, source-highlight, vim, kate
+Filename: pool/main/kurani-editores_26.12_all.deb
+Size: 660
+MD5sum: 8753a1377342e32f80a14565565ba917
+SHA1: 9f41740e713e226ed82e8331c5d665484e2b816a
+SHA256: 0546ab7a4f3cd79ad83cee801e5ccb68cdf50204c2459f6d381d1470bac0d262
+SHA512: 39aa11e5be9abd5b3dd800ee90fc38ae8c7b0fa3d8f079899033fab8eab105ff52ee5530d4b32a150942907cb1a94342dec68966c13e706910aaff4710d1db57
+Description: Editores de texto e codigo no Kurani (metapacote)
+ Neovim, micro, Vim, source-highlight (destaque de sintaxe) e Kate, alem do
+ editor grafico do KDE. Para VS Code ou VSCodium, use kurani-vscode ou
+ kurani-vscodium.
+
+Package: kurani-extras
+Architecture: all
+Version: 26.12
+Priority: optional
+Section: metapackages
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 4
+Depends: libreoffice-writer (>= 4:26~), libreoffice-calc (>= 4:26~), libreoffice-impress (>= 4:26~), libreoffice-draw (>= 4:26~), libreoffice-gtk3 (>= 4:26~), libreoffice-l10n-pt-br, gimp, inkscape, krita, blender, kdenlive, obs-studio, git, build-essential, cmake, gdb, python3-pip, python3-venv, jq, tree, shellcheck, vim-tiny
+Filename: pool/main/kurani-extras_26.12_all.deb
+Size: 890
+MD5sum: cb8e17d42da8e2b034f8460450d87d4c
+SHA1: 7f427f52ea27bc5bf5ce1604d7cff5ba04ebe08c
+SHA256: cec15a2fd04c8d1e450e98918cf4ecb9d4d8cf61eed346ec1e1c46ff0cb89899
+SHA512: 35b484d3b63d948e1dd2559839a05605cd55ac1745446d172801206122930134f0960ddc9cc1c04cbbf7a052679dc70fc01a44117c4d8aeaa5eee3d8fd21d984
+Description: Extras do Kurani: escritorio, design e desenvolvimento (metapacote)
+ Instala os aplicativos pesados que nao cabem no ISO padrao (~1 GB):
+ LibreOffice Fresh 26.x do backports (a restricao >= 4:26~ forca a serie
+ Fresh em vez da 25.2 da base), GIMP, Inkscape, Krita, Blender, Kdenlive,
+ OBS Studio, git, build-essential, cmake, gdb, Python 3 com pip/venv, jq,
+ tree, shellcheck e vim-tiny. Saida de ~1,5-2 GB extras no sistema.
+
+Package: kurani-financas
+Architecture: all
+Version: 26.12
+Priority: optional
+Section: metapackages
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 4
+Depends: homebank, gnucash, kmymoney, libreoffice-calc, libreoffice-gtk3, libreoffice-l10n-pt-br, pdfarranger, default-jre, hunspell-pt-br
+Filename: pool/main/kurani-financas_26.12_all.deb
+Size: 794
+MD5sum: a8c90d3b81b42827b92eecde7aebbb14
+SHA1: 21059fae1767b124ea3eef6c31d434941aa3de61
+SHA256: 535413e96393804959decbfbba200d47f15beb4f7badc24ac869a2658e761b94
+SHA512: eae33a8f064a05f11a6d7d94764c3156b0113484f48ce9edecf3df51d3a0bb0e5167b0059b567e85d266bf218ef8b2951bc89683d997ee5f9d6bddcfe5bb7291
+Description: Kurani Financas: contas em dia, controle de gastos e IRPF
+ Metapacote para pagar contas e cuidar do dinheiro: HomeBank (gastos e
+ boletos), GnuCash e KMyMoney (contabilidade pessoal e pessima), LibreOffice
+ Calc com idioma portugues do Brasil, PDF Arranger para juntar recibos e
+ Java para os programas da Receita Federal e do governo.
+
+Package: kurani-gaming
+Architecture: all
+Version: 26.12
+Priority: optional
+Section: metapackages
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 4
+Depends: gamemode, mangohud, goverlay, vkbasalt, vulkan-tools, mesa-vulkan-drivers, libvulkan1, vulkan-validationlayers, wine, wine64, mesa-utils
+Filename: pool/main/kurani-gaming_26.12_all.deb
+Size: 892
+MD5sum: 612fa87737fb9126fcff104496733e21
+SHA1: d3ab5ce351950a4d86feb5bdcbe792f0f29c8f71
+SHA256: 05db0ec36fac762aada739e0a54ef717b47c798f02f07b71318ee3640b7ad3b4
+SHA512: 691e3b5cc9842f5669136229f45ebac6330b5433e2307f6c8d8b62e6b0e92143d92716a16f8033e027715bbb1cd138b1e3d3cdd244a374b6445f1c2f01fad631
+Description: Otimizacao para jogos no Kurani (metapacote, estilo MX Linux)
+ Pilha de jogos do Kurani: GameMode (gamemoderun), MangoHud e GOverlay
+ (desempenho na tela), vkBasalt, Vulkan/Mesa (radv/ANV), ferramentas Vulkan,
+ validacao Vulkan, Wine 10 e utilitarios Mesa. Junto com o sysctl
+ vm.max_map_count alto (99-kurani-gaming.conf) e o Steam/Lutris via Flatpak
+ (acao Jogos da Central), deixa o sistema pronto para Proton, Wine e
+ emuladores. Para NVIDIA, instale tambem o driver pela acao Drivers NVIDIA.
+
+Package: kurani-go
+Architecture: all
+Version: 26.12
+Priority: optional
+Section: metapackages
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 4
+Depends: golang-go
+Filename: pool/main/kurani-go_26.12_all.deb
+Size: 582
+MD5sum: 6cabf60b8eeda169c0d3f1d5947ba800
+SHA1: 0d513c5f31e2a3fa9c463bea173a52933a897c38
+SHA256: d15a5361a85e2d65efbf01acc83a995ba25ca450e8d9c20617abfe5da63e1cf2
+SHA512: 22a3988cfc0b85f017ccb84c7058a029a1e3948d2dc58deccc06542bf28df2a057102b0fce94bf6d82179bfc87ade7d458c84b3d893803cbf2808631c05fd67c
+Description: Go (golang-go) no Kurani (metapacote)
+ Instala o compilador Go, ferramentas e biblioteca padrao (golang-go).
+
+Package: kurani-java
+Architecture: all
+Version: 26.12
+Priority: optional
+Section: metapackages
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 4
+Depends: default-jdk
+Filename: pool/main/kurani-java_26.12_all.deb
+Size: 642
+MD5sum: 368157cdfc2944ba9d6e8516f3b5f634
+SHA1: 680ed9322c52c3041b015f4017f2a854fd759ea7
+SHA256: 11050513cc031644e557958522c4bbd52c2888b0a46eac601a5672dc13e551b7
+SHA512: c5f8b9e80fa72c0c7a9819608bfd943f41f6c4293c6a5571157bb8f9c049289f35c345adcc3db90e5421e0133094f97d750c9bf302f421329a19776fd4804740
+Description: Java (JDK 21) no Kurani (metapacote)
+ Instala o JDK padrao do sistema (javac, java, jar e ferramentas), util para
+ desenvolvimento, Android, Minecraft e programas do governo e do IRPF.
+
+Package: kurani-magic
+Architecture: all
+Version: 26.12
+Priority: optional
+Section: admin
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 484
+Depends: kdialog, konsole, bash, python3, python3-pyqt6, coreutils, apt
+Recommends: polkitd
+Filename: pool/main/kurani-magic_26.12_all.deb
+Size: 89906
+MD5sum: b74b6a3ed53dfe9df7fc75157b5187bd
+SHA1: ff4042d25f27b5d1d849a1c8623f0605988fcff8
+SHA256: 9f94027cb7b9fb70d8d68fd8dade13eca6f9e2bedd4563d26deec8e1b600fc24
+SHA512: ac751870cc226a7b7833c0f6144676b4d8ba7834e561527d1bed1235c5f0615209bd1ba04f8795796dd9f26b0369ce242199a1a31727be196972f27e8109ad8b
+Description: Central Kurani (Python + Qt6), doctor with fixes, help and tools
+ Tools of the Kurani desktop: central-kurani (modern Qt6/PyQt6 hub with
+ category sidebar, search, action cards with install state and exact command
+ preview), kurani-magic-cmd (shows and runs the exact command in Konsole),
+ kurani-services (SysVinit service manager), kurani-doctor (local health
+ check with suggested fixes and confirmation before running), kurani-kernels
+ (list installed kernels, remove old versions safely and add a GRUB fallback
+ entry), kurani-impressoras (printer/scanner assistant: CUPS, Print Manager,
+ Simple Scan, SANE/airscan and network discovery), kurani-rescue (recovery
+ tools panel), kurani-help, kurani-welcome, kurani-install (Calamares or
+ simple kdialog+rsync fallback), kurani-migrate (upgrade 13.4.1 to 26.12
+ without reinstalling), kurani-typography-sync (merge typography/hinting/DPI
+ into existing user profiles without overwriting preferences),
+ kurani-wallpaper-sync (copy the Plasma wallpaper to the SDDM Breeze theme),
+ kurani-wallpaper-watch (autostart watcher: syncs the SDDM background at
+ login and whenever the Plasma wallpaper changes) and kurani-appstream-sync
+ (AppStream/DEP-11 catalog and icons for the Discover store).
+
+Package: kurani-multimidia
+Architecture: all
+Version: 26.12
+Priority: optional
+Section: metapackages
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 4
+Depends: mpv, vlc, ffmpeg, gstreamer1.0-plugins-bad, gstreamer1.0-plugins-ugly, gstreamer1.0-plugins-good, gstreamer1.0-libav, gstreamer1.0-alsa, gstreamer1.0-pipewire, audacity, kdenlive, obs-studio, handbrake, yt-dlp, mkvtoolnix-gui, kid3, picard, easytag, openshot-qt
+Filename: pool/main/kurani-multimidia_26.12_all.deb
+Size: 848
+MD5sum: 6cb4fde8532af19c180cdd1a1fead654
+SHA1: 62b290c38f5d1f45262d6e3ff106bc55a8068859
+SHA256: de9f9a47ab04731e3cbed4972760557d2f3e48fb948a2cacf49bde4dcb24b0f5
+SHA512: 6eeedddefd362421031421b301aa0538d87e5618bacc1c3741c35c6169ecf79a0a91fab07f0c1f58c18f96fb399dab7ed731ca1899d9a20c03f179cca67cac08
+Description: Multimidia no Kurani: video, audio, edicao e streaming (metapacote)
+ Reune os programas de multimidia do upstream para tocar, converter,
+ editar, gravar e organizar arquivos: mpv, VLC, FFmpeg, codecs GStreamer
+ (bad, ugly, good, libav, alsa e PipeWire), Audacity, OpenShot, Kdenlive,
+ OBS Studio, HandBrake, yt-dlp, MKVToolNix, Kid3, Picard e EasyTAG.
+
+Package: kurani-node
+Architecture: all
+Version: 26.12
+Priority: optional
+Section: metapackages
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 4
+Depends: nodejs, npm, node-typescript
+Filename: pool/main/kurani-node_26.12_all.deb
+Size: 600
+MD5sum: adee9bf22639edfac0377a41ea5834c3
+SHA1: 2c79defa37b6a244a863b111ce9141b6617051cf
+SHA256: ea18ec34caa9d543f4af99014a0fc887817ec07b2c0b55140bd5e59494907ed5
+SHA512: 349b366c730429d5244cea9bf067219c93179dec19ac7ffddaba86659f1a8dcaf6b3328054f24e522ca81017810b91dc4636162fbc10a72431ae88cc82333362
+Description: Node.js, npm e TypeScript no Kurani (metapacote)
+ Ambiente JavaScript/TypeScript com nodejs, npm e o compilador tsc
+ (node-typescript).
+
+Package: kurani-programacao
+Architecture: all
+Version: 26.12
+Priority: optional
+Section: metapackages
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 4
+Depends: kurani-devel, kurani-compiladores, kurani-rust, kurani-node, kurani-go, kurani-python, kurani-java
+Filename: pool/main/kurani-programacao_26.12_all.deb
+Size: 728
+MD5sum: 3e6b8c15afd5cfb3fbdb831607b69191
+SHA1: 9b2cf43a2ff731bb655af9bdf8ad45e16ed9e081
+SHA256: 0da758c0d1f9d067cc1b573628609adf62a0baa33f60572a05add5f39f460791
+SHA512: ccdd8d37ad791378f9cadb1f485a544b95a8af797c0f2a9cc642339442d02571667ef3578f0eda7c37b6ccb0223952900e48c5817f5692a1f1e52d04e8840422
+Description: Ambiente completo de programacao no Kurani (metapacote)
+ Junta kurani-devel, kurani-compiladores (GCC, Clang, CMake, Ninja, Meson),
+ kurani-rust (rustc, cargo, clippy), kurani-node (Node.js, npm, TypeScript),
+ kurani-go (golang-go), kurani-python (Python completo) e kurani-java (JDK).
+ Para os editores, instale tambem kurani-vscodium ou kurani-vscode.
+
+Package: kurani-python
+Architecture: all
+Version: 26.12
+Priority: optional
+Section: metapackages
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 4
+Depends: python3-full, python3-dev, python3-pip, python3-venv, python3-tk, ipython3
+Filename: pool/main/kurani-python_26.12_all.deb
+Size: 648
+MD5sum: f5e7c65aa41c38ae06d17a72ef5968d0
+SHA1: 797362b32510df13d5e40ca2280f4c977131a5f6
+SHA256: 8a212439a402bbba9c1d0f442adff91427451f9421fc6d1b6414d46026140d9c
+SHA512: 33cd5346e23c77cb9a1dab38f18e9d3383ba32a518f4cca3b258b74379d4d75976d22d36f7ce2d9b7805ba1cbb09281bd48a1038c1882d170ceaf9f2a280873f
+Description: Python completo para desenvolvimento no Kurani (metapacote)
+ Python 3 completo (python3-full), cabecalhos para extensoes em C, pip,
+ ambientes virtuais (venv), Tkinter e IPython.
+
+Package: kurani-redes
+Architecture: all
+Version: 26.12
+Priority: optional
+Section: metapackages
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 4
+Depends: wireshark, tshark, nmap, tcpdump, mtr-tiny, traceroute, bind9-dnsutils, whois, netcat-openbsd, socat, ethtool, bridge-utils, sshfs, ansible, openssh-server, openssh-client, tmux, ufw, gufw, iperf3, curl, rsync, wget
+Filename: pool/main/kurani-redes_26.12_all.deb
+Size: 786
+MD5sum: 3bd424c87e3d1218f439e8ca87233dfa
+SHA1: 89b5eb734b2efe4514f7565543a8e10f3a0e658b
+SHA256: 41b19bb4e64c6bce2051b9ecfbdb36ce082b9689af865051e89b80123bff04ee
+SHA512: 8043bbb2d5f6e79ee8e0155a680fcf1e80a153b680daa147b7ead34e3bd359d089006195de52243ddb1170334f59ea5d5a85ab80a84bf9dec02ee77344db2874
+Description: Redes e infraestrutura no Kurani (metapacote)
+ Traz ferramentas do upstream para diagnosticar, administrar e automatizar
+ redes: Wireshark e tshark, nmap, tcpdump, mtr-tiny, traceroute,
+ bind9-dnsutils, whois, netcat-openbsd, socat, ethtool, bridge-utils, sshfs,
+ Ansible, OpenSSH (cliente e servidor), tmux, UFW e Gufw, iperf3, curl,
+ rsync e wget.
+
+Package: kurani-repo
+Architecture: all
+Version: 26.12
+Priority: optional
+Section: admin
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 56
+Depends: kurani-archive-keyring, apt
+Filename: pool/main/kurani-repo_26.12_all.deb
+Size: 3238
+MD5sum: ea27ea780b0b6289dd0fadedd9ff1428
+SHA1: c864015504853aa07ed207302602a799e3c07a32
+SHA256: fbf1ff5a5354f5bcb077c283773b84aaa3ad953a37eaa887a3ce52963b75305b
+SHA512: ed7f64ad606cec878c82c96ee506651d16408cb9bc1c47e250c6fcefd2ba27bd668303e0fcb9736bb6fbde53e2d8ae2af5b4bdbd954f164517ada8e9c0ee0d02
+Description: Official Kurani APT repository and editors upstreams
+ Adds /etc/apt/sources.list.d/kurani.list pointing to the signed Kurani
+ repository on GitHub Pages and pins its origin above the base archives,
+ so local and rebuilt packages are installed as updates. Also adds the
+ official VSCodium (repo.vscodium.dev) and Microsoft VS Code
+ (packages.microsoft.com/repos/code) APT sources with their signing keys in
+ /usr/share/keyrings, so codium, code, kurani-vscodium and kurani-vscode are
+ installed from the upstream repositories without hosting their large .deb
+ files in the Kurani repository.
+
+Package: kurani-rescue
+Architecture: all
+Version: 26.12
+Priority: optional
+Section: metapackages
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 4
+Depends: gparted, testdisk, smartmontools, gddrescue, partclone, fsarchiver, memtest86+, timeshift
+Filename: pool/main/kurani-rescue_26.12_all.deb
+Size: 664
+MD5sum: 8bf72a703256a296be99e226d3b90a28
+SHA1: 4b3d32f4b61e91873fbc1b64691c5900199da993
+SHA256: e85beec6945ab77f607fd3e0ea1ce5bfb3a5bdf81fdda7a923236961c02d7f95
+SHA512: eed6365e65bdd4f4e024525c93b60d7d7936c9839edf2229b35fe8c565c788a6af46fc9342b6d5e4011fb80a34b10a3f55e54bd2e2f908ef1b010c2a59cd2bc4
+Description: Ferramentas de recuperacao e manutencao do Kurani (metapacote)
+ GParted, TestDisk/PhotoRec, smartmontools, GNU ddrescue, partclone,
+ fsarchiver, memtest86+ e Timeshift, integrados ao kurani-rescue.
+
+Package: kurani-retrogaming
+Architecture: all
+Version: 26.12
+Priority: optional
+Section: metapackages
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 4
+Depends: retroarch, libretro-core-info, libretro-nestopia, libretro-bsnes-mercury-accuracy, libretro-mgba, libretro-gambatte, libretro-desmume, libretro-beetle-vb, libretro-beetle-wswan, dosbox, scummvm, mednafen, mame, joystick, jstest-gtk, qjoypad
+Filename: pool/main/kurani-retrogaming_26.12_all.deb
+Size: 836
+MD5sum: 22e408e9302700a11a7b731ef8b18d42
+SHA1: 0e129e7d5fd88b125f85f77727cfbb31ea9d625b
+SHA256: 85e7c00a40a7cd7e58f1642e0de5a0d3192e5081cd4e92c560c16de8f8b97fe9
+SHA512: 697c867a71b72ef6d8c509920a4c26c968e2386ee9538ba6f83d4d3ae6f4eda94a070f1c53f699bbdd0b701cb45db7c82f680de06f379321f1f64b90489d7805
+Description: Retrogaming no Kurani: RetroArch, Mednafen, ScummVM e DOSBox (metapacote)
+ Instala os emuladores do upstream para jogos classicos: RetroArch com
+ nucleos libretro (NES, SNES, Game Boy/Color, GBA, NDS, Virtual Boy e
+ WonderSwan), Mednafen, ScummVM, DOSBox, MAME, alem de suporte a joystick
+ com joystick, jstest-gtk e qjoypad. Jogos, ROMs e BIOS nao acompanham.
+
+Package: kurani-rust
+Architecture: all
+Version: 26.12
+Priority: optional
+Section: metapackages
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 4
+Depends: rustc, cargo, rust-clippy, rustfmt
+Filename: pool/main/kurani-rust_26.12_all.deb
+Size: 632
+MD5sum: 90a19814878495434693bf80ac5c56f5
+SHA1: 15612844e725335b4eb94cd0e33bab273026ae25
+SHA256: 9b5ec4353b9cdc772cd197f0b6aff910e592ea32cbd0a5d372ab4edb0e0523fe
+SHA512: 2415b34ff5f55b8e4887fa489ec0a1ec61c5ce04a78120c59f566f557b40983e4062b8cc915a4d52af3e8b59ab38d884abd3e48643717c0b413e6e891d0e7b5e
+Description: Rust no Kurani: rustc, cargo, clippy e rustfmt (metapacote)
+ Compilador rustc, gerenciador de pacotes e projetos cargo, linter clippy e
+ formatador rustfmt, do repositorio do Devuan/Debian.
+
+Package: kurani-trabalho
+Architecture: all
+Version: 26.12
+Priority: optional
+Section: metapackages
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 4
+Depends: thunderbird, thunderbird-l10n-pt-br, libreoffice-writer, libreoffice-calc, libreoffice-impress, libreoffice-gtk3, libreoffice-l10n-pt-br, hunspell-pt-br, hyphen-pt-br, mythes-pt-br, simple-scan, sane-airscan, remmina, remmina-plugin-rdp, filezilla, kdeconnect, pdfarranger, system-config-printer
+Filename: pool/main/kurani-trabalho_26.12_all.deb
+Size: 874
+MD5sum: 4fcc851c6a3a209f66bb98f9aab9c0ac
+SHA1: 29a4187d8d4e811b7c9491e22864f0f6a6eadd62
+SHA256: c417618e6bc332137e8bc8478384a867843f4af28f83c28369562a83a6d50d6d
+SHA512: aea85d2137c5423e324d9f4e0edcc94d9e513985544f26ccc4a05fcc9110b3d7580800c87f09c30357965729e39171f045f174f22f9db761a1564fbe7639855e
+Description: Kurani Trabalho: escritorio, e-mail, scanner e acesso remoto
+ Metapacote para quem usa o computador para trabalhar: Thunderbird em
+ portugues do Brasil, LibreOffice (Writer, Calc e Impress) com corretor
+ ortografico, Simple Scan e sane-airscan para digitalizar, Remmina (RDP) e
+ FileZilla para acesso remoto, KDE Connect para o celular, PDF Arranger e
+ configuracao de impressoras.
+
+Package: kurani-vscode
+Architecture: all
+Version: 26.12
+Priority: optional
+Section: metapackages
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 4
+Depends: code, git
+Filename: pool/main/kurani-vscode_26.12_all.deb
+Size: 614
+MD5sum: 2e001e964d97246aedf1cd12d7d4ce2e
+SHA1: b0118afeb3861da7c5808d9a0e8c59406377b21a
+SHA256: 6ef0a44efe27af42e5b74339d75f3eef6c27225e0d77737cc62d06e16ec5e9da
+SHA512: 70ab67647257a014e97f13a9f4d29a8e158382278620d746268478780b9ae49b10b085e56a4496313e098fb5f986bc9c40cd501d84a662bb5d8e1d52399ff171
+Description: Visual Studio Code da Microsoft (metapacote)
+ Instala o Visual Studio Code oficial (pacote code), com Git. O uso segue a
+ licenca e os termos da Microsoft para o VS Code.
+
+Package: kurani-vscodium
+Architecture: all
+Version: 26.12
+Priority: optional
+Section: metapackages
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 4
+Depends: codium, git
+Filename: pool/main/kurani-vscodium_26.12_all.deb
+Size: 652
+MD5sum: 5e23fa96563c1c1843f1228b05fed192
+SHA1: 51afec5b239981166579dacb31b5faf3cb194c85
+SHA256: 8428bd8a753f4ec01840c0505c5dd3791639a275870ece2ca2bf797bba168b28
+SHA512: 398cefb6231f622d370a3c13f25dbf177739b9ec36e758ad771daf145041528e5dde583d5ac0be776bd65a4211aea54d946dae13a3b7d29ed7b7cab83d06f767
+Description: VSCodium: VS Code livre e sem telemetria (metapacote)
+ Instala o VSCodium (pacote codium, do projeto VSCodium, licenca MIT), editor
+ baseado no VS Code sem telemetria da Microsoft, com Git e extensoes do
+ catalogo Open VSX.
+
+Package: kurani-wallpapers
+Architecture: all
+Version: 26.12
+Priority: optional
+Section: graphics
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 91736
+Recommends: kurani-base-config
+Filename: pool/main/kurani-wallpapers_26.12_all.deb
+Size: 91948128
+MD5sum: 06a5efd8b305842cbbfc4fd0d021da5e
+SHA1: 958b05d021c87db30bfdf0a84dc42fd3313dcec4
+SHA256: d005d337f52d63a48fa05ba9b0785d73ecedb132b267d20807b113ab04978f76
+SHA512: 2711e298dc8bffc4fe9cbc3462a2bcceb98a64d5aa6066c64b5acd6bbbdd183a4cbd2b308d40908ba909564151497163cdafcff5ad14523346f259ec5d1daee9
+Description: Wallpapers da comunidade Kurani
+ Colecao de 47 papeis de parede da comunidade no seletor nativo do KDE Plasma
+ (/usr/share/wallpapers/Kurani-*), com creditos no nome de cada pacote e a
+ imagem real dentro do proprio pacote. Nao ha copia solta em
+ /usr/share/backgrounds, entao o seletor nao mostra a mesma imagem duas
+ vezes. Vem instalado por padrao no Kurani; o pacote Kurani-christian-costa e
+ o papel de parede padrao do Plasma e da tela de login (SDDM), e o comando
+ kurani-wallpaper-sync copia o wallpaper do Plasma para o SDDM.
+
+Package: kurani-web
+Architecture: all
+Version: 26.12
+Priority: optional
+Section: metapackages
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 4
+Depends: kurani-node, php-cli, php-sqlite3, php-mysql, php-curl, php-mbstring, composer, nginx, sqlite3, python3-full, python3-pip, python3-venv, python3-django, python3-flask, httpie, jq, curl, git, mariadb-client
+Filename: pool/main/kurani-web_26.12_all.deb
+Size: 858
+MD5sum: dc6a516fd6dcd97188b2e02c4246fe43
+SHA1: 63fd0c0572ecea63b1bc4355af83c5f091d45e5c
+SHA256: 70dfd3b9ca0813d072ab6336f0ab1d17a8ef79d8c9725bf074d7cd37786e62ec
+SHA512: 4b0549ce6af56d9dd53aa3be1fe0a81a8c503dbd39e4ef032b3f58b83a8413792b24ae2584275b16ccd9ca9ecc7246958252281af066d79c00812e2915c58647
+Description: Desenvolvimento web no Kurani: Node, PHP, Python e banco (metapacote)
+ Reune o ambiente de desenvolvimento web com pacotes do upstream:
+ Node.js, npm e TypeScript (kurani-node), PHP 8 com Composer e extensoes
+ SQLite/MySQL, Nginx, Python 3 com Django, Flask, pip e venv, SQLite,
+ cliente MariaDB/MySQL, HTTPie, jq, curl e git. Para editar, instale o
+ VSCodium ou VS Code pela Central; o PostgreSQL fica disponivel no APT.
+
+Package: nano-tiny
+Architecture: amd64
+Version: 8.4-1+deb13u1+kurani1
+Priority: optional
+Section: editors
+Source: nano
+Maintainer: Jordi Mallach <jordi@debian.org>
+Installed-Size: 102
+Depends: libc6 (>= 2.38), libncursesw6 (>= 6), libtinfo6 (>= 6)
+Filename: pool/main/nano-tiny_8.4-1+deb13u1+kurani1_amd64.deb
+Size: 41112
+MD5sum: 0291799b845bc2d0b29a2d3dd0f8ab56
+SHA1: 13645ea5a68106d1d53bf214f7a17137709f3b6d
+SHA256: e728d1de4aab88fc81669372502929500a5089c71ecd4f3fe33957225653da79
+SHA512: 3d26a17169d382252cd75456f2c614f13f9cb88a6c6cd67d460a794b270f5ea7a99cfe68c4b78f509e6195cb9f51fc9dc5699bc5ff6f7d9e849eb7fef16b395e
+Homepage: https://www.nano-editor.org/
+Description: small, friendly text editor inspired by Pico - tiny build
+ GNU nano is an easy-to-use text editor originally designed as a replacement
+ for Pico, the ncurses-based editor from the non-free mailer package Pine
+ (itself now available under the Apache License as Alpine).
+ .
+ This package contains a build of GNU nano with many features disabled, for
+ environments such as rescue disks where resources are limited.
+
+Package: nano
+Architecture: amd64
+Version: 8.4-1+deb13u1+kurani1
+Priority: important
+Section: editors
+Maintainer: Jordi Mallach <jordi@debian.org>
+Installed-Size: 2796
+Depends: libc6 (>= 2.38), libncursesw6 (>= 6), libtinfo6 (>= 6)
+Suggests: hunspell
+Conflicts: pico
+Breaks: nano-tiny (<< 2.8.6-2)
+Replaces: nano-tiny (<< 2.8.6-2), pico
+Filename: pool/main/nano_8.4-1+deb13u1+kurani1_amd64.deb
+Size: 671478
+MD5sum: c01c7fd4a2f10f5a647ce2fa585459d1
+SHA1: d4570c1418ea81f08e5c3dc5a3a4f19625494215
+SHA256: 8e27f1de2e7419d3fc3fe6e7ae03979e2f66919ee41a6dfac0e842cdcb108ff2
+SHA512: 51d76829a764f0c68bee5f3d760861f7034875913b6581232220e4e32a6acc42c49b6bfc3ce7147a4c5893a6075e799f7155962b8197c103da9d4602603d2d15
+Homepage: https://www.nano-editor.org/
+Description: small, friendly text editor inspired by Pico
+ GNU nano is an easy-to-use text editor originally designed as a replacement
+ for Pico, the ncurses-based editor from the non-free mailer package Pine
+ (itself now available under the Apache License as Alpine).
+ .
+ However, GNU nano also implements many features missing in Pico, including:
+  - undo/redo
+  - line numbering
+  - syntax coloring
+  - soft-wrapping of overlong lines
+  - selecting text by holding Shift
+  - interactive search and replace (with regular expression support)
+  - a go-to line (and column) command
+  - support for multiple file buffers
+  - auto-indentation
+  - tab completion of filenames and search terms
+  - toggling features while running
+  - and full internationalization support
+

@@ -1,0 +1,7 @@
+# Kurani - pinning do repositório oficial do Kurani
+# Prioridade 600: pacotes do Kurani (e rebuilds +kuraniN) são preferidos
+# como atualização em relação aos mesmos pacotes da base (prioridade 500),
+# sem nunca passar na frente de nada além da base/updates.
+Package: *
+Pin: origin floatingskies.github.io
+Pin-Priority: 600

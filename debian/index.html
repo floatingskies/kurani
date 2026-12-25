@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kurani APT Repository</title>
+<style>body{font-family:sans-serif;max-width:56rem;margin:2rem auto;padding:0 1rem;line-height:1.55;color:#1b2a38}h1,h2{color:#14324a}code,pre{background:#eef3f8;padding:.15rem .35rem;border-radius:4px}pre{padding:.8rem;overflow:auto}a{color:#1f5f8b}table{border-collapse:collapse;width:100%;margin:.5rem 0}td,th{border-bottom:1px solid #d9e2ea;padding:.35rem .5rem;text-align:left}.badge{display:inline-block;background:#1f6f9e;color:#fff;border-radius:4px;padding:.1rem .5rem;font-size:.8rem}</style></head>
+<body>
+<h1>Repositório APT do Kurani</h1>
+<p><a href="../">&larr; Voltar ao site do Kurani</a></p>
+<p><strong>Kurani</strong> — distribuição brasileira, tradicional e leve, baseada no Devuan Excalibur (Debian 13 Trixie sem systemd, SysVinit, KDE Plasma 6). Trabalha junto com o upstream: pacotes próprios + rebuilds de pacotes upstream com patches (<code>+kuraniN</code>).</p>
+<p><span class="badge">Assinado (InRelease/Release.gpg)</span> Suíte <code>excalibur</code> &middot; Componente <code>main</code> &middot; Arquitetura <code>amd64</code> &middot; <code>Acquire-By-Hash: yes</code></p>
+<h2>Como usar</h2>
+<pre>sudo install -m 0644 kurani-archive-keyring.gpg /usr/share/keyrings/
+echo "deb [signed-by=/usr/share/keyrings/kurani-archive-keyring.gpg] https://floatingskies.github.io/kurani/debian excalibur main" \
+  | sudo tee /etc/apt/sources.list.d/kurani.list
+sudo apt update</pre>
+<p>Ou instale <code>kurani-archive-keyring</code>, <code>kurani-repo</code> e <code>kurani-apt-guard</code> (proteção contra systemd/snap e remoção da base; pin de origem 600).</p>
+<h2>Metapacotes Kurani</h2>
+<ul>
+<li><code>kurani-desktop</code> — identidade, Central Kurani, Calamares, repositório e guarda.</li>
+<li><code>kurani-devel</code> — desenvolvimento: git, build-essential, cmake, gdb, Python 3, jq, shellcheck.</li>
+<li><code>kurani-design</code> — design e criação: GIMP, Inkscape, Krita, Blender, Kdenlive, OBS Studio.</li>
+<li><code>kurani-extras</code> — extras sob demanda (fora do ISO padrão): LibreOffice Fresh 26.x, design e desenvolvimento.</li>
+<li><code>kurani-trabalho</code> — trabalho: Thunderbird em pt-BR, LibreOffice, Simple Scan e sane-airscan, Remmina (RDP), FileZilla, KDE Connect, PDF Arranger e impressoras.</li>
+<li><code>kurani-financas</code> — finanças: HomeBank, GnuCash, KMyMoney, LibreOffice Calc, PDF Arranger e Java (IRPF).</li>
+<li><code>kurani-cidadao</code> — cidadania: app Serviços do Brasil, IRPF oficial para Linux, certificados digitais ICP-Brasil, Chromium, Java, PDF Arranger e corretor em pt-BR.</li>
+<li><code>kurani-certificados</code> — certificado digital ICP-Brasil (e-CPF/e-CNPJ): pcscd, pcsc-tools, OpenSC, opensc-pkcs11, libccid, p11-kit, libnss3-tools e libengine-pkcs11-openssl para tokens A3 e certificados A1 no Firefox/Chromium.</li>
+<li><code>kurani-brasil</code> — app com atalhos oficiais: bancos, Caixa, Banco do Brasil, FGTS, Meu INSS, Bolsa Família, Gov.br, Receita Federal (IRPF/e-CAC), Carteira de Trabalho, CNH, TSE, Correios, MEI, Simples Nacional, eSocial, Consumidor.gov.br e WhatsApp Web.</li>
+<li><code>kurani-gaming</code> — otimização para jogos: GameMode, MangoHud, GOverlay, vkBasalt, Vulkan/Mesa, Wine e sysctl de jogos (estilo MX Linux).</li>
+<li><code>kurani-rescue</code> — recuperação: GParted, TestDisk, smartmontools, ddrescue, partclone, fsarchiver, memtest86+, Timeshift.</li>
+<li><code>kurani-compiladores</code> — GCC, G++, Clang, LLD, LLDB, make, CMake, Ninja, Meson, Autotools, GDB, Valgrind, ccache e strace.</li>
+<li><code>kurani-rust</code> — Rust: rustc, cargo, clippy e rustfmt.</li>
+<li><code>kurani-node</code> — Node.js, npm e TypeScript.</li>
+<li><code>kurani-go</code> — Go (golang-go).</li>
+<li><code>kurani-java</code> — Java (JDK 21).</li>
+<li><code>kurani-python</code> — Python completo: full, dev, pip, venv, Tkinter e IPython.</li>
+<li><code>kurani-vscodium</code> — VSCodium (codium), editor livre sem telemetria, com Git.</li>
+<li><code>kurani-vscode</code> — Visual Studio Code oficial da Microsoft (code), com Git.</li>
+<li><code>kurani-programacao</code> — todos os metapacotes de linguagens e compiladores juntos.</li>
+<li><code>kurani-editores</code> — Neovim, micro, Vim, source-highlight e Kate.</li>
+<li><code>kurani-web</code> — desenvolvimento web: Node, PHP/Composer, Python (Django/Flask), Nginx, SQLite e ferramentas.</li>
+<li><code>kurani-redes</code> — redes e infraestrutura: Wireshark, nmap, Ansible, OpenSSH, UFW e outras.</li>
+<li><code>kurani-retrogaming</code> — retrogaming: RetroArch e núcleos libretro, Mednafen, ScummVM, DOSBox e MAME.</li>
+<li><code>kurani-multimidia</code> — multimídia: mpv, VLC, FFmpeg, Audacity, OpenShot, Kdenlive, OBS Studio, HandBrake e mais.</li>
+</ul>
+<h2>Pacotes neste repositório (35 pacotes)</h2>
+<table><thead><tr><th>Pacote</th><th>Versão</th></tr></thead><tbody>
+<tr><td><code>fastfetch</code></td><td>2.40.4+dfsg-1+kurani1</td></tr>
+<tr><td><code>kurani-apt-guard</code></td><td>26.12</td></tr>
+<tr><td><code>kurani-archive-keyring</code></td><td>26.12</td></tr>
+<tr><td><code>kurani-base-config</code></td><td>26.12</td></tr>
+<tr><td><code>kurani-brasil</code></td><td>26.12</td></tr>
+<tr><td><code>kurani-calamares</code></td><td>26.12</td></tr>
+<tr><td><code>kurani-certificados</code></td><td>26.12</td></tr>
+<tr><td><code>kurani-cidadao</code></td><td>26.12</td></tr>
+<tr><td><code>kurani-compiladores</code></td><td>26.12</td></tr>
+<tr><td><code>kurani-design</code></td><td>26.12</td></tr>
+<tr><td><code>kurani-desktop</code></td><td>26.12</td></tr>
+<tr><td><code>kurani-devel</code></td><td>26.12</td></tr>
+<tr><td><code>kurani-editores</code></td><td>26.12</td></tr>
+<tr><td><code>kurani-extras</code></td><td>26.12</td></tr>
+<tr><td><code>kurani-financas</code></td><td>26.12</td></tr>
+<tr><td><code>kurani-gaming</code></td><td>26.12</td></tr>
+<tr><td><code>kurani-go</code></td><td>26.12</td></tr>
+<tr><td><code>kurani-java</code></td><td>26.12</td></tr>
+<tr><td><code>kurani-magic</code></td><td>26.12</td></tr>
+<tr><td><code>kurani-multimidia</code></td><td>26.12</td></tr>
+<tr><td><code>kurani-node</code></td><td>26.12</td></tr>
+<tr><td><code>kurani-programacao</code></td><td>26.12</td></tr>
+<tr><td><code>kurani-python</code></td><td>26.12</td></tr>
+<tr><td><code>kurani-redes</code></td><td>26.12</td></tr>
+<tr><td><code>kurani-repo</code></td><td>26.12</td></tr>
+<tr><td><code>kurani-rescue</code></td><td>26.12</td></tr>
+<tr><td><code>kurani-retrogaming</code></td><td>26.12</td></tr>
+<tr><td><code>kurani-rust</code></td><td>26.12</td></tr>
+<tr><td><code>kurani-trabalho</code></td><td>26.12</td></tr>
+<tr><td><code>kurani-vscode</code></td><td>26.12</td></tr>
+<tr><td><code>kurani-vscodium</code></td><td>26.12</td></tr>
+<tr><td><code>kurani-wallpapers</code></td><td>26.12</td></tr>
+<tr><td><code>kurani-web</code></td><td>26.12</td></tr>
+<tr><td><code>nano-tiny</code></td><td>8.4-1+deb13u1+kurani1</td></tr>
+<tr><td><code>nano</code></td><td>8.4-1+deb13u1+kurani1</td></tr>
+</tbody></table>
+<h2>Arquivos</h2>
+<ul>
+<li><a href="../kurani.list">kurani.list</a> &middot; <a href="../kurani-archive-keyring.gpg">kurani-archive-keyring.gpg</a></li>
+<li><a href="dists/excalibur/InRelease">dists/excalibur/InRelease</a> &middot; <a href="dists/excalibur/Release">Release</a> &middot; <a href="dists/excalibur/Release.gpg">Release.gpg</a></li>
+<li><a href="dists/excalibur/main/binary-amd64/Packages">Packages</a> &middot; <a href="dists/excalibur/main/binary-amd64/Packages.gz">Packages.gz</a> &middot; <a href="dists/excalibur/main/binary-amd64/Packages.bz2">Packages.bz2</a></li>
+</ul>
+<p>Repositório: <a href="https://github.com/floatingskies/kurani">github.com/floatingskies/kurani</a></p>
+</body></html>

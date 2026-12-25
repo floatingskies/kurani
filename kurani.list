@@ -1,0 +1,4 @@
+# Kurani APT repository - for Devuan Excalibur (Debian 13 Trixie base, SysVinit)
+# Install the keyring first (package kurani-archive-keyring or this file):
+#   sudo install -m 0644 kurani-archive-keyring.gpg /usr/share/keyrings/
+deb [signed-by=/usr/share/keyrings/kurani-archive-keyring.gpg] https://floatingskies.github.io/kurani/debian excalibur main

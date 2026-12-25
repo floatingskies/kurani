@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kurani 26.12.6 | Um Linux brasileiro para o dia a dia</title>
+  <meta name="description" content="Kurani é um sistema Linux brasileiro, gratuito e leve, baseado no Devuan (Debian 13) e sem systemd. Roda do pendrive, fala português e serve de casa à escola, do jogo à programação.">
+  <meta name="theme-color" content="#1d99f3">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Kurani 26.12.6 | Um Linux brasileiro para o dia a dia">
+  <meta property="og:description" content="Sistema Linux brasileiro, gratuito e leve, com KDE Plasma 6, SysVinit e sem systemd. Do pendrive à escola, do jogo à programação.">
+  <meta property="og:image" content="assets/shots/desktop-escritorio.jpg">
+  <link rel="icon" type="image/png" href="assets/img/kurani-logo.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#conteudo">Pular para o conteúdo</a>
+
+  <header class="topbar">
+    <div class="wrap topbar-in">
+      <a class="brand" href="#inicio" aria-label="Kurani, início">
+        <img src="assets/img/kurani-logo.png" alt="" width="34" height="34">
+        <span class="brand-name">Kurani</span>
+        <span class="brand-ver">26.12.6</span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="menu" aria-label="Abrir menu">
+        <span></span><span></span><span></span>
+      </button>
+      <nav id="menu" class="menu" aria-label="Principal">
+        <a href="#publicos">Para quem é</a>
+        <a href="#dia-a-dia">O que tem</a>
+        <a href="#telas">Telas</a>
+        <a href="#baixar">Baixar</a>
+        <a href="#ajuda">Ajuda</a>
+        <a class="menu-cta" href="https://github.com/floatingskies/kurani/releases/download/v26.12.6/kurani-amd64.iso">Baixar a ISO</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="conteudo">
+    <section id="inicio" class="hero">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="kicker">Kurani GNU/Linux, gratuito, base Devuan Excalibur</p>
+          <h1>Para quem só quer usar o computador. E para quem quer consertar.</h1>
+          <p class="lead">
+            O Kurani roda direto de um pendrive, sem mexer no que já está no seu computador.
+            Você experimenta, e se gostar instala. Fala português do Brasil desde a primeira
+            tela e traz ferramentas prontas para pagar contas, estudar, trabalhar, jogar,
+            programar e recuperar uma máquina que não liga direito.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#baixar">Baixar o Kurani (cerca de 1,5 GB)</a>
+            <a class="btn btn-line" href="#publicos">Ver para quem é</a>
+          </div>
+          <p class="hero-small">Roda em computadores antigos e em máquinas novas, em BIOS ou UEFI. Não tem telemetria e não pede cadastro.</p>
+        </div>
+        <figure class="hero-figure">
+          <img src="assets/shots/desktop-escritorio.jpg" alt="Área de trabalho do Kurani com KDE Plasma 6, ícones em português e o LibreOffice Writer aberto com o texto Olá mundo!" width="1600" height="900">
+          <figcaption>Área de trabalho com KDE Plasma 6 e LibreOffice Writer já abertos. O papel de parede é um dos 47 que vêm no sistema.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="numbers" aria-label="Números do Kurani">
+      <div class="wrap numbers-grid">
+        <div><strong>26.12.6</strong><span>versão atual</span></div>
+        <div><strong>Sem systemd</strong><span>SysVinit, elogind e eudev</span></div>
+        <div><strong>Dois kernels</strong><span>o mais novo e o LTS 6.12 de reserva</span></div>
+        <div><strong>Em português</strong><span>sistema, ajuda e aplicativos</span></div>
+      </div>
+    </section>
+
+    <section id="publicos" class="section">
+      <div class="wrap">
+        <header class="sec-head">
+          <p class="kicker">Para quem é</p>
+          <h2>Um sistema, várias pessoas</h2>
+          <p class="sec-sub">Cada pessoa usa o computador de um jeito. O Kurani tenta facilitar a vida de todas elas, sem esconder como as coisas funcionam.</p>
+        </header>
+
+        <div class="audience">
+          <article class="aud">
+            <h3>Em casa, para pagar contas e usar o WhatsApp</h3>
+            <p>
+              O Firefox já vem instalado. O app <strong>Serviços do Brasil</strong> junta Caixa,
+              Banco do Brasil, Itaú, Bradesco, Santander, Nubank, Meu INSS, FGTS, Bolsa Família,
+              Seguro-desemprego, Gov.br, Correios, MEI e WhatsApp Web em uma lista só, com busca.
+              Você escreve o nome, clica e o site abre no navegador. Para as contas do mês há o
+              HomeBank, o GnuCash e o KMyMoney. Para carta, prova e orçamento, o LibreOffice.
+              Tudo em português, sem precisar instalar nada.
+            </p>
+          </article>
+
+          <article class="aud">
+            <h3>Escola e laboratório, sem pagar licença</h3>
+            <p>
+              O Kurani é gratuito, inclusive para escolas, e roda bem em computadores que já têm
+              uns 10 anos de uso. O mesmo pendrive serve para testar e para instalar na sala inteira. Os alunos
+              encontram tudo em português: Firefox, LibreOffice Writer, Calc e Impress, calculadora,
+              visualizador de PDF e mais. O instalador é gráfico, em português, e aceita qualquer
+              senha, sem regra escondida.
+            </p>
+          </article>
+
+          <article class="aud">
+            <h3>Programação, com as ferramentas que você escolher</h3>
+            <p>
+              Pela Central Kurani você instala Python, Rust, Node, Go, Java, editores, compiladores
+              e o ambiente web em um clique. Também dá para usar o terminal: <code>apt install
+              kurani-programacao</code>. VS Code e VSCodium têm os repositórios oficiais já
+              configurados no Kurani. O Konsole tem perfil de baixo brilho e o
+              sistema não briga com você por causa de atualizações.
+            </p>
+          </article>
+
+          <article class="aud">
+            <h3>Jogos, com Steam e Lutris</h3>
+            <p>
+              Na Central existe uma ação pronta que instala Flatpak, Flathub, Steam e Lutris juntos.
+              O metapacote <code>kurani-gaming</code> acrescenta GameMode, MangoHud, Vulkan, Wine e
+              os ajustes que Proton e Lutris gostam de ver. Para matar a saudade dos jogos antigos,
+              <code>kurani-retrogaming</code> traz RetroArch, ScummVM, DOSBox e MAME. As ROMs e as
+              BIOS dos jogos retrô você mesmo consegue.
+            </p>
+          </article>
+
+          <article class="aud">
+            <h3>Suporte técnico, para consertar o que quebrou</h3>
+            <p>
+              Quando a máquina do cliente não inicia, o Kurani é o pendrive que você leva na mochila.
+              Ele tem GParted, TestDisk, PhotoRec, smartmontools, ddrescue, partclone, fsarchiver e
+              memtest86+, além do app <strong>Recuperação do Kurani</strong>. Dá para testar o
+              hardware, ver como está a saúde do disco e copiar os arquivos antes de mexer em
+              qualquer coisa.
+            </p>
+          </article>
+
+          <article class="aud">
+            <h3>Infra e redes, com a máquina sob controle</h3>
+            <p>
+              O metapacote <code>kurani-redes</code> reúne Wireshark, nmap, Ansible, OpenSSH, UFW e
+              outras ferramentas de rede. Os serviços de segurança do Kurani rodam pelo SysVinit e
+              mostram um aviso na área de trabalho quando há atualização. A base é enxuta: sem telemetria, sem Snap e
+              sem Flatpak pré-instalado. Tudo o que está rodando pode ser lido em arquivos de
+              texto no próprio computador.
+            </p>
+          </article>
+
+          <article class="aud">
+            <h3>Quem não quer systemd</h3>
+            <p>
+              O Kurani nasce do Devuan Excalibur, que é Debian 13 sem systemd. Aqui os serviços
+              são iniciados pelo SysVinit, com scripts em <code>/etc/init.d</code>, e usam elogind
+              no lugar do logind e eudev no lugar do udev. No começo pode parecer diferente, mas é
+              simples: <code>/etc/init.d/sddm start</code> inicia a tela de login,
+              <code>update-rc.d</code> decide o que inicia junto com o computador, e os registros
+              (logs) ficam em <code>/var/log/syslog</code>. Debian embaixo, SysVinit em cima, e
+              nada de camadas escondidas.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="dia-a-dia" class="section section-paper">
+      <div class="wrap">
+        <header class="sec-head">
+          <p class="kicker">O que tem dentro</p>
+          <h2>As ferramentas do dia a dia</h2>
+          <p class="sec-sub">Quase tudo fica ao alcance da Central Kurani, o painel que abre com um clique no ícone da área de trabalho. Ele mostra o comando antes de rodar e pede confirmação quando a ação mexe no sistema.</p>
+        </header>
+
+        <div class="tools">
+          <article class="tool">
+            <h3>Central Kurani</h3>
+            <p>Atualização em um clique, backup na hora, loja de aplicativos, instalação de jogos, finanças, trabalho e troca do kernel (o núcleo do sistema). Tem busca por nome e modo de teste para ver o comando sem executar.</p>
+          </article>
+          <article class="tool">
+            <h3>Serviços do Brasil</h3>
+            <p>Bancos, benefícios, INSS, FGTS, IRPF, certificado digital, Gov.br, Correios, MEI e WhatsApp Web, com busca. Você clica no serviço e ele abre no navegador padrão. O Kurani não guarda suas senhas nem mexe nas suas contas.</p>
+          </article>
+          <article class="tool">
+            <h3>IRPF e certificado digital</h3>
+            <p>O <code>kurani-irpf</code> baixa o programa oficial da Receita Federal, instala e abre o e-CAC. O <code>kurani-certificados</code> deixa o token A3 funcionando com pcscd e OpenSC e também orienta o certificado A1 em arquivo.</p>
+          </article>
+          <article class="tool">
+            <h3>Loja de aplicativos</h3>
+            <p>KDE Discover usando o sistema de pacotes do próprio Kurani, com o catálogo de programas já carregado. Assim os aplicativos aparecem com nome, descrição e ícone, sem o erro de conexão que costuma aparecer quando falta esse catálogo.</p>
+          </article>
+          <article class="tool">
+            <h3>Atualizações e backup</h3>
+            <p>O Timeshift faz cópia do sistema todos os dias ao meio-dia e quinze, em Btrfs ou RSYNC, e você pode fazer uma cópia na hora pela Central. O serviço de atualizações instala os pacotes de segurança e mostra um aviso na área de trabalho quando há novidade.</p>
+          </article>
+          <article class="tool">
+            <h3>Diagnóstico e conserto</h3>
+            <p>O <code>kurani-doctor</code> olha o gerenciador de pacotes, o chaveiro, o disco, a memória de troca, o zram e os serviços. Ele esconde endereços, nomes de usuário e e-mails antes de mostrar o relatório, sugere a correção e só executa depois que você confirma.</p>
+          </article>
+          <article class="tool">
+            <h3>Kernels e impressoras</h3>
+            <p>Vêm dois kernels no menu de inicialização, o mais novo e o LTS 6.12 como reserva. O <code>kurani-kernels</code> limpa os antigos e cuida da entrada de reserva. O <code>kurani-impressoras</code> encontra impressoras conectadas no computador ou na rede, além de scanners.</p>
+          </article>
+          <article class="tool">
+            <h3>Mídia, criação e jogos</h3>
+            <p>PipeWire cuida do som. VLC e mpv tocam os formatos comuns. Os metapacotes <code>kurani-multimidia</code>, <code>kurani-design</code> e <code>kurani-extras</code> trazem edição de vídeo, áudio, imagem e escritório extra quando você precisa de mais.</p>
+          </article>
+          <article class="tool">
+            <h3>Ajuda que funciona sem internet</h3>
+            <p>O app <strong>Ajuda do Kurani</strong> explica em português como usar o sistema, resolver problemas comuns, configurar impressora e instalar programas. Ele já está no computador, então serve mesmo quando a rede cai.</p>
+          </article>
+        </div>
+
+        <div class="migrate">
+          <div>
+            <h3>Já tem uma instalação antiga do Kurani?</h3>
+            <p>Dá para atualizar da 13.4.1 para a 26.12 sem reinstalar, com um comando ou pela própria Central.</p>
+          </div>
+          <a class="btn btn-primary" href="https://github.com/floatingskies/kurani/blob/main/docs/migracao-26.12.md" target="_blank" rel="noopener">Ler o guia de migração</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="telas" class="section">
+      <div class="wrap">
+        <header class="sec-head">
+          <p class="kicker">Telas</p>
+          <h2>Como é na prática</h2>
+          <p class="sec-sub">Capturas feitas no sistema em uso. Clique em uma imagem para ver maior.</p>
+        </header>
+
+        <div class="gallery">
+          <figure class="shot wide">
+            <button type="button" class="shot-btn" data-full="assets/shots/central-kurani.jpg" data-cap="Central Kurani: atualizar, backup, loja, metapacotes de trabalho, finanças e kernel.">
+              <img src="assets/shots/central-kurani.jpg" alt="Janela da Central Kurani com os cartões Atualizar o sistema, Fazer backup agora, Loja de aplicativos, Trabalho e escritório, Finanças e contas e Kernel atual." loading="lazy">
+            </button>
+            <figcaption><strong>Central Kurani.</strong> É por aqui que se atualiza, faz backup, instala pacotes e troca o kernel, sem decorar comandos.</figcaption>
+          </figure>
+          <figure class="shot">
+            <button type="button" class="shot-btn" data-full="assets/shots/servicos-do-brasil-janela.png" data-cap="Serviços do Brasil: atalhos para bancos, Governo, INSS, FGTS, IRPF e certificado digital.">
+              <img src="assets/shots/servicos-do-brasil-janela.png" alt="Janela do Serviços do Brasil com busca e cartões da Caixa Econômica Federal, Banco do Brasil, Itaú, Bradesco, Santander, Nubank, Meu INSS, FGTS, Bolsa Família e CadÚnico e Seguro-desemprego." loading="lazy">
+            </button>
+            <figcaption><strong>Serviços do Brasil.</strong> Uma lista só para os sites que mais usamos no dia a dia, com busca pelo nome do serviço.</figcaption>
+          </figure>
+          <figure class="shot">
+            <button type="button" class="shot-btn" data-full="assets/shots/sobre-o-sistema.png" data-cap="Sobre este sistema: KDE Plasma 6.3.6, Qt 6.8.2, kernel 7.3.8, X11 e o hardware detectado.">
+              <img src="assets/shots/sobre-o-sistema.png" alt="Tela Sobre este sistema do KDE mostrando Kurani 26.12, KDE Plasma 6.3.6, kernel 7.3.8 e detalhes do hardware." loading="lazy">
+            </button>
+            <figcaption><strong>Sobre este sistema.</strong> Versões do ambiente, do kernel e o hardware em uma tela.</figcaption>
+          </figure>
+          <figure class="shot">
+            <button type="button" class="shot-btn" data-full="assets/shots/desktop-escritorio.jpg" data-cap="Área de trabalho com os ícones Ajuda do Kurani, Central Kurani, Recuperação do Kurani e Serviços do Brasil.">
+              <img src="assets/shots/desktop-escritorio.jpg" alt="Área de trabalho do Kurani com ícones Ajuda do Kurani, Central Kurani, Recuperação do Kurani e Serviços do Brasil, e o LibreOffice Writer aberto." loading="lazy">
+            </button>
+            <figcaption><strong>Área de trabalho.</strong> Os atalhos principais ficam à vista: ajuda, central, recuperação e serviços.</figcaption>
+          </figure>
+          <figure class="shot">
+            <button type="button" class="shot-btn" data-full="assets/shots/vlc-video.jpg" data-cap="VLC tocando vídeo no Kurani.">
+              <img src="assets/shots/vlc-video.jpg" alt="Janela do VLC media player aberta no Kurani." loading="lazy">
+            </button>
+            <figcaption><strong>Vídeo e música.</strong> O VLC já vem instalado e o som funciona pelo PipeWire.</figcaption>
+          </figure>
+          <figure class="shot">
+            <button type="button" class="shot-btn" data-full="assets/shots/vscode.jpg" data-cap="Visual Studio Code aberto no Kurani.">
+              <img src="assets/shots/vscode.jpg" alt="Janela do Visual Studio Code aberta sobre a área de trabalho do Kurani." loading="lazy">
+            </button>
+            <figcaption><strong>Desenvolvimento.</strong> VS Code e VSCodium instalam pelos repositórios oficiais, pela Central.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="baixar" class="section section-dark">
+      <div class="wrap download-grid">
+        <div>
+          <p class="kicker">Baixar</p>
+          <h2>Kurani 26.12.6</h2>
+          <p class="sec-sub">
+            Um arquivo só, de cerca de 1,5 GB, que você grava em pendrive ou DVD e inicia em BIOS e UEFI.
+            A mesma imagem roda no modo de teste (Live) e instala no disco quando você quiser.
+          </p>
+          <div class="dl-actions">
+            <a class="btn btn-primary" href="https://github.com/floatingskies/kurani/releases/download/v26.12.6/kurani-amd64.iso">Baixar kurani-amd64.iso</a>
+            <a class="btn btn-line-light" href="https://github.com/floatingskies/kurani/releases/download/v26.12.6/SHA256SUMS">SHA256SUMS</a>
+            <a class="btn btn-line-light" href="https://github.com/floatingskies/kurani/releases/tag/v26.12.6" target="_blank" rel="noopener">Página da versão</a>
+          </div>
+          <p class="dl-note">Na página da versão também estão <code>packages.manifest</code> e <code>backports.policy</code>, para quem gosta de conferir o que entrou na imagem.</p>
+        </div>
+        <div class="steps">
+          <ol>
+            <li>
+              <strong>Baixe e confira.</strong> Rode <code>sha256sum -c SHA256SUMS</code> na pasta onde o arquivo foi salvo.
+            </li>
+            <li>
+              <strong>Grave num pendrive.</strong> Use o Balena Etcher ou o comando <code>dd</code>. Exemplo: <code>sudo dd if=kurani-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync</code>. Troque <code>sdX</code> pelo pendrive certo, que você vê com <code>lsblk</code>.
+            </li>
+            <li>
+              <strong>Inicie pelo pendrive.</strong> Escolha o modo Live se quiser só testar. Nada do seu disco é alterado nesse modo.
+            </li>
+            <li>
+              <strong>Instale quando quiser.</strong> O Calamares explica cada passo em português. Ao terminar, o sistema já sai configurado, com os serviços certos ligados e os ajustes do modo de teste desfeitos.
+            </li>
+          </ol>
+          <p class="dl-warn">Cuidado com o <code>dd</code>: ele apaga o que houver no dispositivo escolhido. Confira duas vezes o nome em <code>lsblk</code> antes de confirmar.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="ajuda" class="section section-paper">
+      <div class="wrap help-grid">
+        <div>
+          <p class="kicker">Ajuda</p>
+          <h2>Onde tirar dúvida e relatar problema</h2>
+          <p class="sec-sub">Dentro do sistema, o app Ajuda do Kurani cobre o básico em português. Na internet, o projeto vive no GitHub, aberto para quem quiser ler o código ou abrir uma conversa.</p>
+        </div>
+        <div class="help-links">
+          <a class="help-link" href="https://github.com/floatingskies/kurani" target="_blank" rel="noopener">
+            <strong>Repositório no GitHub</strong>
+            <span>Código, scripts de build, documentação e versões.</span>
+          </a>
+          <a class="help-link" href="https://github.com/floatingskies/kurani/blob/main/README.md" target="_blank" rel="noopener">
+            <strong>Guia de uso</strong>
+            <span>Pacotes, metapacotes, SysVinit e como gerar a ISO.</span>
+          </a>
+          <a class="help-link" href="https://github.com/floatingskies/kurani/blob/main/docs/solucao-de-problemas.md" target="_blank" rel="noopener">
+            <strong>Problemas comuns</strong>
+            <span>Respostas para os tropeços mais frequentes do dia a dia.</span>
+          </a>
+          <a class="help-link" href="https://github.com/floatingskies/kurani/issues" target="_blank" rel="noopener">
+            <strong>Relatar erro ou pedir recurso</strong>
+            <span>Abra um relato no GitHub contando o que aconteceu.</span>
+          </a>
+          <a class="help-link" href="https://github.com/floatingskies/kurani/blob/main/docs/versoes.md" target="_blank" rel="noopener">
+            <strong>Novidades de cada versão</strong>
+            <span>O que mudou em cada release da série 26.12.</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-in">
+      <div class="footer-brand">
+        <img src="assets/img/kurani-logo.png" alt="" width="28" height="28">
+        <span>Kurani 26.12.6. Feito no Brasil, na linha do espírito do Kurumin.</span>
+      </div>
+      <p class="footer-note">Base Debian 13 e Devuan Excalibur, SysVinit, KDE Plasma 6. Cada programa do sistema mantém a sua licença livre. O repositório de programas fica em <a href="debian/">kurani/debian</a>.</p>
+    </div>
+  </footer>
+
+  <dialog id="lightbox" class="lightbox" aria-label="Imagem ampliada">
+    <button type="button" class="lightbox-close" aria-label="Fechar">×</button>
+    <img id="lightbox-img" src="" alt="">
+    <p id="lightbox-cap"></p>
+  </dialog>
+
+  <script src="main.js"></script>
+</body>
+</html>

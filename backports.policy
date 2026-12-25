@@ -1,0 +1,28 @@
+# Kurani - Politica de repositorios, pinning e backports
+# Gerado em: 2026-12-25T17:14:22Z
+# Suite: excalibur | Componente: main | Arquitetura: amd64
+
+## Repositorio oficial do Kurani (prioridade 600)
+# Kurani - pinning do repositório oficial do Kurani
+# Prioridade 600: pacotes do Kurani (e rebuilds +kuraniN) são preferidos
+# como atualização em relação aos mesmos pacotes da base (prioridade 500),
+# sem nunca passar na frente de nada além da base/updates.
+Package: *
+Pin: origin floatingskies.github.io
+Pin-Priority: 600
+
+## Backports do Excalibur (prioridade 100, opt-in)
+# Kurani - Pinning do Devuan Backports (Excalibur)
+# Prioridade 100: o backports é "opt-in". Nada é puxado dele por padrão,
+# mas o usuário pode instalar um pacote sob demanda com:
+#   sudo apt -t excalibur-backports install <pacote>
+# Ex.: kernel mais novo (linux-image-amd64) ou drivers NVIDIA.
+Package: *
+Pin: release n=excalibur-backports
+Pin-Priority: 100
+
+## Regras
+- Repositorio Kurani sempre assinado (InRelease/Release.gpg) e verificado com signed-by.
+- Backports so por pedido explicito: apt -t excalibur-backports install <pacote>
+- Proibido: testing/sid, fontes sem verificacao de assinatura e executar scripts baixados direto na shell.
+- Indices imutaveis por hash: Acquire-By-Hash: yes.

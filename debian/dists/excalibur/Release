@@ -1,0 +1,29 @@
+Architectures: amd64
+Codename: excalibur
+Components: main
+Date: Fri, 25 Dec 2026 17:14:22 +0000
+Description: Repositorio APT oficial do Kurani (Devuan Excalibur + SysVinit)
+Acquire-By-Hash: yes
+Label: Kurani
+Origin: Kurani
+Suite: excalibur
+MD5Sum:
+ 7317d4d90c145f83858ee2958b77ad2b              219 Release
+ 4c105be47fe40142bcea5c035acad7a2            35952 main/binary-amd64/Packages
+ 17bfb2a8996aeb696e1ce4aa0d653526            13355 main/binary-amd64/Packages.bz2
+ e58fc6c88ed547059554de6015a702b4            14708 main/binary-amd64/Packages.gz
+SHA1:
+ 12c85efbb52039b0857b142b0f7d2ddbb62ed37b              219 Release
+ 4fca317917879f0841612da2286e1fffd193a7d6            35952 main/binary-amd64/Packages
+ b7a298e0874ac79da2fbc3fdf83772ac59ea4c22            13355 main/binary-amd64/Packages.bz2
+ d6a07dc0616874469f50a9241ec36df51798fa21            14708 main/binary-amd64/Packages.gz
+SHA256:
+ 7be4bfbef62570ee872924c2c37cba9c1d490b5d34370002c2d7edbe09461d3b              219 Release
+ 3c2782d6223e798b3af4e48868127503dfc166fc14fdafbe2730721cd0fd44a4            35952 main/binary-amd64/Packages
+ 502be0d19792fa47e6760a6796da4ea9d9d4812e1a4cfabc83b518ce59a339f9            13355 main/binary-amd64/Packages.bz2
+ 7536a070e0f631ca37011acc9aefcc87eefd130a030d86238fc98c68777a592b            14708 main/binary-amd64/Packages.gz
+SHA512:
+ 27b826adc76cd36157be7744d44ec511ec91c112d145852a827b6082bf5c486471e8e66cbc4a7b38f7827d8ea1264d78aaea872f3e9c708a9de1f1082cfa0b5f              219 Release
+ 9ef2292d4e705b830a82ff24f30c68389bc8565bfd9a9b6ce6867570ed9144b4955eff5dfafc98f56ffcd684c71f5ebc9975362399eede2a980edd934f20a461            35952 main/binary-amd64/Packages
+ 5c9694ea33a6c4954270472e7374175bff762e5117d3af0d708f5a0fe7da19d65d319eabb636d1373aca95c0506f636e3b3e2375c49a2df66311240317ddd85f            13355 main/binary-amd64/Packages.bz2
+ fc512990ff5c82f6d62cce58d303fd589d31593620a172bd13b2fb63672fa23f497faa615287c3c3c8a8d79974e0d09598cc342d6f2b63d2a30a9f182bf777cc            14708 main/binary-amd64/Packages.gz
