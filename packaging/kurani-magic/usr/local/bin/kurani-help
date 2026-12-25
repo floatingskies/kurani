@@ -157,6 +157,12 @@ sudo apt install kurani-web
 sudo apt install kurani-redes
 sudo apt install kurani-multimidia
 sudo apt install kurani-retrogaming</pre>
+<p>Na <b>Central Kurani</b>, cada metapacote abre uma <b>lista de pacotes</b>:
+marque só os programas que quer instalar ou remover e escolha
+<b>Instalar marcados</b> ou <b>Remover marcados</b>. Dá para remover só alguns
+pacotes, só o metapacote, ou os dois. A lista também mostra o que já está
+instalado. Pelo terminal: <code>central-kurani --packages kurani-web</code>
+lista os pacotes do metapacote.</p>
 <p>No terminal, abra <code>retroarch</code>, <code>scummvm</code>,
 <code>dosbox</code> ou <code>mednafen</code>. O <code>kurani-retrogaming</code>
 não inclui jogos, ROMs nem BIOS; coloque-os nas pastas do RetroArch. Para
@@ -301,9 +307,44 @@ free -h                  # memória e swap
 kurani-doctor --text     # diagnóstico do sistema com sugestões de correção
 kurani-doctor            # mostra o relatório e oferece corrigir com confirmação</pre>
 """),
+    ("resgate", "Recuperação, resgate e backup", """\
+<h2>Recuperação do Kurani (Kurani Rescue)</h2>
+<p>Abra pela Central Kurani &gt; Diagnóstico &gt; <b>Recuperação do Kurani</b>,
+pelo ícone na Área de Trabalho ou com <code>kurani-rescue</code>. O menu mostra
+o que já está instalado e oferece instalar o pacote que faltar.</p>
+<ul>
+<li><b>Editar partições:</b> GParted (pede a senha pelo polkit).</li>
+<li><b>Recuperar arquivos e partições:</b> TestDisk e PhotoRec no Konsole.</li>
+<li><b>Saúde dos discos:</b> smartctl em todos os discos (SATA, NVMe, USB e cartões).</li>
+<li><b>Backup e restauração:</b> criar um ponto agora (<code>kurani-backup-now</code>) ou abrir o Timeshift.</li>
+<li><b>Clonar disco:</b> instruções de ddrescue, fsarchiver e partclone prontas para copiar.</li>
+<li><b>Reparar pacotes:</b> <code>dpkg --configure -a</code> e <code>apt-get install -f</code> no terminal.</li>
+<li><b>Pacote de diagnóstico:</b> gera <code>/tmp/kurani-diagnostico-AAAAMMDD-HHMMSS.tar.gz</code> com kernel, discos, GPU, logs, smartctl e relatório do <code>kurani-doctor</code>.</li>
+</ul>
+<p>Antes de mexer em partições, faça backup dos seus arquivos. No sistema ao
+vivo (pendrive), GParted, TestDisk e o diagnóstico também funcionam; o backup
+do sistema instalado só existe fora do modo live.</p>
+<p>Se o GRUB não abrir, escolha no menu de boot a entrada de reserva do kernel
+criada pela Central Kurani &gt; Hardware &gt; <b>Kernels e recuperação de boot</b>,
+ou use o Diagnóstico do sistema para ver o que falhou.</p>
+"""),
 ]
 
 TOPICS_BY_ID = {tid: (title, html) for tid, title, html in TOPICS}
+TOPIC_ICONS = {
+    "inicio": "go-home",
+    "aparencia": "preferences-desktop-theme",
+    "internet": "network-wireless",
+    "apps": "system-software-install",
+    "extras": "applications-engineering",
+    "update": "system-software-update",
+    "migracao": "system-run",
+    "resgate": "drive-harddisk",
+    "servicos": "preferences-system-services",
+    "hardware": "video-display",
+    "instalar": "system-software-install",
+    "atalhos": "input-keyboard",
+}
 
 
 def print_text(topic_id=None):
@@ -339,12 +380,14 @@ def build_qss(dark):
         bg, card, border, text, muted, hover = "#0e1115", "#15191f", "#28303a", "#eef2f6", "#9aa6b2", "#1c232c"
         side_a, side_b = "#0b0d10", "#141a22"
         sb_fg, sb_muted, sb_sel, sb_sel_fg = "#eef2f6", "#9aa6b2", "rgba(91,157,255,0.22)", "#ffffff"
-        code_bg, th_bg = "#0a0c10", "#1b222b"
+        accent, accent_hover = "#5b9dff", "#7ab0ff"
+        btn_bg, btn_border = "#1a222c", "#2f3a47"
     else:
         bg, card, border, text, muted, hover = "#f4f6fa", "#ffffff", "#d7e0ea", "#16242f", "#5c6f7f", "#eef4fb"
         side_a, side_b = "#eef3f9", "#dce8f3"
         sb_fg, sb_muted, sb_sel, sb_sel_fg = "#16242f", "#3f5a70", "rgba(31,111,158,0.18)", "#14324a"
-        code_bg, th_bg = "#eef3f8", "#e8f0f7"
+        accent, accent_hover = "#1f6f9e", "#185c85"
+        btn_bg, btn_border = "#ffffff", "#d7e0ea"
     return f"""
     QMainWindow, QWidget#root {{ background: {bg}; }}
     QWidget {{ color: {text}; font-size: 10pt; }}
@@ -354,23 +397,44 @@ def build_qss(dark):
     }}
     QLabel#brand {{ color: {sb_fg}; font-size: 15pt; font-weight: 700; }}
     QLabel#brandsub {{ color: {sb_muted}; font-size: 9pt; }}
+    QLabel#sidebarFoot {{ color: {sb_muted}; font-size: 8.5pt; }}
     QListWidget {{
         background: transparent; border: none; outline: none; color: {sb_fg};
     }}
-    QListWidget::item {{ padding: 10px 12px; border-radius: 9px; margin: 2px 0; font-weight: 600; }}
+    QListWidget::item {{ padding: 9px 12px; border-radius: 9px; margin: 2px 0; font-weight: 600; }}
     QListWidget::item:hover {{ background: rgba(127,127,127,0.12); }}
-    QListWidget::item:selected {{ background: {sb_sel}; color: {sb_sel_fg}; }}
+    QListWidget::item:selected {{
+        background: {sb_sel}; color: {sb_sel_fg};
+        border-left: 3px solid {accent}; padding-left: 9px;
+    }}
     QLineEdit#search {{
         background: {card}; color: {text}; border: 1px solid {border};
         border-radius: 10px; padding: 9px 14px; font-size: 10.5pt;
     }}
-    QLineEdit#search:focus {{ border: 1.5px solid {('5b9dff' if dark else '1f6f9e')}; }}
+    QLineEdit#search:focus {{ border: 1.5px solid {accent}; }}
     QTextBrowser#content {{
         background: {card}; color: {text}; border: 1px solid {border};
-        border-radius: 14px; padding: 14px 18px; font-size: 10.5pt;
+        border-radius: 14px; padding: 14px 20px; font-size: 10.5pt;
     }}
+    QPushButton#navbtn, QPushButton#ghost {{
+        background: {btn_bg}; color: {text}; border: 1px solid {btn_border};
+        border-radius: 9px; padding: 7px 14px; font-weight: 600;
+    }}
+    QPushButton#navbtn:hover, QPushButton#ghost:hover {{ border-color: {accent}; color: {accent}; }}
+    QPushButton#navbtn:disabled {{ color: {muted}; border-color: {border}; }}
+    QPushButton#iconbtn {{
+        background: {btn_bg}; color: {text}; border: 1px solid {btn_border};
+        border-radius: 9px; padding: 5px;
+    }}
+    QPushButton#iconbtn:hover {{ border-color: {accent}; }}
+    QPushButton#iconbtn:disabled {{ color: {muted}; border-color: {border}; }}
+    QPushButton#primary {{
+        background: {accent}; color: #ffffff; border: none; border-radius: 9px;
+        padding: 8px 14px; font-weight: 700;
+    }}
+    QPushButton#primary:hover {{ background: {accent_hover}; }}
+    QLabel#position {{ color: {muted}; font-size: 9pt; }}
     QStatusBar {{ color: {muted}; }}
-    code {{ background: {code_bg}; }}
     """
 
 
@@ -380,25 +444,36 @@ def html_page(html, dark):
     else:
         text, muted, accent, code_bg, th_bg, border, link = "#16242f", "#5c6f7f", "#1f6f9e", "#eef3f8", "#e8f0f7", "#d7e0ea", "#1f6f9e"
     css = f"""
-    body {{ color: {text}; font-family: 'Noto Sans', sans-serif; font-size: 11pt; }}
-    h2 {{ color: {accent}; font-size: 16pt; margin-bottom: 6px; }}
+    body {{ color: {text}; font-family: 'Noto Sans', sans-serif; font-size: 11pt; line-height: 150%; }}
+    h2 {{ color: {accent}; font-size: 16pt; margin-bottom: 10px; }}
+    h3 {{ color: {accent}; font-size: 12.5pt; margin-top: 14px; }}
     p, li, td, th {{ color: {text}; }}
+    p {{ margin-top: 7px; margin-bottom: 7px; }}
+    li {{ margin-top: 3px; margin-bottom: 3px; }}
     a {{ color: {link}; }}
-    code {{ background: {code_bg}; color: {text}; padding: 1px 4px; border-radius: 4px; }}
-    pre {{ background: {code_bg}; color: {text}; padding: 10px; border-radius: 8px; }}
+    code {{
+        font-family: 'DejaVu Sans Mono', 'Hack', monospace; font-size: 9.5pt;
+        background: {code_bg}; color: {text}; padding: 1px 4px; border-radius: 4px;
+    }}
+    pre {{
+        font-family: 'DejaVu Sans Mono', 'Hack', monospace; font-size: 9.5pt;
+        background: {code_bg}; color: {text}; padding: 11px 13px; border-radius: 9px;
+        white-space: pre-wrap; margin-top: 8px; margin-bottom: 8px;
+    }}
     th {{ background: {th_bg}; text-align: left; }}
-    td, th {{ border-bottom: 1px solid {border}; padding: 5px 8px; }}
+    td, th {{ border-bottom: 1px solid {border}; padding: 6px 9px; }}
     """
     return f"<html><head><style>{css}</style></head><body>{html}</body></html>"
 
 
 def run_gui():
     try:
-        from PyQt6.QtCore import QSize, Qt
-        from PyQt6.QtGui import QGuiApplication, QIcon, QTextDocument
+        from PyQt6.QtCore import QSettings, QSize, Qt, QTimer
+        from PyQt6.QtGui import QGuiApplication, QIcon, QKeySequence, QShortcut
         from PyQt6.QtWidgets import (
             QApplication, QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidget,
-            QListWidgetItem, QMainWindow, QTextBrowser, QVBoxLayout, QWidget,
+            QListWidgetItem, QMainWindow, QPushButton, QTextBrowser,
+            QVBoxLayout, QWidget,
         )
     except Exception:
         return None
@@ -416,9 +491,12 @@ def run_gui():
     except Exception:
         pass
 
+    settings = QSettings("Kurani", "kurani-help")
+
     win = QMainWindow()
     win.setWindowTitle(f"{APP_NAME} {APP_VERSION} — Kurani {RELEASE}")
-    win.resize(980, 660)
+    win.resize(1020, 700)
+    win.setMinimumSize(820, 560)
     icon_path = ""
     for p in (
         "/usr/share/pixmaps/kurani-logo.png",
@@ -438,7 +516,7 @@ def run_gui():
 
     sidebar = QFrame()
     sidebar.setObjectName("sidebar")
-    sidebar.setFixedWidth(250)
+    sidebar.setFixedWidth(268)
     side = QVBoxLayout(sidebar)
     side.setContentsMargins(16, 18, 16, 16)
     side.setSpacing(10)
@@ -453,7 +531,7 @@ def run_gui():
     col.setSpacing(0)
     brand = QLabel("Ajuda do Kurani")
     brand.setObjectName("brand")
-    sub = QLabel(f"Kurani {RELEASE}")
+    sub = QLabel(f"{RELEASE} · guia offline")
     sub.setObjectName("brandsub")
     col.addWidget(brand)
     col.addWidget(sub)
@@ -462,12 +540,40 @@ def run_gui():
 
     search = QLineEdit()
     search.setObjectName("search")
-    search.setPlaceholderText("Buscar assunto...")
+    search.setPlaceholderText("Buscar assunto…  (Ctrl+F)")
     search.setClearButtonEnabled(True)
     side.addWidget(search)
 
     nav = QListWidget()
+    nav.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+    nav.setIconSize(QSize(20, 20))
+    nav.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
     side.addWidget(nav, 1)
+
+    def setup_icon_button(btn, icon_name, fallback, tooltip):
+        ic = QIcon.fromTheme(icon_name)
+        if not ic.isNull():
+            btn.setIcon(ic)
+            btn.setText("")
+            btn.setFixedSize(40, 34)
+        else:
+            btn.setText(fallback)
+        btn.setToolTip(tooltip)
+
+    nav_foot = QLabel("")
+    nav_foot.setObjectName("sidebarFoot")
+    side.addWidget(nav_foot)
+
+    btn_central = QPushButton("Central Kurani")
+    btn_central.setObjectName("primary")
+    c_ic = QIcon.fromTheme("applications-system")
+    if not c_ic.isNull():
+        btn_central.setIcon(c_ic)
+    btn_central.setCursor(Qt.CursorShape.PointingHandCursor)
+    btn_central.setToolTip("Abrir a Central Kurani")
+    if not os.access("/usr/local/bin/central-kurani", os.X_OK):
+        btn_central.setEnabled(False)
+    side.addWidget(btn_central)
 
     content = QTextBrowser()
     content.setObjectName("content")
@@ -475,47 +581,191 @@ def run_gui():
     content.setFrameShape(QFrame.Shape.NoFrame)
 
     right = QVBoxLayout()
-    right.setContentsMargins(18, 18, 18, 18)
-    right.addWidget(content)
+    right.setContentsMargins(18, 16, 18, 16)
+    right.setSpacing(10)
+
+    topbar = QHBoxLayout()
+    topbar.setSpacing(8)
+    position = QLabel("")
+    position.setObjectName("position")
+    topbar.addWidget(position)
+    topbar.addStretch(1)
+    btn_copy = QPushButton("Copiar texto")
+    btn_copy.setObjectName("iconbtn")
+    btn_copy.setCursor(Qt.CursorShape.PointingHandCursor)
+    setup_icon_button(btn_copy, "edit-copy", "Copiar", "Copiar o texto deste assunto")
+    topbar.addWidget(btn_copy)
+    right.addLayout(topbar)
+    right.addWidget(content, 1)
+
+    bottombar = QHBoxLayout()
+    bottombar.setSpacing(8)
+    btn_prev = QPushButton("◀  Anterior")
+    btn_prev.setObjectName("iconbtn")
+    btn_prev.setCursor(Qt.CursorShape.PointingHandCursor)
+    setup_icon_button(btn_prev, "go-previous", "◀", "Assunto anterior (Alt+Esquerda)")
+    bottombar.addWidget(btn_prev)
+    bottombar.addStretch(1)
+    btn_next = QPushButton("Próximo  ▶")
+    btn_next.setObjectName("iconbtn")
+    btn_next.setCursor(Qt.CursorShape.PointingHandCursor)
+    setup_icon_button(btn_next, "go-next", "▶", "Próximo assunto (Alt+Direita)")
+    bottombar.addWidget(btn_next)
+    right.addLayout(bottombar)
+
     lay.addWidget(sidebar)
     lay.addLayout(right, 1)
     win.setCentralWidget(root)
+    win.setStyleSheet(build_qss(dark))
+
+    state = {"tid": None, "ids": [t[0] for t in TOPICS]}
+
+    def update_nav_state():
+        ids = state["ids"]
+        cur = state["tid"]
+        idx = ids.index(cur) if cur in ids else -1
+        btn_prev.setEnabled(idx > 0)
+        btn_next.setEnabled(0 <= idx < len(ids) - 1)
+        if idx >= 0 and ids:
+            title = TOPICS_BY_ID[cur][0]
+            position.setText(f"{idx + 1} / {len(ids)}")
+            position.setToolTip(title)
+        else:
+            position.setText("")
+            position.setToolTip("")
 
     def show_topic(tid):
-        html = TOPICS_BY_ID.get(tid, TOPICS[0])[1]
-        content.setHtml(html_page(html, dark))
+        if tid not in TOPICS_BY_ID:
+            return
+        state["tid"] = tid
+        content.setHtml(html_page(TOPICS_BY_ID[tid][1], dark))
         content.verticalScrollBar().setValue(0)
+        settings.setValue("topic", tid)
+        update_nav_state()
+
+    def select_row(row, show=True):
+        nav.blockSignals(True)
+        nav.setCurrentRow(row)
+        nav.blockSignals(False)
+        if show and row >= 0:
+            item = nav.item(row)
+            if item:
+                show_topic(item.data(Qt.ItemDataRole.UserRole))
 
     def populate(flt=""):
+        flt = flt.strip().lower()
+        current = state["tid"]
         nav.blockSignals(True)
         nav.clear()
-        flt = flt.strip().lower()
-        first = None
+        ids = []
         for tid, title, html in TOPICS:
             plain = _html_to_text(html).lower() + " " + title.lower()
-            if flt and flt not in plain:
+            if flt and not all(tok in plain for tok in flt.split()):
                 continue
             item = QListWidgetItem(title)
             item.setData(Qt.ItemDataRole.UserRole, tid)
+            ic = QIcon.fromTheme(TOPIC_ICONS.get(tid, ""))
+            if not ic.isNull():
+                item.setIcon(ic)
             nav.addItem(item)
-            if first is None:
-                first = tid
+            ids.append(tid)
+        state["ids"] = ids
+        if not ids:
+            nav.blockSignals(False)
+            state["tid"] = None
+            content.setHtml(html_page(
+                "<h2>Nenhum assunto encontrado</h2>"
+                "<p>Tente outra palavra. Limpe a busca com Esc para ver todos os assuntos.</p>",
+                dark,
+            ))
+            nav_foot.setText("0 assuntos")
+            update_nav_state()
+            return
+        target = current if current in ids else ids[0]
+        select_row(ids.index(target), show=True)
         nav.blockSignals(False)
-        if first:
-            nav.setCurrentRow(0)
-            show_topic(first)
-        else:
-            content.setHtml(html_page("<h2>Nenhum assunto encontrado</h2><p>Tente outro termo.</p>", dark))
+        nav_foot.setText(
+            f"{len(ids)} assuntos" if len(ids) == len(TOPICS)
+            else f"{len(ids)} de {len(TOPICS)} assuntos"
+        )
 
     def on_select():
         item = nav.currentItem()
         if item:
             show_topic(item.data(Qt.ItemDataRole.UserRole))
 
+    def step(delta):
+        ids = state["ids"]
+        cur = state["tid"]
+        if cur not in ids:
+            return
+        idx = ids.index(cur) + delta
+        if 0 <= idx < len(ids):
+            select_row(idx, show=True)
+
+    def focus_search():
+        search.setFocus()
+        search.selectAll()
+
+    def clear_search():
+        if search.text():
+            search.clear()
+
+    def copy_topic():
+        tid = state["tid"]
+        if not tid:
+            return
+        QApplication.clipboard().setText(_html_to_text(TOPICS_BY_ID[tid][1]))
+        btn_copy.setText("✓")
+        QTimer.singleShot(1500, lambda: btn_copy.setText("" if not btn_copy.icon().isNull() else "Copiar"))
+
+    def open_central():
+        if not os.access("/usr/local/bin/central-kurani", os.X_OK):
+            win.statusBar().showMessage("Central Kurani não encontrada neste sistema.", 4000)
+            return
+        try:
+            import subprocess
+            subprocess.Popen(
+                ["/usr/local/bin/central-kurani"],
+                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL, start_new_session=True, close_fds=True,
+            )
+        except OSError as exc:
+            win.statusBar().showMessage(f"Não foi possível abrir a Central: {exc}", 4000)
+
     nav.currentItemChanged.connect(lambda *_: on_select())
     search.textChanged.connect(populate)
+    btn_prev.clicked.connect(lambda: step(-1))
+    btn_next.clicked.connect(lambda: step(1))
+    btn_copy.clicked.connect(copy_topic)
+    btn_central.clicked.connect(open_central)
+
+    QShortcut(QKeySequence("Ctrl+F"), win, activated=focus_search)
+    QShortcut(QKeySequence("Escape"), win, activated=clear_search)
+    QShortcut(QKeySequence("Alt+Left"), win, activated=lambda: step(-1))
+    QShortcut(QKeySequence("Alt+Right"), win, activated=lambda: step(1))
+    QShortcut(QKeySequence("Ctrl+Q"), win, activated=win.close)
+
+    geo = settings.value("geometry")
+    if geo is not None:
+        try:
+            win.restoreGeometry(geo)
+        except Exception:
+            pass
+    saved_topic = settings.value("topic", "inicio") or "inicio"
+    state["tid"] = saved_topic if saved_topic in TOPICS_BY_ID else TOPICS[0][0]
     populate()
-    win.statusBar().showMessage(f"{APP_NAME} {APP_VERSION} · {len(TOPICS)} assuntos · Kurani {RELEASE}")
+    win.statusBar().showMessage(
+        f"Kurani {RELEASE} · {len(TOPICS)} assuntos · Ctrl+F busca"
+    )
+
+    def on_close(event):
+        settings.setValue("geometry", win.saveGeometry())
+        if state["tid"]:
+            settings.setValue("topic", state["tid"])
+        event.accept()
+
+    win.closeEvent = on_close  # noqa: atributo de instancia (API Qt)
     win.show()
     return app.exec()
 

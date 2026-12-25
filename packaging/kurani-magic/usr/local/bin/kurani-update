@@ -82,6 +82,7 @@ for c in "${CMDS[@]}"; do
     echo "==> $c"
     if ! bash -c "$c"; then
         echo "ERRO: falhou: $c" >&2
+        echo "Dica: rode kurani-doctor --text ou use a Central Kurani > Sistema > Reparar pacotes (APT/dpkg)." >&2
         exit 1
     fi
 done

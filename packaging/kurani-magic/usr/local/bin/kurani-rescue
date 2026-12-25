@@ -3,7 +3,9 @@
 # ---------------------------------------------------------------------------
 # Central de ferramentas de recuperacao e manutencao do Kurani:
 #   GParted, TestDisk/PhotoRec, smartctl, ddrescue/partclone/fsarchiver,
-#   Timeshift, memtest86+, terminal de recuperacao e pacote de diagnostico.
+#   backup rapido (Timeshift), reparo do APT/dpkg, pacote de diagnostico e
+#   terminal de recuperacao. Cada acao diz se a ferramenta esta instalada e
+#   oferece instalar o pacote que falta.
 #
 # As ferramentas abrem direto: as graficas pedem a senha pelo polkit e as de
 # texto abrem no Konsole ja com sudo. Nada e executado como root dentro da
@@ -11,21 +13,24 @@
 #
 # Uso:
 #   kurani-rescue                 # abre o menu (kdialog)
-#   kurani-rescue --text          # lista as acoes (terminal/CI)
+#   kurani-rescue --text          # lista as acoes e o estado das ferramentas
 #   kurani-rescue --diagnostico   # gera /tmp/kurani-diagnostico-*.tar.gz
 #   kurani-rescue --dry-run       # mostra os comandos sem executar
+#   kurani-rescue --version
 # ---------------------------------------------------------------------------
 set -u
 
 KD="kdialog"
+VERSION="26.12"
+APP_NAME="Kurani Rescue"
 
 have() {
     command -v "$1" >/dev/null 2>&1
 }
 
 notify() {
-    if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && have kdialog; then
-        kdialog --msgbox "$1" --title "Kurani Rescue"
+    if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && have "$KD"; then
+        "$KD" --msgbox "$1" --title "$APP_NAME"
     else
         printf '%s\n' "$1" >&2
     fi
@@ -48,16 +53,68 @@ open_terminal() {
     return 0
 }
 
+# Lista os discos reais (SATA, NVMe, USB, cartoes SD/MMC e virtio).
+list_disks() {
+    if have lsblk; then
+        lsblk -dn -o NAME,TYPE 2>/dev/null | awk '$2=="disk"{print "/dev/"$1}'
+    else
+        printf '%s\n' /dev/sd? /dev/nvme?n1 /dev/vd? /dev/mmcblk?
+    fi
+}
+
+# Pacotes que faltam para uma ferramenta (vazio = ferramenta pronta).
+missing_pkgs() {
+    case "$1" in
+        gparted)
+            if [ ! -x /usr/sbin/gparted ] && ! have gparted; then echo gparted; fi ;;
+        testdisk)
+            have testdisk || echo testdisk ;;
+        smart)
+            have smartctl || echo smartmontools ;;
+        clone)
+            have ddrescue || echo gddrescue
+            have fsarchiver || echo fsarchiver
+            have partclone.ext4 || echo partclone ;;
+        timeshift)
+            have timeshift-launcher || have timeshift-gtk || have timeshift || echo timeshift ;;
+        *) : ;;
+    esac
+}
+
+tool_state() {
+    local missing
+    missing="$(missing_pkgs "$1" | tr '\n' ' ' | sed 's/ *$//')"
+    if [ -n "$missing" ]; then
+        printf 'falta instalar: %s' "$missing"
+    else
+        printf 'instalado'
+    fi
+}
+
+# Garante a ferramenta. Se faltar, oferece instalar no terminal e pede para
+# repetir a acao depois. Retorna 1 quando ainda nao esta pronta.
+ensure_tool() {
+    local key="$1" label="$2" missing
+    missing="$(missing_pkgs "$key" | tr '\n' ' ' | sed 's/ *$//')"
+    [ -z "$missing" ] && return 0
+    if "$KD" --yesno "$label nao esta instalado.\n\nInstalar agora o pacote: $missing?\nO terminal vai pedir a senha de administrador. Depois escolha a acao de novo." \
+        --yes-label "Instalar" --no-label "Cancelar" \
+        --title "$APP_NAME"; then
+        open_terminal "Instalar $label" bash -c \
+            "sudo apt-get update && sudo apt-get install -y $missing; printf '\nInstalacao concluida. Volte ao Kurani Rescue.\n'"
+        return 1
+    fi
+    return 1
+}
+
 run_gparted() {
     local bin=""
     if [ -x /usr/sbin/gparted ]; then
         bin="/usr/sbin/gparted"
     elif have gparted; then
         bin="$(command -v gparted)"
-    else
-        notify "O GParted nao esta instalado (pacote gparted)."
-        return 1
     fi
+    [ -n "$bin" ] || return 1
     # O GParted chama o pkexec e pede a senha pelo agente do polkit.
     nohup "$bin" >/dev/null 2>&1 &
     disown 2>/dev/null || true
@@ -65,20 +122,15 @@ run_gparted() {
 }
 
 run_testdisk() {
-    if ! have testdisk; then
-        notify "O TestDisk nao esta instalado (pacote testdisk)."
-        return 1
-    fi
     open_terminal "TestDisk / PhotoRec" sudo testdisk
 }
 
 run_smart() {
-    if ! have smartctl; then
-        notify "O smartctl nao esta instalado (pacote smartmontools)."
-        return 1
-    fi
+    local disks
+    disks="$(list_disks | tr '\n' ' ')"
+    [ -n "$disks" ] || { notify "Nenhum disco encontrado."; return 1; }
     open_terminal "Saude dos discos" sudo bash -c '
-        for d in /dev/sd? /dev/nvme?n1; do
+        for d in $1; do
             if [ -b "$d" ]; then
                 echo "===== $d ====="
                 smartctl -H -A "$d"
@@ -86,20 +138,29 @@ run_smart() {
             fi
         done
         echo "Fim da verificacao."
-    '
+    ' _ "$disks"
 }
 
 run_clone() {
     local msg
     msg="Use ddrescue para clonar disco e fsarchiver/partclone para copiar particoes.
-Exemplos (confira os nomes dos discos com lsblk antes):
+Confira os nomes dos discos com lsblk antes.
 
   sudo ddrescue -d -r3 /dev/ORIGEM /dev/DESTINO mapa.log
   sudo fsarchiver savefs /caminho/backup.fsa /dev/PARTICAO
   sudo fsarchiver restfs /caminho/backup.fsa id=0,dest=/dev/PARTICAO
+  sudo partclone.ext4 -c -s /dev/PARTICAO -o /caminho/particao.pcl
 
 Digite os comandos abaixo ou feche esta janela quando terminar."
     open_terminal "Clonar disco / backup" bash -c 'printf "%s\n\n" "$1"; exec bash' _ "$msg"
+}
+
+run_backup() {
+    if [ ! -x /usr/local/bin/kurani-backup-now ]; then
+        notify "O kurani-backup-now nao foi encontrado.\n\nUse o Timeshift ou reinstale o kurani-base-config."
+        return 1
+    fi
+    open_terminal "Criar ponto de restauracao" sudo /usr/local/bin/kurani-backup-now
 }
 
 run_timeshift() {
@@ -108,12 +169,26 @@ run_timeshift() {
         nohup timeshift-launcher >/dev/null 2>&1 &
     elif have timeshift-gtk; then
         nohup timeshift-gtk >/dev/null 2>&1 &
+    elif have timeshift; then
+        open_terminal "Timeshift" bash -c 'printf "%s\n\n" "Timeshift instalado sem interface grafica. Veja os backups:"; timeshift --list-snapshots; printf "\nCriar backup agora: sudo timeshift --create --comments \"Backup manual do Kurani\" --tags O --scripted\n"; exec bash'
+        return 0
     else
-        notify "O Timeshift nao esta instalado (pacote timeshift)."
         return 1
     fi
     disown 2>/dev/null || true
     return 0
+}
+
+run_aptfix() {
+    open_terminal "Reparar pacotes (APT/dpkg)" bash -c '
+        echo "Reparando pacotes e instalacoes interrompidas..."
+        sudo apt-get update
+        sudo dpkg --configure -a
+        sudo apt-get install -f -y
+        sudo apt-get autoremove --purge -y
+        echo
+        echo "Reparo concluido. Codigo de saida: $?"
+    '
 }
 
 run_terminal() {
@@ -129,8 +204,28 @@ run_terminal() {
     return 0
 }
 
+run_install_all() {
+    local all="" key pkgs
+    for key in gparted testdisk smart clone timeshift; do
+        pkgs="$(missing_pkgs "$key" | tr '\n' ' ')"
+        all="$all $pkgs"
+    done
+    all="$(printf '%s\n' $all | sort -u | tr '\n' ' ' | sed 's/ *$//')"
+    if [ -z "$all" ]; then
+        notify "Todas as ferramentas de recuperacao ja estao instaladas."
+        return 0
+    fi
+    if "$KD" --yesno "Pacotes que faltam instalar:\n\n$all\n\nInstalar agora? O terminal vai pedir a senha de administrador." \
+        --yes-label "Instalar" --no-label "Cancelar" \
+        --title "$APP_NAME"; then
+        open_terminal "Instalar ferramentas de recuperacao" bash -c \
+            "sudo apt-get update && sudo apt-get install -y $all; printf '\nInstalacao concluida. Volte ao Kurani Rescue.\n'"
+    fi
+    return 0
+}
+
 make_diagnostico() {
-    local out ts tmp
+    local out ts tmp d
     ts="$(date +%Y%m%d-%H%M%S)"
     out="/tmp/kurani-diagnostico-$ts.tar.gz"
     tmp="$(mktemp -d /tmp/kurani-diag-XXXXXX)"
@@ -140,35 +235,52 @@ make_diagnostico() {
         echo "== os-release =="; cat /etc/os-release 2>/dev/null || true
         echo "== pid 1 =="; ps -p 1 -o comm= 2>/dev/null || true
         echo "== lsblk =="; lsblk -o NAME,SIZE,FSTYPE,MOUNTPOINTS,MODEL 2>/dev/null || true
+        echo "== blkid/lsblk -f =="; lsblk -f 2>/dev/null || true
         echo "== df =="; df -hT 2>/dev/null || true
         echo "== free =="; free -h 2>/dev/null || true
+        echo "== fstab =="; cat /etc/fstab 2>/dev/null || true
+        echo "== montagens =="; findmnt -no TARGET,SOURCE,FSTYPE,OPTIONS 2>/dev/null | head -60 || mount 2>/dev/null | head -60 || true
+        echo "== fontes APT =="; grep -Rhs . /etc/apt/sources.list /etc/apt/sources.list.d 2>/dev/null | head -50 || true
+        echo "== pacotes Kurani =="; dpkg-query -W -f='${Package} ${Version} ${Status}\n' 'kurani-*' 2>/dev/null || true
         echo "== lspci =="; lspci -nnk 2>/dev/null || true
-        echo "== dmesg (final) =="; dmesg 2>/dev/null | tail -100 || true
-        echo "== kernel =="; ls -l /boot 2>/dev/null || true
+        echo "== lsusb =="; lsusb 2>/dev/null || true
+        echo "== lsmod =="; lsmod 2>/dev/null | head -80 || true
+        echo "== dmesg (final) =="; { dmesg 2>/dev/null || sudo -n dmesg 2>/dev/null; } | tail -150 || true
+        echo "== kernel (/boot) =="; ls -l /boot 2>/dev/null || true
     } > "$tmp/summary.txt" 2>&1
     if [ -x /usr/local/bin/kurani-doctor ]; then
         /usr/local/bin/kurani-doctor --text > "$tmp/doctor.txt" 2>&1 || true
     fi
-    for d in /dev/sd? /dev/nvme?n1; do
-        if [ -b "$d" ] && command -v smartctl >/dev/null 2>&1; then
+    while IFS= read -r d; do
+        [ -n "$d" ] || continue
+        if [ -b "$d" ] && have smartctl; then
             smartctl -H -A "$d" > "$tmp/smartctl-$(basename "$d").txt" 2>&1 || true
         fi
-    done
-    [ -f /var/log/syslog ] && tail -300 /var/log/syslog > "$tmp/syslog-tail.txt" 2>/dev/null || true
-    if command -v tar >/dev/null 2>&1; then
-        tar czf "$out" -C "$tmp" . 2>/dev/null || true
+    done < <(list_disks)
+    if [ -f /var/log/syslog ]; then
+        tail -300 /var/log/syslog > "$tmp/syslog-tail.txt" 2>/dev/null || true
+    elif [ -f /var/log/messages ]; then
+        tail -300 /var/log/messages > "$tmp/messages-tail.txt" 2>/dev/null || true
+    fi
+    if ! command -v tar >/dev/null 2>&1; then
+        rm -rf "$tmp"
+        printf 'ERRO: tar nao encontrado (pacote tar).\n' >&2
+        return 1
+    fi
+    if ! tar czf "$out" -C "$tmp" . 2>/dev/null; then
+        rm -rf "$tmp"
+        printf 'ERRO: nao foi possivel gerar o pacote de diagnostico.\n' >&2
+        return 1
     fi
     rm -rf "$tmp"
-    echo "$out"
+    printf '%s\n' "$out"
 }
 
 run_diagnose() {
     local out
-    out="$(make_diagnostico)"
+    out="$(make_diagnostico)" || { notify "Nao foi possivel gerar o pacote de diagnostico."; return 1; }
     if [ -s "$out" ]; then
-        notify "Pacote de diagnostico salvo em:
-
-$out"
+        notify "Pacote de diagnostico salvo em:\n\n$out\n\nAnexe este arquivo ao pedir ajuda. Ele traz kernel, discos, GPU, logs e o relatorio do kurani-doctor."
     else
         notify "Nao foi possivel gerar o pacote de diagnostico."
         return 1
@@ -178,70 +290,94 @@ $out"
 
 MODE="${1:-gui}"
 case "$MODE" in
+    --version)
+        printf '%s %s\n' "$APP_NAME" "$VERSION"
+        exit 0 ;;
     --diagnostico)
-        make_diagnostico
+        make_diagnostico || exit 1
         exit 0 ;;
     --dry-run)
         printf '%-9s %s\n' gparted   '/usr/sbin/gparted'
-        printf '%-9s %s\n' testdisk  'konsole --hold -e sudo testdisk'
-        printf '%-9s %s\n' smart     'konsole --hold -e sudo bash -c "smartctl -H -A /dev/sd?"'
-        printf '%-9s %s\n' clone     'konsole --hold -e bash  (instrucoes de ddrescue/fsarchiver)'
+        printf '%-9s %s\n' testdisk  'sudo testdisk (no Konsole)'
+        printf '%-9s %s\n' smart     'sudo smartctl -H -A <discos> (no Konsole)'
+        printf '%-9s %s\n' clone     'instrucoes de ddrescue/fsarchiver/partclone (no Konsole)'
+        printf '%-9s %s\n' backup    'sudo kurani-backup-now (no Konsole)'
         printf '%-9s %s\n' timeshift 'timeshift-launcher'
+        printf '%-9s %s\n' aptfix    'sudo apt-get update && sudo dpkg --configure -a && sudo apt-get install -f -y'
         printf '%-9s %s\n' diagnose  '/usr/local/bin/kurani-rescue --diagnostico'
         printf '%-9s %s\n' terminal  'konsole'
         exit 0 ;;
     --text)
-        echo "kurani-rescue — ferramentas de recuperação e manutenção"
-        echo "  gparted   — editar partições (GParted)"
-        echo "  testdisk  — recuperar partições e arquivos (TestDisk/PhotoRec)"
-        echo "  smart     — estado dos discos (smartctl)"
-        echo "  clone     — duplicar disco com ddrescue/fsarchiver (instruções)"
-        echo "  timeshift — backups do sistema (Timeshift)"
-        echo "  diagnose  — gerar pacote de diagnóstico em /tmp"
-        echo "  terminal  — abrir terminal de recuperação"
+        echo "$APP_NAME $VERSION — ferramentas de recuperação e manutenção"
+        printf '  %-9s — %s (%s)\n' gparted   "editar partições (GParted)" "$(tool_state gparted)"
+        printf '  %-9s — %s (%s)\n' testdisk  "recuperar partições e arquivos (TestDisk/PhotoRec)" "$(tool_state testdisk)"
+        printf '  %-9s — %s (%s)\n' smart     "estado dos discos (smartctl)" "$(tool_state smart)"
+        printf '  %-9s — %s (%s)\n' clone     "duplicar disco com ddrescue/fsarchiver/partclone (instruções)" "$(tool_state clone)"
+        printf '  %-9s — %s\n' backup    "criar um ponto de restauração agora (Timeshift)"
+        printf '  %-9s — %s (%s)\n' timeshift "backups do sistema (Timeshift)" "$(tool_state timeshift)"
+        printf '  %-9s — %s\n' aptfix    "reparar pacotes e instalações interrompidas (APT/dpkg)"
+        printf '  %-9s — %s\n' diagnose  "gerar pacote de diagnóstico em /tmp"
+        printf '  %-9s — %s\n' tools     "instalar todas as ferramentas que faltam"
+        printf '  %-9s — %s\n' terminal  "abrir terminal de recuperação"
         exit 0 ;;
     gui|"") : ;;
     -h|--help)
-        sed -n '2,18p' "$0"
+        sed -n '2,19p' "$0"
         exit 0 ;;
     *)
-        echo "Uso: kurani-rescue [--text|--dry-run|--diagnostico|--help]" >&2
+        echo "Uso: kurani-rescue [--text|--dry-run|--diagnostico|--version|--help]" >&2
         exit 2 ;;
 esac
 
 if [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] || ! have "$KD"; then
-    echo "kurani-rescue precisa de um ambiente gráfico com kdialog." >&2
+    echo "kurani-rescue precisa de um ambiente gráfico com kdialog (use --text no terminal)." >&2
     exit 1
 fi
 
 while true; do
-    ESCOLHA="$($KD --menu "Kurani — Recuperação e manutenção\nFerramentas para consertar, diagnosticar e fazer backup do sistema." \
-        --title "Kurani Rescue" \
+    MENU=(
+        gparted   "Editar partições e discos (GParted) — $(tool_state gparted)"
+        testdisk  "Recuperar partições e arquivos (TestDisk / PhotoRec) — $(tool_state testdisk)"
+        smart     "Ver saúde dos discos (smartctl) — $(tool_state smart)"
+        clone     "Clonar disco ou particionar (ddrescue / fsarchiver / partclone) — $(tool_state clone)"
+        backup    "Criar um ponto de restauração agora (Timeshift)"
+        timeshift "Ver e restaurar backups (Timeshift) — $(tool_state timeshift)"
+        aptfix    "Reparar pacotes e instalações interrompidas (APT/dpkg)"
+        diagnose  "Gerar pacote de diagnóstico em /tmp"
+        tools     "Instalar todas as ferramentas que faltam"
+        terminal  "Abrir o Konsole"
+    )
+    ESCOLHA="$("$KD" --menu "Kurani — Recuperação e manutenção\nFerramentas para consertar, diagnosticar e fazer backup do sistema." \
+        --title "$APP_NAME" \
         --cancel-label "Sair" \
-        gparted   "Editar partições e discos (GParted)" \
-        testdisk  "Recuperar partições e arquivos (TestDisk / PhotoRec)" \
-        smart     "Ver saúde dos discos (smartctl)" \
-        clone     "Clonar disco ou particionar com ddrescue / fsarchiver (instruções)" \
-        timeshift "Fazer backup/restaurar o sistema (Timeshift)" \
-        diagnose  "Gerar pacote de diagnóstico em /tmp" \
-        terminal  "Abrir o Konsole" \
-        3>&1 1>&2 2>&3)" || exit 0
+        "${MENU[@]}" 3>&1 1>&2 2>&3)" || exit 0
 
     case "$ESCOLHA" in
         gparted)
-            run_gparted && exit 0 ;;
+            ensure_tool gparted "O GParted" || continue
+            run_gparted ;;
         testdisk)
-            run_testdisk && exit 0 ;;
+            ensure_tool testdisk "O TestDisk" || continue
+            run_testdisk ;;
         smart)
-            run_smart && exit 0 ;;
+            ensure_tool smart "O smartctl" || continue
+            run_smart ;;
         clone)
-            run_clone && exit 0 ;;
+            ensure_tool clone "O ddrescue/fsarchiver/partclone" || continue
+            run_clone ;;
+        backup)
+            run_backup ;;
         timeshift)
-            run_timeshift && exit 0 ;;
+            ensure_tool timeshift "O Timeshift" || continue
+            run_timeshift ;;
+        aptfix)
+            run_aptfix ;;
         diagnose)
-            run_diagnose && exit 0 ;;
+            run_diagnose ;;
+        tools)
+            run_install_all ;;
         terminal)
-            run_terminal && exit 0 ;;
+            run_terminal ;;
         *)
             exit 0 ;;
     esac

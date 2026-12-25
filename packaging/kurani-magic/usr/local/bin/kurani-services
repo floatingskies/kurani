@@ -4,14 +4,49 @@
 # Gerenciador simples de serviços SysVinit (substitui "systemctl" para quem
 # está acostumado a clicar). Lista /etc/init.d, mostra o status e permite
 # iniciar, parar, reiniciar e habilitar/desabilitar no boot.
+#
+# Uso:
+#   kurani-services            abre o menu gráfico (kdialog)
+#   kurani-services --text     lista os serviços e o estado (terminal)
+#   kurani-services --help
 # ---------------------------------------------------------------------------
 set -u
 
 MAGIC="/usr/local/bin/kurani-magic-cmd"
 KD="kdialog"
 
+service_state() {
+    local svc="$1" nome="$2" estado boot
+    if "$svc" status >/dev/null 2>&1; then estado="ativo"; else estado="parado"; fi
+    if ls /etc/rc2.d/S*"$nome" >/dev/null 2>&1; then boot="boot: sim"; else boot="boot: não"; fi
+    printf '%s, %s' "$estado" "$boot"
+}
+
+if [ "${1:-}" = "--help" ] || [ "${1:-}" = "-h" ]; then
+    echo "kurani-services - gerenciador de serviços SysVinit do Kurani"
+    echo "  kurani-services          abre o menu gráfico"
+    echo "  kurani-services --text   lista os serviços, o estado e o boot"
+    exit 0
+fi
+
+if [ "${1:-}" = "--text" ]; then
+    echo "Serviços do sistema (SysVinit):"
+    for svc in /etc/init.d/*; do
+        [ -x "$svc" ] || continue
+        nome="$(basename "$svc")"
+        [ "$nome" = "README" ] && continue
+        printf '  %-24s %s\n' "$nome" "$(service_state "$svc" "$nome")"
+    done
+    exit 0
+fi
+
+if [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] || ! command -v "$KD" >/dev/null 2>&1; then
+    echo "kurani-services precisa de um ambiente gráfico com kdialog (use --text no terminal)." >&2
+    exit 1
+fi
+
 if [ ! -x "$MAGIC" ]; then
-    $KD --error "kurani-magic-cmd não encontrado." --title "Serviços do Kurani"
+    "$KD" --error "kurani-magic-cmd não encontrado." --title "Serviços do Kurani"
     exit 1
 fi
 
@@ -19,24 +54,19 @@ while true; do
     LISTA=()
     for svc in /etc/init.d/*; do
         [ -x "$svc" ] || continue
-        nome=$(basename "$svc")
+        nome="$(basename "$svc")"
         [ "$nome" = "README" ] && continue
-        # Mostra "ativo" ou "parado" de forma simples.
-        if "$svc" status >/dev/null 2>&1; then estado="ativo"; else estado="parado"; fi
-        # Serviços habilitados no boot têm link em /etc/rc2.d/S*
-        if ls /etc/rc2.d/S*"$nome" >/dev/null 2>&1; then boot="boot: sim"; else boot="boot: não"; fi
-        LISTA+=("$nome" "$estado, $boot")
+        LISTA+=("$nome" "$(service_state "$svc" "$nome")")
     done
 
-    [ "${#LISTA[@]}" -gt 0 ] || { $KD --error "Nenhum serviço em /etc/init.d."; exit 1; }
+    [ "${#LISTA[@]}" -gt 0 ] || { "$KD" --error "Nenhum serviço em /etc/init.d." --title "Serviços do Kurani"; exit 1; }
 
-    ESCOLHA=$($KD --menu "Serviços do sistema (SysVinit)\nEscolha um serviço para ver o status e controlar:" \
+    ESCOLHA="$("$KD" --menu "Serviços do sistema (SysVinit)\nEscolha um serviço para ver o status e controlar:" \
         --title "Kurani — Serviços (SysVinit)" \
         --cancel-label "Voltar" \
-        "${LISTA[@]}" 3>&1 1>&2 2>&3)
-    [ $? -ne 0 ] && exit 0
+        "${LISTA[@]}" 3>&1 1>&2 2>&3)" || exit 0
 
-    ACAO=$($KD --menu "Serviço: $ESCOLHA" \
+    ACAO="$("$KD" --menu "Serviço: $ESCOLHA" \
         --title "Serviços — $ESCOLHA" \
         --cancel-label "Voltar" \
         status  "Ver status (/etc/init.d/$ESCOLHA status)" \
@@ -45,8 +75,7 @@ while true; do
         restart "Reiniciar (/etc/init.d/$ESCOLHA restart)" \
         enable  "Ativar no boot (update-rc.d $ESCOLHA defaults)" \
         disable "Desativar no boot (update-rc.d $ESCOLHA remove)" \
-        3>&1 1>&2 2>&3)
-    [ $? -ne 0 ] && continue
+        3>&1 1>&2 2>&3)" || continue
 
     case "$ACAO" in
         status)  "$MAGIC" "Status de $ESCOLHA"    "/etc/init.d/$ESCOLHA status" ;;

@@ -114,9 +114,9 @@ fi
 
 if [ "$(id -u)" -ne 0 ]; then
     if command -v sudo >/dev/null 2>&1; then
-        exec sudo env KURANI_TARGET_USER="$TARGET_USER" /usr/local/bin/kurani-migrate
+        exec sudo env KURANI_TARGET_USER="$TARGET_USER" /usr/local/bin/kurani-migrate "$@"
     elif command -v pkexec >/dev/null 2>&1; then
-        exec pkexec env KURANI_TARGET_USER="$TARGET_USER" /usr/local/bin/kurani-migrate
+        exec pkexec env KURANI_TARGET_USER="$TARGET_USER" /usr/local/bin/kurani-migrate "$@"
     else
         echo "ERRO: execute como root (sudo kurani-migrate)." >&2
         exit 1
