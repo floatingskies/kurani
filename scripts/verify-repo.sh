@@ -568,13 +568,20 @@ if python3 packaging/kurani-magic/usr/local/bin/central-kurani --dry-run >"$TMP/
     else
         ok "central-kurani --dry-run sem comandos proibidos"
     fi
-    for a in loja loja-catalogo nvidia broadcom firmware codecs zram flatpak flatpak-update jogos gaming office kernel lts kernels impressoras extras dev design brasil trabalho financas cidadao trim wallpapers sddm-wallpaper migrar spectacle aptfix repo grub backup timeshift update clean doctor services rescue help install logs about; do
+    for a in loja loja-catalogo nvidia broadcom firmware codecs zram flatpak flatpak-update jogos gaming kernel lts kernels impressoras extras dev design brasil trabalho financas cidadao trim wallpapers sddm-wallpaper migrar spectacle aptfix repo grub backup timeshift update clean doctor services rescue help install logs about; do
         if grep -qE "^${a}[[:space:]]" "$TMP/dry"; then ok "ação dry-run presente: $a"; else fail "ação dry-run ausente: $a"; fi
     done
-    if python3 packaging/kurani-magic/usr/local/bin/central-kurani --dry-run office 2>/dev/null | grep -q 'libreoffice-writer'; then
-        ok "central-kurani --dry-run office mostra o comando do LibreOffice"
+    if ! grep -qE '^office[[:space:]]' "$TMP/dry" \
+        && grep -q 'libreoffice-writer' packaging/kurani-trabalho/DEBIAN/control \
+        && grep -q 'libreoffice-writer' packaging/kurani-extras/DEBIAN/control; then
+        ok "Central sem cartao isolado de LibreOffice (fica nos metapacotes trabalho/extras e na Loja, pois nao integra o ISO)"
     else
-        fail "central-kurani --dry-run office não mostrou o comando"
+        fail "Central ainda tem acao isolada de LibreOffice ou ele saiu dos metapacotes"
+    fi
+    if grep -q '"FERRAMENTAS"' packaging/kurani-magic/usr/local/bin/central-kurani; then
+        fail "Central ainda repete botoes de ferramentas na lateral (redundancia com categorias/cartoes)"
+    else
+        ok "Central sem botoes duplicados de ferramentas na lateral"
     fi
     if python3 packaging/kurani-magic/usr/local/bin/central-kurani --dry-run backup 2>/dev/null | grep -q 'kurani-backup-now'; then
         ok "Central: botao 'Fazer backup agora' chama kurani-backup-now"
@@ -655,6 +662,16 @@ if grep -q 'Kurani Doctor' "$TMP/doc" && grep -qE '\[ (OK|AVISO|FALHA) \]' "$TMP
     ok "kurani-doctor --text produz relatório"
 else
     fail "kurani-doctor --text não produziu relatório válido: $(head -2 "$TMP/doc" | tr '\n' ' ')"
+fi
+# Sem root o apt-get check falha so pela trava do dpkg; o doctor deve usar dpkg --audit.
+if grep -q 'apt-get check' "$TMP/doc" && [ "$(id -u)" -ne 0 ]; then
+    fail "kurani-doctor: ainda chama apt-get check como usuario comum (falso positivo de trava do dpkg)"
+elif grep -q 'dpkg --audit' packaging/kurani-magic/usr/local/bin/kurani-doctor \
+    && grep -q 'KEYRING_OK' packaging/kurani-magic/usr/local/bin/kurani-doctor \
+    && grep -q 'IS_LIVE' packaging/kurani-magic/usr/local/bin/kurani-doctor; then
+    ok "kurani-doctor: sem falso positivo de APT/chaveiro, sem avisos duplicados de swap e ciente do modo Live"
+else
+    fail "kurani-doctor sem checagem robusta de APT/chaveiro/swap/Live"
 fi
 
 # kurani-rescue: modos texto e dry-run funcionam sem executar nada
@@ -1192,8 +1209,10 @@ if [ -x packaging/kurani-brasil/usr/local/bin/kurani-brasil ] \
     && python3 packaging/kurani-brasil/usr/local/bin/kurani-brasil --text 2>/dev/null | grep -q 'Meu INSS' \
     && python3 packaging/kurani-brasil/usr/local/bin/kurani-brasil --text 2>/dev/null | grep -q 'Receita Federal' \
     && python3 packaging/kurani-brasil/usr/local/bin/kurani-brasil --text 2>/dev/null | grep -q 'Consumidor.gov.br' \
-    && python3 packaging/kurani-brasil/usr/local/bin/kurani-brasil --version 2>/dev/null | grep -q '26.12'; then
-    ok "kurani-brasil: app PyQt6 com atalhos oficiais (Caixa, INSS, FGTS, IRPF, MEI, Correios, Consumidor) e modos --text/--dry-run"
+    && python3 packaging/kurani-brasil/usr/local/bin/kurani-brasil --version 2>/dev/null | grep -q '26.12' \
+    && grep -q 'SERVICE_ICONS' packaging/kurani-brasil/usr/local/bin/kurani-brasil \
+    && grep -q 'setIconSize' packaging/kurani-brasil/usr/local/bin/kurani-brasil; then
+    ok "kurani-brasil: app PyQt6 com atalhos oficiais (Caixa, INSS, FGTS, IRPF, MEI, Correios, Consumidor), icones por servico e modos --text/--dry-run"
 else
     fail "kurani-brasil ausente ou incompleto (app, control, python3-pyqt6 ou atalhos)"
 fi
@@ -1320,8 +1339,9 @@ if grep -q '"id": "loja"' packaging/kurani-magic/usr/local/bin/central-kurani \
     && python3 packaging/kurani-magic/usr/local/bin/central-kurani --dry-run loja-catalogo 2>/dev/null | grep -q 'appstreamcli refresh-cache --force' \
     && grep -q 'plasma-discover-backend-flatpak' packaging/kurani-magic/usr/local/bin/central-kurani \
     && python3 packaging/kurani-magic/usr/local/bin/kurani-welcome --dry-run 2>/dev/null | grep -q '^loja |' \
-    && grep -q 'Discover' < <(python3 packaging/kurani-magic/usr/local/bin/kurani-help --text 2>/dev/null); then
-    ok "Central, boas-vindas e Ajuda: Loja Discover, catálogo AppStream, PKcon e backend Flatpak opcional"
+    && grep -q 'Discover' < <(python3 packaging/kurani-magic/usr/local/bin/kurani-help --text 2>/dev/null) \
+    && grep -q '/usr/local/bin/kurani-appstream-sync' scripts/02-chroot-setup.sh; then
+    ok "Central, boas-vindas, Ajuda e ISO: Loja Discover com catálogo AppStream pré-carregado, PKcon e backend Flatpak opcional"
 else
     fail "faltou a Loja Discover na Central/boas-vindas/Ajuda ou o catálogo AppStream"
 fi

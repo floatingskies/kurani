@@ -137,6 +137,18 @@ grep -q 'floatingskies.github.io/kurani/debian' "$CHROOT_DIR/etc/apt/sources.lis
     || die "Pinning do repositorio do Kurani ausente no ISO."
 log "Repositorio do Kurani pre-instalado: /etc/apt/sources.list.d/kurani.list + chave + pin 600."
 
+# --- Catalogo AppStream da Loja (Discover) ---
+# O Devuan nao publica metadados DEP-11; sem eles a Loja mostra "nao foi
+# possivel carregar os aplicativos / verifique a conexao" mesmo online.
+# kurani-appstream-sync baixa o catalogo do Debian equivalente e reconstroi o
+# cache; o resultado fica no SquashFS (Live e sistema instalado).
+log "Atualizando o catalogo AppStream da Loja (Discover)..."
+if in_chroot /usr/local/bin/kurani-appstream-sync >>"$WORK_DIR/appstream-sync.log" 2>&1; then
+    log "Catalogo AppStream pronto para o Live e para o sistema instalado."
+else
+    log "AVISO: falha ao baixar o catalogo AppStream; use 'Atualizar catalogo da Loja' na Central."
+fi
+
 # --- Confirma a ausência de systemd e a presença do SysVinit ---
 log "Verificando init: SysVinit presente, systemd ausente..."
 if in_chroot dpkg-query -W -f='${Status}\n' systemd 2>/dev/null | grep -q "install ok installed"; then

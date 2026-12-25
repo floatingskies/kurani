@@ -36,6 +36,10 @@ FAILS=0
 WARNS=0
 FIX_LABELS=()
 FIX_CMDS=()
+IS_LIVE=0
+if grep -q 'boot=live' /proc/cmdline 2>/dev/null || [ -d /run/live ]; then
+    IS_LIVE=1
+fi
 
 add() { OUT="${OUT}$1"$'\n'; }
 add_fix() { # $1 = problema, $2 = comando de correcao
@@ -168,7 +172,14 @@ fi
 AVAIL_KB="$(df -Pk / 2>/dev/null | awk 'NR==2 {print $4}')"
 if [ -n "$AVAIL_KB" ]; then
     AVAIL_H="$(df -Ph / 2>/dev/null | awk 'NR==2 {print $4}')"
-    if [ "$AVAIL_KB" -lt 1048576 ]; then
+    if [ "$IS_LIVE" -eq 1 ]; then
+        # No Live a raiz e um overlay temporario (RAM): 1 GiB ja e suficiente.
+        if [ "$AVAIL_KB" -lt 524288 ]; then
+            warn "Espaço livre no Live (overlay): $AVAIL_H (recomendado: 1 GiB ou mais)."
+        else
+            ok "Espaço livre no Live (overlay temporario): $AVAIL_H."
+        fi
+    elif [ "$AVAIL_KB" -lt 1048576 ]; then
         fail "Pouco espaço livre em /: $AVAIL_H (mínimo recomendado: 1 GiB)."
     elif [ "$AVAIL_KB" -lt 3145728 ]; then
         warn "Espaço livre em /: $AVAIL_H (recomendado: 3 GiB ou mais)."
@@ -194,16 +205,32 @@ if [ -f /etc/apt/sources.list.d/kurani.list ] && grep -q 'floatingskies\.github\
 else
     ok "Repositório Kurani com o endereço oficial (.../kurani/debian)."
 fi
-if ls /etc/apt/trusted.gpg.d/*.asc /etc/apt/trusted.gpg.d/*.gpg /usr/share/keyrings/*.gpg >/dev/null 2>&1; then
+# Testa cada caminho com [ -s ], sem depender do status de globs nao casados.
+KEYRING_OK=0
+for _kr in /etc/apt/trusted.gpg.d/*.asc /etc/apt/trusted.gpg.d/*.gpg /usr/share/keyrings/*.gpg; do
+    if [ -s "$_kr" ]; then
+        KEYRING_OK=1
+        break
+    fi
+done
+if [ "$KEYRING_OK" -eq 1 ]; then
     ok "APT: chaveiros de assinatura presentes."
 else
     warn "APT: nenhum chaveiro de assinatura encontrado."
 fi
-if command -v apt-get >/dev/null 2>&1; then
+if [ "$(id -u)" -eq 0 ] && command -v apt-get >/dev/null 2>&1; then
     if apt-get check -qq >/dev/null 2>&1; then
         ok "APT: dependências consistentes (apt-get check)."
     else
         fail "APT: 'apt-get check' encontrou problemas (rode: sudo apt --fix-broken install)."
+    fi
+elif command -v dpkg >/dev/null 2>&1; then
+    # Sem root o apt-get check falha so por nao conseguir a trava do dpkg.
+    # dpkg --audit e somente leitura e detecta pacotes pendentes/nao configurados.
+    if [ -z "$(dpkg --audit 2>/dev/null)" ]; then
+        ok "APT: pacotes configurados (dpkg --audit sem pendências; verificação completa com root)."
+    else
+        fail "APT: dpkg --audit encontrou problemas (rode: sudo apt --fix-broken install)."
     fi
 fi
 if grep -qE 'Pin-Priority:[[:space:]]*100' /etc/apt/preferences.d/99-backports /etc/apt/preferences.d/99-kurani-backports 2>/dev/null; then
@@ -224,11 +251,15 @@ SWAP_TOTAL="$(free -m 2>/dev/null | awk '/^Swap:/ {print $2}')"
 if swapon --show=NAME --noheadings 2>/dev/null | grep -q '/dev/zram'; then
     ok "zram ativo como swap ($(free -h 2>/dev/null | awk '/^Swap:/ {print $2}') no total)."
 elif [ -x /etc/init.d/zramswap ]; then
-    warn "zram não está ativo agora (RAM total pode ser suficiente). Ative: sudo /etc/init.d/zramswap start"
+    if [ "${SWAP_TOTAL:-0}" -gt 0 ]; then
+        ok "Swap ativa no momento; zram parado (RAM total pode ser suficiente)."
+    else
+        warn "Nenhuma swap ativa (zram parado). Ative: sudo /etc/init.d/zramswap start"
+    fi
 else
     warn "Serviço /etc/init.d/zramswap não encontrado."
+    [ "${SWAP_TOTAL:-0}" -gt 0 ] || warn "Nenhuma swap ativa no momento."
 fi
-[ "${SWAP_TOTAL:-0}" -gt 0 ] || warn "Nenhuma swap ativa no momento."
 
 # --- 5. GPU / DRM ---
 if [ -d /dev/dri ]; then
@@ -337,7 +368,9 @@ if [ "$ROOT_FS" = "btrfs" ]; then
 else
     ok "Sistema de arquivos da raiz: ${ROOT_FS:-desconhecido} (rollback com Timeshift em modo RSYNC)."
 fi
-if ! command -v timeshift >/dev/null 2>&1; then
+if [ "$IS_LIVE" -eq 1 ]; then
+    ok "Modo Live: backup automatico do Timeshift nao se aplica."
+elif ! command -v timeshift >/dev/null 2>&1; then
     warn "Timeshift nao esta instalado (use a Central Kurani > Fazer backup agora)."
 elif [ -s "$TS_CFG" ] \
     && grep -q '"do_first_run"[[:space:]]*:[[:space:]]*"false"' "$TS_CFG" 2>/dev/null \
@@ -421,7 +454,7 @@ collect_fixes() {
     if printf '%s\n' "$OUT" | grep -q 'nenhum chaveiro de assinatura'; then
         add_fix "Reinstalar a chave e a lista assinada do repositório Kurani" "apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --reinstall kurani-archive-keyring kurani-repo"
     fi
-    if printf '%s\n' "$OUT" | grep -q "APT: 'apt-get check' encontrou problemas"; then
+    if printf '%s\n' "$OUT" | grep -qE "APT: 'apt-get check' encontrou problemas|APT: dpkg --audit encontrou problemas"; then
         add_fix "Consertar dependências e instalações interrompidas do APT/dpkg" "apt-get update && dpkg --configure -a && apt-get install -f -y && apt-get autoremove --purge -y"
     fi
     if printf '%s\n' "$OUT" | grep -q 'Pinning do backports (prioridade 100) não encontrado'; then
@@ -430,15 +463,12 @@ collect_fixes() {
     if printf '%s\n' "$OUT" | grep -q 'Pinning do repositório Kurani (prioridade 600) não encontrado'; then
         add_fix "Restaurar o pin do repositório Kurani (prioridade 600)" "DEBIAN_FRONTEND=noninteractive apt-get install -y --reinstall kurani-repo && apt-get update"
     fi
-    # zram / swap
-    if printf '%s\n' "$OUT" | grep -q 'zram não está ativo agora'; then
-        add_fix "Ativar o zram agora" "/etc/init.d/zramswap start"
+    # zram / swap (uma unica sugestao, sem repetir o mesmo comando)
+    if printf '%s\n' "$OUT" | grep -qE 'Nenhuma swap ativa|zram não está ativo agora'; then
+        add_fix "Ativar a swap (zram) agora" "/etc/init.d/zramswap start"
     fi
     if printf '%s\n' "$OUT" | grep -q 'Serviço /etc/init.d/zramswap não encontrado'; then
         add_fix "Restaurar o serviço zramswap" "DEBIAN_FRONTEND=noninteractive apt-get install -y --reinstall kurani-base-config && /etc/init.d/zramswap start"
-    fi
-    if printf '%s\n' "$OUT" | grep -q 'Nenhuma swap ativa'; then
-        add_fix "Ativar a swap (zram) agora" "/etc/init.d/zramswap start"
     fi
     # GPU / vídeo
     if printf '%s\n' "$OUT" | grep -q 'Nenhum driver de vídeo em uso'; then

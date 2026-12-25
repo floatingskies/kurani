@@ -155,16 +155,6 @@ ACTIONS = [
         "tool": IMPRESSORAS,
     },
     {
-        "id": "office",
-        "title": "LibreOffice Fresh",
-        "desc": "Instala/atualiza LibreOffice Fresh do backports: Writer, Calc, Impress, Draw, GTK3 e português.",
-        "cat": "apps",
-        "icon": "libreoffice-writer",
-        "badge": "Escritório",
-        "pkgs": ["libreoffice-writer"],
-        "cmd": "dpkg -s libreoffice-writer >/dev/null 2>&1 && echo \"LibreOffice já está instalado.\" || { apt-get update && (apt-get install -y --no-install-recommends -t excalibur-backports libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw libreoffice-gtk3 libreoffice-l10n-pt-br || apt-get install -y --no-install-recommends libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw libreoffice-gtk3 libreoffice-l10n-pt-br); }",
-    },
-    {
         "id": "kernel",
         "title": "Kernel atual (backports)",
         "desc": "Instala o kernel mais novo do excalibur-backports com headers. O kernel LTS da base continua no GRUB.",
@@ -250,7 +240,7 @@ ACTIONS = [
         "title": "TRIM em SSDs",
         "desc": "Roda fstrim em todos os sistemas de arquivos montados com suporte a descarte (SSDs).",
         "cat": "hardware",
-        "icon": "drive-harddisk-system",
+        "icon": "drive-harddisk",
         "badge": "SSD",
         "pkgs": ["util-linux"],
         "cmd": "fstrim -av || echo \"Nenhum sistema de arquivos com suporte a TRIM montado.\"",
@@ -281,7 +271,7 @@ ACTIONS = [
         "title": "Codecs de multimídia",
         "desc": "Vídeo, áudio e streaming: ffmpeg, VLC e plugins GStreamer (bad/ugly/libav/alsa).",
         "cat": "apps",
-        "icon": "multimedia-video-player",
+        "icon": "multimedia-player",
         "badge": "Multimídia",
         "pkgs": ["vlc"],
         "cmd": "apt-get update && apt-get install -y --no-install-recommends ffmpeg vlc gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly gstreamer1.0-libav gstreamer1.0-alsa",
@@ -333,7 +323,7 @@ ACTIONS = [
         "title": "Multimídia (kurani-multimidia)",
         "desc": "Metapacote de áudio e vídeo do upstream: mpv, VLC, FFmpeg, plugins GStreamer, Audacity, OpenShot, Kdenlive, OBS Studio, HandBrake, yt-dlp, MKVToolNix, Kid3, Picard e EasyTAG.",
         "cat": "apps",
-        "icon": "multimedia-video-player",
+        "icon": "multimedia-player",
         "badge": "Metapacote",
         "pkgs": ["kurani-multimidia"],
         "metapkg": "kurani-multimidia",
@@ -679,7 +669,15 @@ ACTIONS = [
 ]
 
 ACTIONS_BY_ID = {a["id"]: a for a in ACTIONS}
-SHORTCUT_IDS = ["update", "backup", "loja", "brasil", "trabalho", "financas", "doctor", "office", "kernel", "rescue"]
+# Atalhos da pagina inicial: so acoes/metapacotes. Ferramentas (Brasil,
+# Diagnostico, Rescate) ficam nas categorias da lateral, sem cartoes repetidos.
+SHORTCUT_IDS = ["update", "backup", "loja", "trabalho", "financas", "kernel"]
+# Nomes de icones do tema com reservas garantidas no Breeze.
+ICON_FALLBACKS = {
+    "plasma-discover": ("system-software-install",),
+    "multimedia-player": ("video-x-generic", "applications-multimedia"),
+    "drive-harddisk": ("drive-harddisk-system",),
+}
 
 # Pacotes de cada metapacote (espelha packaging/kurani-*/DEBIAN/control).
 # Permite escolher apenas alguns programas, instalar só o que foi marcado ou
@@ -1188,6 +1186,15 @@ def run_gui():
         }}
         """
 
+    def themed_icon(name, *fallback_names):
+        """Icone do tema, com nomes reservas para nao ficar em branco."""
+        for candidate in (name, *fallback_names):
+            if candidate:
+                ic = QIcon.fromTheme(candidate)
+                if not ic.isNull():
+                    return ic
+        return QIcon()
+
     # -----------------------------------------------------------------------
     # Widgets
     # -----------------------------------------------------------------------
@@ -1213,7 +1220,10 @@ def run_gui():
             icon_label = QLabel()
             icon_label.setObjectName("cardIcon")
             icon_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            ic = QIcon.fromTheme(action.get("icon", ""))
+            icon_name = action.get("icon", "")
+            ic = themed_icon(icon_name, *ICON_FALLBACKS.get(icon_name, ()))
+            if ic.isNull():
+                ic = themed_icon("system-software-install", "image-missing")
             if not ic.isNull():
                 icon_label.setPixmap(ic.pixmap(QSize(24, 24)))
             else:
@@ -1709,32 +1719,8 @@ def run_gui():
             self._fit_nav()
             side.addWidget(self.nav)
 
-            side.addSpacing(6)
-            tools_lbl = QLabel("FERRAMENTAS")
-            tools_lbl.setObjectName("sidebarSection")
-            side.addWidget(tools_lbl)
-
-            tools = [
-                ("Serviços do Brasil", BRASIL, "internet-web-browser"),
-                ("Diagnóstico do sistema", DOCTOR, "utilities-system-monitor"),
-                ("Serviços SysVinit", SERVICES, "preferences-system-services"),
-                ("Recuperação", RESCUE, "drive-harddisk"),
-                ("Ajuda rápida", HELP, "help-browser"),
-            ]
-            if is_live_system():
-                tools.append(("Instalar no disco", INSTALL, "system-run"))
-            for label, path, icon_name in tools:
-                btn = QPushButton(label)
-                btn.setObjectName("tool")
-                btn.setCursor(Qt.CursorShape.PointingHandCursor)
-                btn.setEnabled(tool_exists(path))
-                ic = QIcon.fromTheme(icon_name)
-                if not ic.isNull():
-                    btn.setIcon(ic)
-                btn.setToolTip(f"Abrir: {label}")
-                btn.clicked.connect(lambda _=False, p=path: self.launch_tool_ui(p))
-                side.addWidget(btn)
-
+            # Sem atalhos de ferramentas aqui: elas ja ficam nas categorias
+            # (Brasil, Diagnostico) e na busca, sem duplicar botoes na lateral.
             side.addStretch(1)
             foot = QLabel(f"Kernel {kernel_version()} · {init_state()}\nPython + Qt6 · v{APP_VERSION}")
             foot.setObjectName("brandsub")
