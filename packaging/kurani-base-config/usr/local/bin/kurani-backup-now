@@ -1,5 +1,5 @@
 #!/bin/sh
-# Kurani (kurani-next) - kurani-backup-now
+# Kurani - kurani-backup-now
 # ---------------------------------------------------------------------------
 # Cria na hora um ponto de restauracao do sistema com o Timeshift.
 # O backup diario automatico fica em /etc/cron.d/kurani-backup (configurado

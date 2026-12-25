@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kurani (kurani-next) - kurani-migrate
+# Kurani - kurani-migrate
 # ---------------------------------------------------------------------------
 # Guia a migracao de uma instalacao existente 13.4.1 para 26.12 sem reinstalar:
 # corrige o repositorio se preciso, atualiza os pacotes com apt full-upgrade,
@@ -58,8 +58,8 @@ CURRENT="$(read_version)"
 if [ "$MODE" = "check" ]; then
     echo "Versao atual do Kurani: $CURRENT"
     echo "Versao de destino:      $TARGET_VERSION"
-    if [ -f "$REPO_LIST" ] && grep -q 'floatingskies\.github\.io/kurani/debian' "$REPO_LIST" 2>/dev/null; then
-        echo "Repositorio: endereco antigo (.../kurani/debian); o kurani-migrate corrige para .../kurani-next/debian."
+    if [ -f "$REPO_LIST" ] && grep -q 'floatingskies\.github\.io/kurani-.*/debian' "$REPO_LIST" 2>/dev/null; then
+        echo "Repositorio: endereco antigo (com sufixo no caminho); o kurani-migrate corrige para .../kurani/debian."
     elif [ -s "$REPO_LIST" ]; then
         echo "Repositorio: $REPO_LIST presente."
     else
@@ -85,7 +85,7 @@ TARGET_HOME="$(getent passwd "$TARGET_USER" 2>/dev/null | cut -d: -f6)"
 [ -n "$TARGET_HOME" ] || TARGET_HOME="${HOME:-/root}"
 
 CMDS=(
-    "sed -i 's#floatingskies\\.github\\.io/kurani/debian#floatingskies.github.io/kurani-next/debian#g' $REPO_LIST"
+    "sed -i 's#floatingskies\\.github\\.io/kurani-.*/debian#floatingskies.github.io/kurani/debian#g' $REPO_LIST"
     "apt-get update"
     "DEBIAN_FRONTEND=noninteractive apt-get full-upgrade -y"
     "if [ -x /etc/init.d/elogind ]; then update-rc.d elogind defaults >/dev/null 2>&1 || true; fi"
@@ -127,10 +127,10 @@ export DEBIAN_FRONTEND=noninteractive
 
 echo "==> Kurani: migrando de $CURRENT para $TARGET_VERSION sem reinstalar"
 
-# Corrige o endereco antigo do repositorio (404) em instalacoes 13.4.1.
-if [ -f "$REPO_LIST" ] && grep -q 'floatingskies\.github\.io/kurani/debian' "$REPO_LIST" 2>/dev/null; then
-    sed -i 's#floatingskies\.github\.io/kurani/debian#floatingskies.github.io/kurani-next/debian#g' "$REPO_LIST"
-    echo "==> Repositorio Kurani corrigido para .../kurani-next/debian"
+# Corrige o endereco antigo do repositorio (com sufixo no caminho, 404) em instalacoes antigas.
+if [ -f "$REPO_LIST" ] && grep -q 'floatingskies\.github\.io/kurani-.*/debian' "$REPO_LIST" 2>/dev/null; then
+    sed -i 's#floatingskies\.github\.io/kurani-.*/debian#floatingskies.github.io/kurani/debian#g' "$REPO_LIST"
+    echo "==> Repositorio Kurani corrigido para .../kurani/debian"
 fi
 
 # Garante a chave e a lista assinada do repositorio Kurani.

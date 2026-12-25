@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kurani (kurani-next) - kurani-appstream-sync
+# Kurani - kurani-appstream-sync
 # ---------------------------------------------------------------------------
 # O Devuan (base do Kurani) nao publica os metadados AppStream (DEP-11) que
 # a Loja (KDE Discover) usa para listar programas, categorias e icones.
@@ -157,7 +157,7 @@ Developer:
   name:
     C: Projeto Kurani
 Url:
-  homepage: https://github.com/floatingskies/kurani-next
+  homepage: https://github.com/floatingskies/kurani
 Releases:
 - version: '{version}'
   type: stable

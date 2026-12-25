@@ -1,4 +1,4 @@
-# Kurani (kurani-next) - Repositórios principais
+# Kurani - Repositórios principais
 # Base: Devuan Excalibur 6 (= Debian 13 Trixie sem systemd, SysVinit por padrão)
 # Por que Devuan? O Debian Trixie oficial depende do systemd. O Devuan Excalibur
 # é o próprio Debian Trixie reconstruído sem systemd (usa sysvinit, eudev e elogind),

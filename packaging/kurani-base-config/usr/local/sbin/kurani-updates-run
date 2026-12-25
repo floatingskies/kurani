@@ -1,5 +1,5 @@
 #!/bin/sh
-# Kurani (kurani-next) - kurani-updates-run
+# Kurani - kurani-updates-run
 # ---------------------------------------------------------------------------
 # Verifica atualizacoes do sistema, instala automaticamente apenas as
 # atualizacoes da suite de seguranca (excalibur-security) e grava a lista de

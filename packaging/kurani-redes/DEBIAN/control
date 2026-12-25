@@ -1,0 +1,14 @@
+Package: kurani-redes
+Version: 26.12
+Architecture: all
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 1
+Depends: wireshark, tshark, nmap, tcpdump, mtr-tiny, traceroute, bind9-dnsutils, whois, netcat-openbsd, socat, ethtool, bridge-utils, sshfs, ansible, openssh-server, openssh-client, tmux, ufw, gufw, iperf3, curl, rsync, wget
+Section: metapackages
+Priority: optional
+Description: Redes e infraestrutura no Kurani (metapacote)
+ Traz ferramentas do upstream para diagnosticar, administrar e automatizar
+ redes: Wireshark e tshark, nmap, tcpdump, mtr-tiny, traceroute,
+ bind9-dnsutils, whois, netcat-openbsd, socat, ethtool, bridge-utils, sshfs,
+ Ansible, OpenSSH (cliente e servidor), tmux, UFW e Gufw, iperf3, curl,
+ rsync e wget.

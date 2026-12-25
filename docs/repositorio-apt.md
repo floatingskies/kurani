@@ -2,19 +2,20 @@
 
 O Kurani tem um repositório de programas próprio, assinado, publicado no GitHub Pages:
 
-- Endereço: `https://floatingskies.github.io/kurani-next/debian`
+- Endereço: `https://floatingskies.github.io/kurani/debian`
 - Versão: `excalibur`, base do Debian 13
 - Componente: `main`
 - Arquitetura: `amd64`
 - Branch: `gh-pages`, atualizada pelo workflow `.github/workflows/build-repo.yml`
-- Página inicial: `https://floatingskies.github.io/kurani-next/`
+- Página inicial: `https://floatingskies.github.io/kurani/`
 
 ## O que tem no repositório
 
 1. **Pacotes do Kurani**, gerados a partir de `packaging/`:
    - `kurani-base-config`, `kurani-magic`, `kurani-calamares`, `kurani-archive-keyring`, `kurani-repo` e `kurani-apt-guard`;
    - `kurani-desktop`, `kurani-extras`, `kurani-gaming`, `kurani-devel`, `kurani-design`, `kurani-rescue`, `kurani-trabalho`, `kurani-financas`, `kurani-cidadao` e `kurani-brasil`;
-   - programação e editores: `kurani-compiladores`, `kurani-rust`, `kurani-node`, `kurani-go`, `kurani-java`, `kurani-python`, `kurani-vscodium`, `kurani-vscode`, `kurani-programacao` e `kurani-editores`.
+   - programação e editores: `kurani-compiladores`, `kurani-rust`, `kurani-node`, `kurani-go`, `kurani-java`, `kurani-python`, `kurani-vscodium`, `kurani-vscode`, `kurani-programacao` e `kurani-editores`;
+   - web, redes, retrogaming e multimídia: `kurani-web`, `kurani-redes`, `kurani-retrogaming` e `kurani-multimidia`.
 2. **Versões recompiladas de programas do Devuan**, listadas em `upstream/rebuild.conf`, com patches em `upstream/patches/`. Elas recebem a versão `<versão>+kurani1`. Hoje são:
    - `nano`, com números de linha, autoindentação, mouse, quebra de linha, barra de status e tabulação de 4 espaços por padrão;
    - `fastfetch`, com a logo do Kurani aparecendo no lugar da logo padrão.
@@ -46,11 +47,11 @@ O `build-repo.sh` confere a assinatura com a chave pública antes de aceitar o r
 ```bash
 # 1. chave pública
 sudo wget -O /usr/share/keyrings/kurani-archive-keyring.gpg \
-  https://floatingskies.github.io/kurani-next/kurani-archive-keyring.gpg
+  https://floatingskies.github.io/kurani/kurani-archive-keyring.gpg
 
 # 2. fonte do APT
 sudo wget -O /etc/apt/sources.list.d/kurani.list \
-  https://floatingskies.github.io/kurani-next/kurani.list
+  https://floatingskies.github.io/kurani/kurani.list
 
 # 3. atualizar e instalar
 sudo apt update
@@ -59,7 +60,7 @@ sudo apt install kurani-repo kurani-apt-guard
 
 No próprio Kurani isso já vem pronto. O pacote `kurani-repo` configura a fonte assinada e coloca prioridade 600 para os pacotes do Kurani, para que entrem como atualização. O backports continua com prioridade 100 e só é usado quando você pede.
 
-O endereço antigo `https://floatingskies.github.io/kurani/debian` não existe mais e dá erro 404, porque o repositório no GitHub se chama `kurani-next`. Se uma instalação antiga ainda usar esse endereço, o `kurani-repo` e o `kurani-update` trocam sozinhos para `https://floatingskies.github.io/kurani-next/debian`. A ação **Repositório Kurani** da Central faz a mesma troca e reinstala a fonte assinada.
+O endereço antigo, com sufixo no caminho (diferente de `https://floatingskies.github.io/kurani/debian`), não existe mais e dá erro 404; o repositório no GitHub agora se chama `kurani`. Se uma instalação antiga ainda usar esse endereço, o `kurani-repo` e o `kurani-update` trocam sozinhos para `https://floatingskies.github.io/kurani/debian`. A ação **Repositório Kurani** da Central faz a mesma troca e reinstala a fonte assinada.
 
 ## Gerar o repositório localmente
 
@@ -83,6 +84,10 @@ Sem chave, o repositório é gerado sem assinatura e o script avisa.
 sudo apt install kurani-desktop   # Central, Calamares, repositório e proteção
 sudo apt install kurani-extras    # LibreOffice Fresh, GIMP, Inkscape, Krita, Blender, Kdenlive, OBS Studio e desenvolvimento
 sudo apt install kurani-gaming    # GameMode, MangoHud, GOverlay, vkBasalt, Vulkan, Mesa, Wine e ajuste de jogos
+sudo apt install kurani-retrogaming # RetroArch, libretro, Mednafen, ScummVM, DOSBox, MAME e joystick
+sudo apt install kurani-web       # Node, PHP/Composer, Python (Django/Flask), Nginx, SQLite e ferramentas web
+sudo apt install kurani-redes     # Wireshark, nmap, tcpdump, Ansible, OpenSSH, UFW e ferramentas de rede
+sudo apt install kurani-multimidia # mpv, VLC, FFmpeg, Audacity, Kdenlive, OBS, HandBrake, yt-dlp e mais
 sudo apt install kurani-devel     # git, build-essential, cmake, gdb, Python 3, jq, shellcheck
 sudo apt install kurani-design    # GIMP, Inkscape, Krita, Blender, Kdenlive e OBS Studio
 sudo apt install kurani-compiladores # GCC, Clang, CMake, Ninja, Meson, GDB, Valgrind

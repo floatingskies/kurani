@@ -4,7 +4,7 @@ name: Build Kurani APT Repository
 #   1. verify   - lint, empacotamento e políticas (verify-repo.sh)
 #   2. upstream - recompila pacotes upstream com patches (+kurani1)
 #   3. publish  - indexa tudo, assina com a chave do secret KURANI_GPG_PRIVATE_KEY
-#                 e publica na branch gh-pages (https://floatingskies.github.io/kurani-next/)
+#                 e publica na branch gh-pages (https://floatingskies.github.io/kurani/)
 
 on:
   workflow_dispatch:

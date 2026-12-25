@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kurani (kurani-next) - kurani-typography-sync
+# Kurani - kurani-typography-sync
 # ---------------------------------------------------------------------------
 # Aplica tipografia, hinting e DPI alinhados ao perfil do utilizador ATUAL
 # (ou a KURANI_HOME), sem sobrescrever preferencias:

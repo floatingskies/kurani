@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Kurani (kurani-next) - kurani-wallpaper-watch
+Kurani - kurani-wallpaper-watch
 =====================================================================
 Mantem o fundo da tela de login (SDDM, tema Breeze) igual ao wallpaper
 atual do KDE Plasma, sem pedir comando nem botao:

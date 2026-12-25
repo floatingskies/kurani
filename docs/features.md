@@ -6,7 +6,7 @@ A versão atual é a **Kurani 26.12**. A partir dela o número da versão usa o 
 
 Quem está na 13.4.1 atualiza pelo próprio sistema, sem reinstalar: `sudo apt update && sudo apt full-upgrade -y` e depois `sudo kurani-migrate` (ou Central > Sistema > **Migrar 13.4.1 para 26.12**). Para o `dpkg`, `26.12` é mais nova que `13.4.1`, então os pacotes `kurani-*` sobem de versão e a marca do sistema é atualizada pelo `kurani-base-config`. O guia completo está em [migracao-26.12.md](migracao-26.12.md).
 
-A 26.12 traz os novos wallpapers da comunidade (com as variantes **Kurani Calma**, de zona calma para painel e rótulos), tipografia/hinting/DPI alinhados entre Qt6, GTK3/4 e Konsole, perfil do Konsole de baixo brilho com margem interna, o `kurani-migrate` (migração 13.4.1 → 26.12 sem reinstalar), o `kurani-wallpaper-sync` (leva o wallpaper atual do Plasma para a tela de login SDDM, tema Breeze) e as atualizações de segurança automáticas com aviso de atualizações no Plasma.
+A 26.12 traz os novos wallpapers da comunidade (com as variantes **Kurani Calma**, de zona calma para painel e rótulos), tipografia/hinting/DPI alinhados entre Qt6, GTK3/4 e Konsole, perfil do Konsole de baixo brilho com margem interna, o `kurani-migrate` (migração 13.4.1 → 26.12 sem reinstalar), o `kurani-wallpaper-sync` (leva o wallpaper atual do Plasma para a tela de login SDDM, tema Breeze) e as atualizações de segurança automáticas com aviso de atualizações no Plasma. Também traz os metapacotes `kurani-web` (desenvolvimento web), `kurani-redes` (redes e infraestrutura), `kurani-retrogaming` (jogos retrô) e `kurani-multimidia` (áudio, vídeo e streaming), com ações na Central, além de melhorias de busca e navegação na Central.
 
 ## Sistema base
 
@@ -43,7 +43,7 @@ Não entram KMail, Akregator, Kontact, `kde-full` nem outros programas de e-mail
 A Central é feita em Python 3 com PyQt6 (Qt6).
 
 - Barra lateral com categorias: Início, Hardware, Aplicativos, Brasil, Sistema, Rede, Diagnóstico e Comunidade. A barra de rolagem vertical só aparece quando a lista não cabe na janela.
-- Busca com `Ctrl+F`, cartões com ícone, descrição e o estado Instalado ou Não instalado. Os cartões crescem conforme o texto (com quebra de linha) e mostram a descrição completa também na dica de tela (tooltip), sem cortar a última linha.
+- Busca com `Ctrl+F` em todas as categorias, cartões com ícone, descrição e o estado Instalado ou Não instalado. Os cartões crescem conforme o texto (com quebra de linha) e mostram a descrição completa também na dica de tela (tooltip), sem cortar a última linha. Clicar em uma categoria limpa a busca, e cartões de ferramentas mostram **Abrir** em vez do texto de comando.
 - Rodapé da barra lateral com o kernel e o init em texto curto (`Kernel ... · SysVinit`), sem repetir `init init`.
 - Clique em um cartão para ver o comando exato. Você pode copiar, cancelar ou executar no Konsole.
 - Tema claro ou escuro conforme o Plasma.
@@ -57,12 +57,12 @@ A Central é feita em Python 3 com PyQt6 (Qt6).
 
 - **Início:** atualizar o sistema, Serviços do Brasil, `kurani-trabalho`, `kurani-financas`, abrir o diagnóstico, instalar o LibreOffice Fresh, trocar de kernel, ativar zram, abrir a recuperação.
 - **Hardware:** driver NVIDIA, Wi-Fi Broadcom, firmwares, kernel atual do backports, kernel LTS, **Kernels e recuperação de boot**, zram, TRIM em SSD.
-- **Aplicativos:** Loja de aplicativos (Discover), atualizar catálogo da Loja, LibreOffice Fresh, **Impressoras e scanners**, codecs, Flatpak com Flathub, atualizar Flatpaks, Steam e Lutris, pacote de jogos, `kurani-extras`, `kurani-devel` e `kurani-design`.
+- **Aplicativos:** Loja de aplicativos (Discover), atualizar catálogo da Loja, LibreOffice Fresh, **Impressoras e scanners**, codecs, Flatpak com Flathub, atualizar Flatpaks, **desenvolvimento web (`kurani-web`)**, **multimídia (`kurani-multimidia`)**, **jogos retrô (`kurani-retrogaming`)**, Steam e Lutris, pacote de jogos, `kurani-extras`, `kurani-devel` e `kurani-design`.
 - **Kernels:** **Kernels e recuperação de boot** lista os kernels instalados, remove versões antigas com segurança e cria uma entrada de reserva no GRUB para o kernel anterior.
 - **Brasil:** app Serviços do Brasil, `kurani-trabalho`, `kurani-financas` e `kurani-cidadao`.
 - **Comunidade:** wallpapers da comunidade (já instalados por padrão; o cartão reinstala).
 - **Sistema:** atualizar, reparar pacotes, limpar cache e pacotes órfãos, regenerar o GRUB, **Fazer backup agora** e **Backups com Timeshift**.
-- **Rede:** Flatpak com Flathub e atualizar Flatpaks.
+- **Rede:** **Redes e infraestrutura (`kurani-redes`)**, Flatpak com Flathub e atualizar Flatpaks.
 - **Diagnóstico:** doctor, serviços, recuperação, ajuda, instalador, logs e sobre.
 
 Alguns comandos que a Central usa:
@@ -88,6 +88,10 @@ Alguns comandos que a Central usa:
 | Finanças | `apt-get install -y kurani-financas` |
 | Cidadania | `apt-get install -y kurani-cidadao` |
 | Jogos | `apt-get install -y kurani-gaming` e `sysctl --system` |
+| Desenvolvimento web | `apt-get install -y kurani-web` (Node, PHP/Composer, Python, Nginx, SQLite e ferramentas web) |
+| Redes e infraestrutura | `apt-get install -y kurani-redes` (Wireshark, nmap, Ansible, OpenSSH, UFW e outras) |
+| Jogos retrô | `apt-get install -y kurani-retrogaming` (RetroArch, Mednafen, ScummVM, DOSBox, MAME e joystick) |
+| Multimídia | `apt-get install -y kurani-multimidia` (mpv, VLC, FFmpeg, Audacity, Kdenlive, OBS, HandBrake e mais) |
 | Wallpapers | `apt-get install -y kurani-wallpapers` (reinstala; já vem por padrão, com os wallpapers novos) |
 | Wallpaper do Plasma no SDDM | `kurani-wallpaper-sync` (copia o wallpaper atual do Plasma para o SDDM Breeze, mantendo a logo) |
 | Migrar 13.4.1 → 26.12 | `kurani-migrate` (corrige o repositório, roda `apt full-upgrade`, garante wallpapers, sincroniza o SDDM e confere a versão, sem reinstalar) |
@@ -114,30 +118,13 @@ Alguns comandos que a Central usa:
 
 Mostra o comando antes de executar. Dá para ver e executar no Konsole, apenas ver o comando ou cancelar. Também aceita `--dry-run` e `--text`, e grava tudo em `/var/log/kurani/central-kurani.log`.
 
-### `kurani-doctor`
-
-Faz uma checagem apenas de leitura do sistema (use `--text` no terminal):
-
-- espaço livre em `/`;
-- APT sem fontes inseguras, com as chaves certas e `apt-get check` passando;
-- backports em prioridade 100 e repositório Kurani em prioridade 600;
-- SysVinit como PID 1 e sem systemd;
-- zram e swap;
-- placa de vídeo e driver em uso, com aviso quando há NVIDIA sem driver;
-- ausência de snapd, programas de e-mail e agenda e coleta de dados;
-- serviços essenciais do SysVinit ativos: `network-manager`, `sddm` e `zramswap`;
-- `elogind` instalado e rodando (sessão, bloqueio, suspensão e hibernação), PipeWire/WirePlumber e Btrfs com Timeshift;
-- tipografia/hinting/DPI do sistema e do padrão de novos utilizadores, além do perfil `~/.config/kdeglobals` do **utilizador ativo** (mostra OK se alinhado, ou avisa se faltam chaves ou se há preferências próprias preservadas).
-
-O relatório do `kurani-doctor` é sanitizado: máscara de MAC, IPv4, caminhos de `/home` e e-mails antes de mostrar ou copiar o texto.
-
 ### `kurani-services`
 
 Mostra os serviços de `/etc/init.d` e permite iniciar, parar, reiniciar ou marcar para subir no boot, sempre mostrando o comando antes.
 
 ### `kurani-help`
 
-Ajuda em português, sem internet, com tópicos sobre Wi-Fi, instalar programas, atualizar o sistema e o kernel, serviços e SysVinit, drivers, zram, instalação no disco e atalhos.
+Ajuda em português, sem internet, com tópicos sobre Wi-Fi, instalar programas, desenvolvimento web, redes, multimídia, retrogaming, atualizar o sistema e o kernel, serviços e SysVinit, drivers, zram, instalação no disco e atalhos.
 
 ### `kurani-welcome`
 
@@ -221,11 +208,21 @@ Todos são instalados pela Central, categoria Brasil, ou com `apt install`.
 - **Wi-Fi Broadcom:** `firmware-brcm80211` já vem na ISO para o Wi-Fi funcionar no sistema ao vivo. A Central instala `firmware-brcm80211`, `dkms` e o `broadcom-sta-dkms` **6.30.223.271-33** baixado do pool oficial do Debian 13 (`http://ftp.de.debian.org/debian/pool/non-free/b/broadcom-sta/broadcom-sta-dkms_6.30.223.271-33_amd64.deb`), porque o DKMS do repositório base está quebrado no Debian 13. Se falhar, usa o `firmware-b43-installer` para placas antigas.
 - **Firmwares extras:** a Central instala os firmwares de Wi-Fi e placas de vídeo mais comuns.
 
-## Jogos: `kurani-gaming`
+## Jogos e retrogaming: `kurani-gaming` e `kurani-retrogaming`
 
 O pacote `kurani-gaming` instala GameMode, MangoHud, GOverlay, vkBasalt, ferramentas Vulkan, Mesa, Wine e `mesa-utils`. Também aplica `vm.max_map_count = 2147483642` em `/etc/sysctl.d/99-kurani-gaming.conf`, necessário para Steam, Lutris e Proton.
 
 A Central instala Steam e Lutris pelo Flatpak. As dicas de uso são `gamemoderun %command%` e `MANGOHUD=1` nas opções de inicialização dos jogos.
+
+O pacote `kurani-retrogaming` traz emuladores do upstream: RetroArch com os núcleos libretro disponíveis no Debian 13 (NES, SNES, Game Boy/Color, GBA, NDS, Virtual Boy e WonderSwan), Mednafen, ScummVM, DOSBox, MAME, `joystick`, `jstest-gtk` e `qjoypad`. Jogos, ROMs e BIOS não acompanham o pacote. A Central tem a ação **Jogos retrô (kurani-retrogaming)**.
+
+## Desenvolvimento web, redes, infraestrutura e multimídia
+
+- **`kurani-web`:** Node.js, npm e TypeScript (`kurani-node`), PHP 8 com Composer e extensões SQLite/MySQL, Nginx, Python 3 com Django, Flask, pip e venv, SQLite, cliente MariaDB/MySQL, HTTPie, jq, curl e git. A Central tem a ação **Desenvolvimento web**.
+- **`kurani-redes`:** Wireshark/tshark, nmap, tcpdump, mtr-tiny, traceroute, bind9-dnsutils, whois, netcat-openbsd, socat, ethtool, bridge-utils, sshfs, Ansible, OpenSSH (cliente e servidor), tmux, UFW/Gufw, iperf3, curl, rsync e wget. A Central tem a ação **Redes e infraestrutura**, na categoria Rede.
+- **`kurani-multimidia`:** mpv, VLC, FFmpeg, plugins GStreamer (bad/ugly/good/libav/alsa/PipeWire), Audacity, OpenShot, Kdenlive, OBS Studio, HandBrake, yt-dlp, MKVToolNix, Kid3, Picard e EasyTAG. A Central tem a ação **Multimídia**.
+
+Todos usam pacotes do upstream (Devuan/Debian) e podem ser instalados pela Central ou com `apt install`.
 
 ## Kernels
 
@@ -295,6 +292,10 @@ Os pacotes do repositório:
 - `kurani-vscodium`: VSCodium (pacote `codium`, licença MIT), com Git, vindo do repositório oficial do VSCodium configurado pelo `kurani-repo`;
 - `kurani-vscode`: Visual Studio Code oficial (pacote `code`), com Git, vindo do repositório oficial da Microsoft configurado pelo `kurani-repo`;
 - `kurani-programacao`: junta kurani-devel, compiladores, Rust, Node.js, Go, Python e Java;
+- `kurani-web`: desenvolvimento web com Node.js, PHP/Composer, Python, Nginx, SQLite e ferramentas;
+- `kurani-redes`: redes e infraestrutura com Wireshark, nmap, Ansible, OpenSSH, UFW e outras;
+- `kurani-retrogaming`: RetroArch, núcleos libretro, Mednafen, ScummVM, DOSBox, MAME e joystick;
+- `kurani-multimidia`: mpv, VLC, FFmpeg, Audacity, Kdenlive, OBS Studio, HandBrake, yt-dlp e outros;
 - `kurani-editores`: Neovim, micro, Vim, source-highlight e Kate;
 - `kurani-design`: GIMP, Inkscape, Krita, Blender, Kdenlive e OBS Studio;
 - `kurani-rescue`: ferramentas de recuperação;
@@ -307,7 +308,7 @@ Todos podem ser instalados pela Central ou com `apt install`.
 
 - O sistema aparece como Kurani em `motd`, `issue`, `lsb-release`, `os-release`, GRUB, Calamares, Central, boas-vindas e fastfetch. O `os-release` usa `ID=kurani` e `ID_LIKE="devuan debian"` para os scripts continuarem funcionando.
 - Os arquivos de identidade pertencem ao pacote `kurani-base-config` e usam `dpkg-divert` sobre os originais do `base-files`.
-- O `fastfetch` mostra a logo do Kurani à esquerda e as informações do sistema à direita: sistema, máquina, kernel, tempo ligado, pacotes, shell, tela, desktop, janelas, tema, ícones, fonte, terminal, CPU, GPU, memória, swap, disco, IP local, bateria, idioma e cores. O ASCII é compacto (até 24 colunas), sem espaços sobrando no fim das linhas, com margens curtas e cores de baixo brilho para caber em janelas estreitas.
+- O `fastfetch` mostra a logo do Kurani à esquerda e as informações do sistema à direita: sistema, máquina, kernel, tempo ligado, pacotes, shell, tela, desktop, janelas, tema, ícones, fonte, terminal, CPU, GPU, memória, swap, disco, IP local, bateria, idioma e cores. O ASCII novo tem 19 linhas (até 29 colunas visíveis), com o prefixo `$1` em cada linha para aplicar o azul-marinho, sem espaços sobrando no fim das linhas, com margens curtas e cores de baixo brilho para caber em janelas estreitas.
 - O contraste discreto dos temas Breeze e Breeze Dark (`[ContrastEffect]` no `plasmarc`, contraste 0,38) ajuda a ler as legendas dos ícones da Área de Trabalho sobre papéis de parede claros. O Plasma já desenha o rótulo em branco com sombra; os wallpapers **Kurani Calma** reforçam a leitura com uma zona calma (gradiente inferior e vinheta suave no canto dos ícones).
 - O KDE Plasma fica nos padrões do Breeze. As mudanças visuais são a logo do Kurani no menu Iniciar e na tela de login do SDDM, e o papel de parede padrão `kurani-christian-costa.jpg` no Plasma e no SDDM. A logo e o papel de parede entram como patch nos próprios temas Breeze e Breeze Dark (arquivos `start-here*` com a logo simbólica e os arquivos de padrões do tema, com `dpkg-divert`), sem criar um tema de ícones separado. O único perfil visual extra é o do Konsole (baixo brilho e margem), para leitura confortável no terminal.
 - O GRUB usa o tema minimalista **Kurani**: o wallpaper padrão `kurani-christian-costa.jpg` escurecido, letreiro Kurani branco, fonte DejaVu, menu com painel translúcido e item selecionado em dourado, contagem regressiva e dicas de teclado. O tema fica em `/boot/grub/themes/kurani` e também é usado no menu da ISO ao vivo; se o vídeo não suportar `gfxterm`, o GRUB cai no menu de texto. O `99-kurani-branding.cfg` liga o tema e ajusta `GRUB_TIMEOUT=5`, `GRUB_TIMEOUT_STYLE=menu`, `GRUB_GFXMODE` (1920x1080, 1366x768, 1024x768, auto), `GRUB_GFXPAYLOAD_LINUX=keep` e `GRUB_DISABLE_OS_PROBER=false` para mostrar outros sistemas.
@@ -335,7 +336,7 @@ Todos podem ser instalados pela Central ou com `apt install`.
 
 ## Repositório e proteção do sistema
 
-- O repositório fica em `https://floatingskies.github.io/kurani-next/debian`, com assinatura própria. Detalhes em [repositorio-apt.md](repositorio-apt.md).
+- O repositório fica em `https://floatingskies.github.io/kurani/debian`, com assinatura própria. Detalhes em [repositorio-apt.md](repositorio-apt.md).
 - O `kurani-apt-guard` bloqueia instalar systemd ou snap, e bloqueia remover partes essenciais do sistema, como `sysvinit-core`, `eudev`, `elogind` e os pacotes do Kurani. Para permitir de propósito, use `KURANI_ALLOW_BREAK=1`. O `verify-repo.sh` testa esses bloqueios e a liberação de pacotes normais.
 - O `kurani-repo` configura a fonte assinada e a prioridade 600 dos pacotes do Kurani.
 - Alguns programas do Devuan são recompilados com patches do Kurani e ganham a versão `+kurani1`. Hoje são o nano e o fastfetch. O critério para voltar ao upstream está em `upstream/README.md`.

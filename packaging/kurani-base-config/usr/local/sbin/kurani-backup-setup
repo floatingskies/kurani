@@ -1,5 +1,5 @@
 #!/bin/sh
-# Kurani (kurani-next) - kurani-backup-setup
+# Kurani - kurani-backup-setup
 # ---------------------------------------------------------------------------
 # Configura o Timeshift de forma automatica no sistema instalado:
 #  - raiz Btrfs com subvolumes @ e @home: snapshots nativos (btrfs_mode=true);

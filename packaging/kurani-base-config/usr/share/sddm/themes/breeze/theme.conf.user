@@ -1,4 +1,4 @@
-# Kurani (kurani-next) - tema Breeze do SDDM com a logo e o papel de parede do Kurani.
+# Kurani - tema Breeze do SDDM com a logo e o papel de parede do Kurani.
 [General]
 logo=/usr/share/pixmaps/kurani-logo.png
 showlogo=true

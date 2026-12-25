@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kurani (kurani-next) - kurani-doctor
+# Kurani - kurani-doctor
 # ---------------------------------------------------------------------------
 # Diagnóstico local, somente leitura (não altera nada).
 # Verifica:
@@ -189,10 +189,10 @@ if [ -f /etc/apt/sources.list ] || ls /etc/apt/sources.list.d/*.list >/dev/null 
 else
     fail "Nenhuma lista de repositórios APT encontrada."
 fi
-if [ -f /etc/apt/sources.list.d/kurani.list ] && grep -q 'floatingskies\.github\.io/kurani/debian' /etc/apt/sources.list.d/kurani.list 2>/dev/null; then
-    fail "Repositório Kurani aponta para o endereço antigo .../kurani/debian (404). Use a ação Repositório Kurani na Central ou kurani-update."
+if [ -f /etc/apt/sources.list.d/kurani.list ] && grep -q 'floatingskies\.github\.io/kurani-.*/debian' /etc/apt/sources.list.d/kurani.list 2>/dev/null; then
+    fail "Repositório Kurani aponta para o endereço antigo com sufixo no caminho (404). Use a ação Repositório Kurani na Central ou kurani-update."
 else
-    ok "Repositório Kurani com o endereço oficial (.../kurani-next/debian)."
+    ok "Repositório Kurani com o endereço oficial (.../kurani/debian)."
 fi
 if ls /etc/apt/trusted.gpg.d/*.asc /etc/apt/trusted.gpg.d/*.gpg /usr/share/keyrings/*.gpg >/dev/null 2>&1; then
     ok "APT: chaveiros de assinatura presentes."
@@ -374,7 +374,7 @@ fi
 
 # --- Saída: sugestões de correção para cada problema detectado ---
 collect_fixes() {
-    local line svc bloat
+    local svc bloat
     # Versao
     if printf '%s\n' "$OUT" | grep -qE '^\[ (AVISO|FALHA) \] Versao do Kurani: [0-9]'; then
         add_fix "Migrar o Kurani para a 26.12 sem reinstalar" "/usr/local/bin/kurani-migrate"
@@ -416,7 +416,7 @@ collect_fixes() {
         add_fix "Restaurar as listas de repositórios do sistema" "apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --reinstall kurani-repo"
     fi
     if printf '%s\n' "$OUT" | grep -q 'Repositório Kurani aponta para o endereço antigo'; then
-        add_fix "Corrigir o endereço do repositório Kurani (404)" "sed -i 's#floatingskies\\.github\\.io/kurani/debian#floatingskies.github.io/kurani-next/debian#g' /etc/apt/sources.list.d/kurani.list && apt-get update"
+        add_fix "Corrigir o endereço do repositório Kurani (404)" "sed -i 's#floatingskies\\.github\\.io/kurani-.*/debian#floatingskies.github.io/kurani/debian#g' /etc/apt/sources.list.d/kurani.list && apt-get update"
     fi
     if printf '%s\n' "$OUT" | grep -q 'nenhum chaveiro de assinatura'; then
         add_fix "Reinstalar a chave e a lista assinada do repositório Kurani" "apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --reinstall kurani-archive-keyring kurani-repo"

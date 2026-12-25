@@ -1,4 +1,4 @@
-# Kurani (kurani-next) - Lista enxuta de pacotes APT
+# Kurani - Lista enxuta de pacotes APT
 # Base: Devuan Excalibur (Debian 13 Trixie) com SysVinit, eudev e elogind.
 # SEM systemd: não inclua systemd, systemd-sysv, systemd-resolved ou libpam-systemd.
 # A instalação usa --no-install-recommends para evitar bloat.

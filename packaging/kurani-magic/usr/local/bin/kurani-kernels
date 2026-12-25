@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Kurani (kurani-next) - kurani-kernels
+Kurani - kurani-kernels
 =====================================================================
 Gerencia os kernels instalados no Kurani:
   - lista os kernels instalados e marca o kernel em uso;

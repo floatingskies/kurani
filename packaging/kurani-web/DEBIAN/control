@@ -1,0 +1,14 @@
+Package: kurani-web
+Version: 26.12
+Architecture: all
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 1
+Depends: kurani-node, php-cli, php-sqlite3, php-mysql, php-curl, php-mbstring, composer, nginx, sqlite3, python3-full, python3-pip, python3-venv, python3-django, python3-flask, httpie, jq, curl, git, mariadb-client
+Section: metapackages
+Priority: optional
+Description: Desenvolvimento web no Kurani: Node, PHP, Python e banco (metapacote)
+ Reune o ambiente de desenvolvimento web com pacotes do upstream:
+ Node.js, npm e TypeScript (kurani-node), PHP 8 com Composer e extensoes
+ SQLite/MySQL, Nginx, Python 3 com Django, Flask, pip e venv, SQLite,
+ cliente MariaDB/MySQL, HTTPie, jq, curl e git. Para editar, instale o
+ VSCodium ou VS Code pela Central; o PostgreSQL fica disponivel no APT.

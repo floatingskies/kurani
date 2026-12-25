@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kurani (kurani-next) - kurani-audio
+# Kurani - kurani-audio
 # ---------------------------------------------------------------------------
 # Inicia o som do Kurani sem systemd: PipeWire, WirePlumber (gerenciador de
 # sessao) e PipeWire-Pulse (compativel com aplicativos PulseAudio).

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Kurani (kurani-next) - kurani-updates-daemon
+# Kurani - kurani-updates-daemon
 # Chamado pelo servico SysVinit /etc/init.d/kurani-updates. Espera
 # INITIAL_DELAY segundos depois do boot, roda kurani-updates-run e repete a
 # cada CHECK_INTERVAL segundos (config em /etc/default/kurani-updates).

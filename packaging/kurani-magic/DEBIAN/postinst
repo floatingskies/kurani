@@ -1,5 +1,5 @@
 #!/bin/sh
-# Kurani (kurani-next) - postinst do kurani-magic
+# Kurani - postinst do kurani-magic
 # Cria /var/log/kurani com escrita para root e para o grupo adm (o primeiro
 # usuario do sistema costuma estar em adm), evitando erros de permissao.
 set -e

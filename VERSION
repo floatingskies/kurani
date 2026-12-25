@@ -1,4 +1,4 @@
-# Kurani (kurani-next) - Plano de versoes
+# Kurani - Plano de versoes
 # A versao atual e a 26.12.
 # (Os pacotes .deb usam Version: 26.12 nesta serie.)
 KURANI_VERSION="26.12"

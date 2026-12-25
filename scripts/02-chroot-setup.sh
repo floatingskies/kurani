@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kurani (kurani-next) - 02-chroot-setup.sh
+# Kurani - 02-chroot-setup.sh
 # ---------------------------------------------------------------------------
 # Entra no chroot e:
 #   - monta /proc, /sys, /dev, /dev/pts e /run
@@ -131,7 +131,7 @@ log "Validando o repositorio APT do Kurani (lista + chave assinada)..."
     || die "Chave do repositorio do Kurani ausente no ISO."
 grep -q 'signed-by=/usr/share/keyrings/kurani-archive-keyring.gpg' "$CHROOT_DIR/etc/apt/sources.list.d/kurani.list" \
     || die "kurani.list sem signed-by da chave do Kurani."
-grep -q 'floatingskies.github.io/kurani-next/debian' "$CHROOT_DIR/etc/apt/sources.list.d/kurani.list" \
+grep -q 'floatingskies.github.io/kurani/debian' "$CHROOT_DIR/etc/apt/sources.list.d/kurani.list" \
     || die "kurani.list sem a URL do repositorio oficial."
 [ -s "$CHROOT_DIR/etc/apt/preferences.d/99-kurani-repo" ] \
     || die "Pinning do repositorio do Kurani ausente no ISO."

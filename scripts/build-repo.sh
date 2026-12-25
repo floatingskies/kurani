@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kurani (kurani-next) - build-repo.sh
+# Kurani - build-repo.sh
 # ---------------------------------------------------------------------------
 # Constrói o repositório APT do Kurani (mini-PPA) em uma árvore de diretório
 # pronta para o GitHub Pages:
@@ -35,7 +35,7 @@ fi
 SUITE="excalibur"
 COMP="main"
 ARCH="amd64"
-BASE_URL="https://floatingskies.github.io/kurani-next"
+BASE_URL="https://floatingskies.github.io/kurani"
 
 log()  { printf '\033[1;34m[kurani-repo]\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[kurani-repo]\033[0m %s\n' "$*"; }
@@ -146,7 +146,7 @@ log "Gerando packages.manifest, backports.policy e SHA256SUMS..."
 awk '/^Package: /{p=$2} /^Version: /{v=$2} /^Architecture: /{a=$2; if (p!="" && v!="" && a!="") {printf "%s\t%s\t%s\n", p, v, a; p=v=a=""}}' \
     "$DIST/$COMP/binary-$ARCH/Packages" | LC_ALL=C sort -u > "$OUT_DIR/packages.manifest"
 {
-    echo "# Kurani (kurani-next) - Politica de repositorios, pinning e backports"
+    echo "# Kurani - Politica de repositorios, pinning e backports"
     echo "# Gerado em: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
     echo "# Suite: $SUITE | Componente: $COMP | Arquitetura: $ARCH"
     echo
@@ -173,7 +173,7 @@ cat > "$OUT_DIR/index.html" <<EOF
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kurani APT Repository</title>
 <style>body{font-family:sans-serif;max-width:56rem;margin:2rem auto;padding:0 1rem;line-height:1.55;color:#1b2a38}h1,h2{color:#14324a}code,pre{background:#eef3f8;padding:.15rem .35rem;border-radius:4px}pre{padding:.8rem;overflow:auto}a{color:#1f5f8b}table{border-collapse:collapse;width:100%;margin:.5rem 0}td,th{border-bottom:1px solid #d9e2ea;padding:.35rem .5rem;text-align:left}.badge{display:inline-block;background:#1f6f9e;color:#fff;border-radius:4px;padding:.1rem .5rem;font-size:.8rem}</style></head>
 <body>
-<h1>Repositório APT do Kurani (kurani-next)</h1>
+<h1>Repositório APT do Kurani</h1>
 <p><strong>Kurani</strong> — distribuição brasileira, tradicional e leve, baseada no Devuan Excalibur (Debian 13 Trixie sem systemd, SysVinit, KDE Plasma 6). Trabalha junto com o upstream: pacotes próprios + rebuilds de pacotes upstream com patches (<code>+kuraniN</code>).</p>
 <p><span class="badge">$([ "$SIGNED" -eq 1 ] && echo "Assinado (InRelease/Release.gpg)" || echo "NÃO assinado")</span> Suíte <code>$SUITE</code> &middot; Componente <code>$COMP</code> &middot; Arquitetura <code>$ARCH</code> &middot; <code>Acquire-By-Hash: yes</code></p>
 <h2>Como usar</h2>
@@ -215,7 +215,7 @@ $PKG_ROWS
 <li><a href="debian/dists/$SUITE/InRelease">debian/dists/$SUITE/InRelease</a> &middot; <a href="debian/dists/$SUITE/Release">Release</a> &middot; <a href="debian/dists/$SUITE/Release.gpg">Release.gpg</a></li>
 <li><a href="debian/dists/$SUITE/$COMP/binary-$ARCH/Packages">Packages</a> &middot; <a href="debian/dists/$SUITE/$COMP/binary-$ARCH/Packages.gz">Packages.gz</a> &middot; <a href="debian/dists/$SUITE/$COMP/binary-$ARCH/Packages.bz2">Packages.bz2</a></li>
 </ul>
-<p>Repositório: <a href="https://github.com/floatingskies/kurani-next">github.com/floatingskies/kurani-next</a></p>
+<p>Repositório: <a href="https://github.com/floatingskies/kurani">github.com/floatingskies/kurani</a></p>
 </body></html>
 EOF
 

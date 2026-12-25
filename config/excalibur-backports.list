@@ -1,4 +1,4 @@
-# Kurani (kurani-next) - Devuan Backports do Excalibur (base Trixie)
+# Kurani - Devuan Backports do Excalibur (base Trixie)
 # Disponível sob demanda (ver config/apt-preferences, prioridade 100).
 # Use com: apt -t excalibur-backports install <pacote>
 deb http://deb.devuan.org/merged excalibur-backports main contrib non-free non-free-firmware

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Kurani (kurani-next) - apt-guard
+# Kurani - apt-guard
 # ---------------------------------------------------------------------------
 # Hook DPkg::Pre-Install-Pkgs. O apt envia uma linha por pacote:
 #   <pacote> <versao> <arquitetura> <acao>

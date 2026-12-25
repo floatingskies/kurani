@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kurani (kurani-next) - 03-build-iso.sh
+# Kurani - 03-build-iso.sh
 # ---------------------------------------------------------------------------
 # Gera a ISO híbrida (BIOS + UEFI) do Kurani (Devuan Excalibur + SysVinit):
 #   - Limpeza final rigorosa do chroot antes do SquashFS
@@ -101,7 +101,7 @@ log "Manifest: $(wc -l < "$DIST_DIR/packages.manifest") pacotes."
 # --- Política de backports (documentada e verificável) ---
 log "Gerando backports.policy..."
 {
-    echo "# Kurani (kurani-next) - Política de repositórios e backports"
+    echo "# Kurani - Política de repositórios e backports"
     echo "# Base: Devuan Excalibur (Debian 13 Trixie), SysVinit, sem systemd"
     echo "# Gerado em: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
     echo
@@ -140,7 +140,7 @@ log "SquashFS: $(du -h "$ISO_DIR/live/filesystem.squashfs" | cut -f1)"
 cp "$VMLINUZ" "$ISO_DIR/live/vmlinuz"
 cp "$INITRD"  "$ISO_DIR/live/initrd.img"
 printf 'Kurani 26.12 - Devuan Excalibur (Debian 13) - SysVinit - KDE Plasma 6\n' > "$ISO_DIR/.disk/info"
-printf 'kurani-next\n' > "$ISO_DIR/.disk/base_installable"
+printf 'kurani\n' > "$ISO_DIR/.disk/base_installable"
 
 # --- Configuração do GRUB (BIOS + UEFI) ---
 # Tema minimalista do Kurani (wallpaper padrao escurecido + destaque dourado).
@@ -150,7 +150,7 @@ if [ -d "$KURANI_THEME_SRC" ]; then
     cp -a "$KURANI_THEME_SRC" "$ISO_DIR/boot/grub/themes/"
 fi
 cat > "$ISO_DIR/boot/grub/grub.cfg" <<'EOF'
-# Kurani (kurani-next) - menu de boot da ISO Live
+# Kurani - menu de boot da ISO Live
 # Base: Devuan Excalibur (Debian Trixie) com SysVinit (sem systemd).
 # live-config-sysvinit cria o usuário live "kurani" durante o boot.
 set default=0
@@ -165,7 +165,7 @@ terminal_output gfxterm
 set theme=($root)/boot/grub/themes/kurani/theme.txt
 export theme
 
-menuentry "Kurani Live (kurani-next) — iniciar" --class kurani --class linux {
+menuentry "Kurani Live (kurani) — iniciar" --class kurani --class linux {
     linux /live/vmlinuz boot=live components username=kurani quiet splash nowatchdog zswap.enabled=0
     initrd /live/initrd.img
 }

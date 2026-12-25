@@ -8,11 +8,11 @@ Para o `dpkg`, `26.12` é mais nova que `13.4.1`. O repositório oficial do Kura
 
 Faça um backup antes, se puder (Timeshift ou cópia dos arquivos importantes).
 
-1. Confira e corrija o endereço do repositório. Instalações antigas ainda podem apontar para `.../kurani/debian`, que dá erro 404:
+1. Confira e corrija o endereço do repositório. Instalações antigas ainda podem apontar para um endereço com sufixo no caminho (ex.: `.../kurani-old/debian`), que dá erro 404:
 
 ```bash
 grep floatingskies /etc/apt/sources.list.d/kurani.list
-sudo sed -i 's#floatingskies\.github\.io/kurani/debian#floatingskies.github.io/kurani-next/debian#g' /etc/apt/sources.list.d/kurani.list
+sudo sed -i 's#floatingskies\.github\.io/kurani-.*/debian#floatingskies.github.io/kurani/debian#g' /etc/apt/sources.list.d/kurani.list
 ```
 
 Se o arquivo `/etc/apt/sources.list.d/kurani.list` ou a chave `/usr/share/keyrings/kurani-archive-keyring.gpg` não existirem, restaure os dois (ou use a Central > Sistema > Repositório Kurani):

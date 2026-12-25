@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kurani (kurani-next) - kurani-desktop-sync
+# Kurani - kurani-desktop-sync
 # ---------------------------------------------------------------------------
 # Mantem os icones e o instalador dinamicos:
 #   - no sistema Live (ISO): garante o atalho e o menu "Instalar Kurani";

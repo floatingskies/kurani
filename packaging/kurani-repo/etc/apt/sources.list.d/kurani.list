@@ -1,3 +1,3 @@
-# Kurani (kurani-next) - repositório APT oficial (GitHub Pages, assinado)
+# Kurani - repositório APT oficial (GitHub Pages, assinado)
 # Chave: /usr/share/keyrings/kurani-archive-keyring.gpg (pacote kurani-archive-keyring)
-deb [signed-by=/usr/share/keyrings/kurani-archive-keyring.gpg] https://floatingskies.github.io/kurani-next/debian excalibur main
+deb [signed-by=/usr/share/keyrings/kurani-archive-keyring.gpg] https://floatingskies.github.io/kurani/debian excalibur main

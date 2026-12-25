@@ -62,11 +62,20 @@ São gerados por `scripts/make-local-pkgs.sh` com `dpkg-deb`. O build instala es
 
 ### Metapacotes
 
-`kurani-desktop`, `kurani-extras`, `kurani-gaming`, `kurani-devel`, `kurani-design`, `kurani-rescue`, `kurani-trabalho`, `kurani-financas`, `kurani-cidadao`, `kurani-compiladores`, `kurani-rust`, `kurani-node`, `kurani-go`, `kurani-java`, `kurani-python`, `kurani-vscodium`, `kurani-vscode`, `kurani-programacao` e `kurani-editores`. Eles só declaram dependências e ficam no repositório; `kurani-desktop` também depende de `kurani-brasil`, da Loja Discover (`plasma-discover`), de `packagekit-tools`, de `kde-config-updates` e dos ícones do AppStream.
+`kurani-desktop`, `kurani-extras`, `kurani-gaming`, `kurani-devel`, `kurani-design`, `kurani-rescue`, `kurani-trabalho`, `kurani-financas`, `kurani-cidadao`, `kurani-compiladores`, `kurani-rust`, `kurani-node`, `kurani-go`, `kurani-java`, `kurani-python`, `kurani-vscodium`, `kurani-vscode`, `kurani-programacao`, `kurani-editores`, `kurani-web`, `kurani-redes`, `kurani-retrogaming` e `kurani-multimidia`. Eles só declaram dependências e ficam no repositório; `kurani-desktop` também depende de `kurani-brasil`, da Loja Discover (`plasma-discover`), de `packagekit-tools`, de `kde-config-updates` e dos ícones do AppStream.
 
 O pacote `kurani-repo` adiciona também os repositórios oficiais do VSCodium (`https://repo.vscodium.dev/deb`, chave `/usr/share/keyrings/vscodium.gpg`) e do VS Code (`https://packages.microsoft.com/repos/code`, chave `/usr/share/keyrings/microsoft-vscode.gpg`). Assim `codium`, `code` e os metapacotes `kurani-vscodium`/`kurani-vscode` instalam direto do upstream, com atualizações pelo APT, sem os `.deb` grandes no `gh-pages` do Kurani.
 
 O desktop usa somente a sessão X11 (`plasmax11.desktop`) com `kwin-x11`. O `kurani-base-config` desvia e remove `/usr/share/wayland-sessions/plasma.desktop`, então o SDDM não oferece a sessão Wayland.
+
+### Metapacotes de web, redes, retrogaming e multimídia
+
+- `kurani-web`: `kurani-node`, PHP 8 (`php-cli`, `php-sqlite3`, `php-mysql`, `php-curl`, `php-mbstring`), Composer, Nginx, Python 3 com Django/Flask/pip/venv, SQLite, cliente MariaDB, HTTPie, jq, curl e git.
+- `kurani-redes`: Wireshark, tshark, nmap, tcpdump, mtr-tiny, traceroute, bind9-dnsutils, whois, netcat-openbsd, socat, ethtool, bridge-utils, sshfs, Ansible, OpenSSH (cliente e servidor), tmux, UFW, Gufw, iperf3, curl, rsync e wget.
+- `kurani-retrogaming`: RetroArch, `libretro-core-info`, núcleos libretro (Nestopia, bsnes-mercury, mGBA, Gambatte, DeSmuME, Beetle VB e WonderSwan), DOSBox, ScummVM, Mednafen, MAME, `joystick`, `jstest-gtk` e `qjoypad`.
+- `kurani-multimidia`: mpv, VLC, FFmpeg, plugins GStreamer, Audacity, Kdenlive, OBS Studio, HandBrake, yt-dlp, MKVToolNix, Kid3, Picard, EasyTAG e OpenShot.
+
+Os quatro são instalados pela Central (Aplicativos, ou Rede no caso do `kurani-redes`) e não entram na ISO padrão.
 
 ### `kurani-archive-keyring`
 

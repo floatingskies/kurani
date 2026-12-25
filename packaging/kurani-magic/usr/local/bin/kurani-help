@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Kurani (kurani-next) - kurani-help
+# Kurani - kurani-help
 # ---------------------------------------------------------------------------
 # Ajuda do Kurani 26.12: guia rapido em PT-BR, sem internet.
 # Interface moderna em Python 3 + Qt6 (PyQt6), com barra lateral de assuntos,
@@ -9,7 +9,7 @@
 # Uso:
 #   kurani-help                 (interface grafica; cai para texto sem display)
 #   kurani-help --text          (imprime todos os assuntos)
-#   kurani-help --die-run TOPIC (imprime um assunto)
+#   kurani-help --text --topic TOPIC (imprime um assunto)
 #   kurani-help --dry-run       (lista os assuntos sem abrir janela)
 #   kurani-help --version
 # ---------------------------------------------------------------------------
@@ -100,8 +100,11 @@ apt search palavra-chave</pre>
 (LibreOffice Fresh 26.x, GIMP, Inkscape, Krita, Blender, Kdenlive, OBS Studio e
 ferramentas de desenvolvimento).</li>
 <li><b>Metapacotes:</b> <code>kurani-gaming</code> (jogos),
-<code>kurani-devel</code> (desenvolvimento), <code>kurani-design</code>
-(design), <code>kurani-rescue</code> (recuperação).</li>
+<code>kurani-retrogaming</code> (jogos retrô), <code>kurani-multimidia</code>
+(áudio e vídeo), <code>kurani-web</code> (desenvolvimento web),
+<code>kurani-redes</code> (redes e infraestrutura), <code>kurani-devel</code>
+(desenvolvimento), <code>kurani-design</code> (design) e
+<code>kurani-rescue</code> (recuperação).</li>
 <li><b>Flatpak</b> (aplicativos universais):</li>
 </ul>
 <pre>sudo apt install flatpak
@@ -128,6 +131,38 @@ sem os <code>.deb</code> grandes no repositório do Kurani.</p>
 <p>Programas já incluídos: Firefox, Discover (loja), Dolphin (arquivos),
 Konsole (terminal), Kate (texto), Okular (PDF), Ark (zip), calculadora,
 visualizador de imagens e utilitários KDE.</p>
+"""),
+    ("extras", "Web, redes, multimídia e retrogaming", """\
+<h2>Desenvolvimento web, redes, multimídia e retrogaming</h2>
+<p>Esses quatro metapacotes trazem programas do upstream (Devuan/Debian) e
+ficam na Central Kurani &gt; Aplicativos (ou &gt; Rede, no caso de
+<code>kurani-redes</code>):</p>
+<ul>
+<li><b>Desenvolvimento web &mdash; <code>kurani-web</code>:</b> Node.js, npm e
+TypeScript, PHP 8 com Composer, Nginx, Python 3 com Django, Flask, pip e venv,
+SQLite, cliente MariaDB/MySQL, HTTPie, jq, curl e git.</li>
+<li><b>Redes e infraestrutura &mdash; <code>kurani-redes</code>:</b>
+Wireshark e tshark, nmap, tcpdump, mtr-tiny, traceroute, bind9-dnsutils,
+whois, netcat-openbsd, socat, ethtool, bridge-utils, sshfs, Ansible,
+OpenSSH (cliente e servidor), tmux, UFW/Gufw, iperf3, curl, rsync e wget.</li>
+<li><b>Multimídia &mdash; <code>kurani-multimidia</code>:</b> mpv, VLC,
+FFmpeg, plugins GStreamer, Audacity, OpenShot, Kdenlive, OBS Studio,
+HandBrake, yt-dlp, MKVToolNix, Kid3, Picard e EasyTAG.</li>
+<li><b>Retrogaming &mdash; <code>kurani-retrogaming</code>:</b> RetroArch com
+núcleos libretro (NES, SNES, Game Boy/Color, GBA, NDS, Virtual Boy e
+WonderSwan), Mednafen, ScummVM, DOSBox, MAME, joystick e JSTest-GTK.</li>
+</ul>
+<pre>sudo apt update
+sudo apt install kurani-web
+sudo apt install kurani-redes
+sudo apt install kurani-multimidia
+sudo apt install kurani-retrogaming</pre>
+<p>No terminal, abra <code>retroarch</code>, <code>scummvm</code>,
+<code>dosbox</code> ou <code>mednafen</code>. O <code>kurani-retrogaming</code>
+não inclui jogos, ROMs nem BIOS; coloque-os nas pastas do RetroArch. Para
+capturar pacotes no Wireshark, adicione seu usuário ao grupo
+<code>wireshark</code> e saia da sessão. O Nginx é iniciado por
+<code>/etc/init.d/nginx start</code> (SysVinit, sem systemd).</p>
 """),
     ("update", "Atualizar sistema e kernel", """\
 <h2>Atualizar o sistema e o kernel</h2>
@@ -174,7 +209,7 @@ Depois do kernel novo, reinicie o computador.</p>
 <p>Quem já tem o Kurani 13.4.1 instalado atualiza pelo próprio APT, mantendo
 arquivos, programas e configurações.</p>
 <pre>grep floatingskies /etc/apt/sources.list.d/kurani.list
-sudo sed -i 's#floatingskies.github.io/kurani/debian#floatingskies.github.io/kurani-next/debian#g' /etc/apt/sources.list.d/kurani.list
+sudo sed -i 's#floatingskies.github.io/kurani-.*/debian#floatingskies.github.io/kurani/debian#g' /etc/apt/sources.list.d/kurani.list
 sudo apt update
 sudo apt full-upgrade -y
 sudo kurani-migrate</pre>
@@ -217,6 +252,10 @@ GOverlay, vkBasalt, Vulkan/Mesa, Wine) e o sysctl
 <code>vm.max_map_count=2147483642</code>. Para Steam/Lutris, use a ação
 <b>Steam e Lutris</b> (Flatpak). Dica: <code>gamemoderun %command%</code> e
 <code>MANGOHUD=1</code> nas opções de inicialização do jogo.</li>
+<li><b>Jogos retrô:</b> Central Kurani &gt; Aplicativos &gt;
+<b>Jogos retrô</b> (<code>kurani-retrogaming</code>: RetroArch, Mednafen,
+ScummVM, DOSBox, MAME e suporte a joystick). Jogos, ROMs e BIOS não
+acompanham o metapacote.</li>
 <li><b>Pouca RAM:</b> zram já vem configurado (50% da RAM com zstd).</li>
 </ul>
 <pre>/etc/init.d/zramswap status

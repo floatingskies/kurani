@@ -1,5 +1,5 @@
 #!/bin/sh
-# Kurani (kurani-next) - pos-instalacao do Calamares
+# Kurani - pos-instalacao do Calamares
 # Executado dentro do chroot do sistema instalado (shellprocess, dontChroot:
 # false). Remove residuos do live, desliga o autologin e reativa os servicos
 # com SysVinit (update-rc.d), sem systemctl.

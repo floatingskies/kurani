@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kurani (kurani-next) - kurani-services
+# Kurani - kurani-services
 # ---------------------------------------------------------------------------
 # Gerenciador simples de serviços SysVinit (substitui "systemctl" para quem
 # está acostumado a clicar). Lista /etc/init.d, mostra o status e permite

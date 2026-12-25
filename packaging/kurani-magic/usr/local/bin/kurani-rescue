@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kurani (kurani-next) - kurani-rescue
+# Kurani - kurani-rescue
 # ---------------------------------------------------------------------------
 # Central de ferramentas de recuperacao e manutencao do Kurani:
 #   GParted, TestDisk/PhotoRec, smartctl, ddrescue/partclone/fsarchiver,

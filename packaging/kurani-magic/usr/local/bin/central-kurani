@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Kurani (kurani-next) - Central Kurani (Qt6 / PyQt6)
+Kurani - Central Kurani (Qt6 / PyQt6)
 =====================================================================
 Nova Central Kurani, reescrita em Python + Qt6 (PyQt6). Interface moderna
 com barra lateral de categorias, busca instantânea, cartões de ação com
@@ -100,11 +100,11 @@ def spawn_detached(args):
 CATEGORIES = [
     ("inicio", "Início", "Ações recomendadas e atalhos rápidos"),
     ("hardware", "Hardware", "Drivers, firmwares, kernels e zram"),
-    ("apps", "Aplicativos", "Escritório, desenvolvimento, design e jogos"),
+    ("apps", "Aplicativos", "Escritório, web, multimídia, design, programação e jogos"),
     ("brasil", "Brasil", "Serviços do Brasil, trabalho, finanças e documentos"),
     ("comunidade", "Comunidade", "Extras da comunidade (wallpapers)"),
     ("sistema", "Sistema", "Atualizações, reparos, limpeza e backups"),
-    ("rede", "Rede", "Flatpak e recursos de rede"),
+    ("rede", "Rede", "Redes, infraestrutura, diagnósticos e Flatpak"),
     ("diagnostico", "Diagnóstico", "Ferramentas do sistema — não requerem sudo"),
 ]
 
@@ -291,6 +291,46 @@ ACTIONS = [
         "badge": "Opcional",
         "pkgs": ["flatpak"],
         "cmd": "command -v flatpak >/dev/null 2>&1 && flatpak update -y || echo \"Flatpak não está instalado.\"",
+    },
+    {
+        "id": "redes",
+        "title": "Redes e infraestrutura (kurani-redes)",
+        "desc": "Metapacote com ferramentas do upstream: Wireshark/tshark, nmap, tcpdump, mtr-tiny, traceroute, bind9-dnsutils, whois, netcat, socat, ethtool, bridge-utils, sshfs, Ansible, OpenSSH (cliente e servidor), tmux, UFW/Gufw, iperf3, curl, rsync e wget.",
+        "cat": "rede",
+        "icon": "network-wired",
+        "badge": "Metapacote",
+        "pkgs": ["kurani-redes"],
+        "cmd": "apt-get update && apt-get install -y kurani-redes && echo \"kurani-redes instalado: Wireshark, nmap, Ansible, OpenSSH, UFW e ferramentas de rede.\"",
+    },
+    {
+        "id": "web",
+        "title": "Desenvolvimento web (kurani-web)",
+        "desc": "Metapacote com programas do upstream: Node.js/npm/TypeScript, PHP 8 + Composer, Nginx, Python (Django, Flask, pip e venv), SQLite, cliente MariaDB/MySQL, HTTPie, jq, curl e git.",
+        "cat": "apps",
+        "icon": "applications-development",
+        "badge": "Metapacote",
+        "pkgs": ["kurani-web"],
+        "cmd": "apt-get update && apt-get install -y kurani-web && echo \"kurani-web instalado: Node, PHP/Composer, Python, Nginx, SQLite e ferramentas web.\"",
+    },
+    {
+        "id": "multimidia",
+        "title": "Multimídia (kurani-multimidia)",
+        "desc": "Metapacote de áudio e vídeo do upstream: mpv, VLC, FFmpeg, plugins GStreamer, Audacity, OpenShot, Kdenlive, OBS Studio, HandBrake, yt-dlp, MKVToolNix, Kid3, Picard e EasyTAG.",
+        "cat": "apps",
+        "icon": "multimedia-video-player",
+        "badge": "Metapacote",
+        "pkgs": ["kurani-multimidia"],
+        "cmd": "apt-get update && apt-get install -y kurani-multimidia && echo \"kurani-multimidia instalado: mpv, VLC, FFmpeg, Audacity, Kdenlive, OBS, HandBrake e mais.\"",
+    },
+    {
+        "id": "retrogaming",
+        "title": "Jogos retrô (kurani-retrogaming)",
+        "desc": "Metapacote de retrogaming com RetroArch e núcleos libretro (NES, SNES, Game Boy/Color, GBA, NDS, Virtual Boy e WonderSwan), Mednafen, ScummVM, DOSBox, MAME, joystick e JSTest-GTK. Jogos, ROMs e BIOS ficam por sua conta.",
+        "cat": "apps",
+        "icon": "applications-games",
+        "badge": "Metapacote",
+        "pkgs": ["kurani-retrogaming"],
+        "cmd": "apt-get update && apt-get install -y kurani-retrogaming && echo \"kurani-retrogaming instalado: abra RetroArch, ScummVM, DOSBox ou Mednafen.\"",
     },
     {
         "id": "jogos",
@@ -484,7 +524,7 @@ ACTIONS = [
         "icon": "system-software-install",
         "badge": "Repositório",
         "pkgs": [],
-        "cmd": "if [ -f /etc/apt/sources.list.d/kurani.list ]; then sed -i 's#floatingskies\\.github\\.io/kurani/debian#floatingskies.github.io/kurani-next/debian#g' /etc/apt/sources.list.d/kurani.list; fi; apt-get update && apt-get install -y --reinstall kurani-archive-keyring kurani-repo && apt-get update && echo \"Repositório Kurani pronto. Use Atualizar o sistema para receber as novidades.\"",
+        "cmd": "if [ -f /etc/apt/sources.list.d/kurani.list ]; then sed -i 's#floatingskies\\.github\\.io/kurani-.*/debian#floatingskies.github.io/kurani/debian#g' /etc/apt/sources.list.d/kurani.list; fi; apt-get update && apt-get install -y --reinstall kurani-archive-keyring kurani-repo && apt-get update && echo \"Repositório Kurani pronto. Use Atualizar o sistema para receber as novidades.\"",
     },
     {
         "id": "clean",
@@ -998,10 +1038,12 @@ def run_gui():
             title.setToolTip(action["title"])
             top.addWidget(title, 1)
 
-            badge = QLabel(action.get("badge", ""))
-            badge.setObjectName("badge")
-            badge.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
-            top.addWidget(badge, 0, Qt.AlignmentFlag.AlignTop)
+            badge_text = action.get("badge", "")
+            if badge_text:
+                badge = QLabel(badge_text)
+                badge.setObjectName("badge")
+                badge.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
+                top.addWidget(badge, 0, Qt.AlignmentFlag.AlignTop)
             layout.addLayout(top)
 
             desc = QLabel(action["desc"])
@@ -1023,9 +1065,13 @@ def run_gui():
                 st.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
                 bottom.addWidget(st)
             bottom.addStretch(1)
-            hint = QLabel("Ver comando e executar")
+            if self.action.get("tool") or self.action.get("internal"):
+                hint = QLabel("Abrir")
+                hint.setToolTip("Clique para abrir")
+            else:
+                hint = QLabel("Ver comando e executar")
+                hint.setToolTip("Clique para ver o comando real antes de executar")
             hint.setObjectName("cardHint")
-            hint.setToolTip("Clique para ver o comando real antes de executar")
             bottom.addWidget(hint)
             layout.addLayout(bottom)
 
@@ -1355,7 +1401,7 @@ def run_gui():
             # Status bar
             bar = QStatusBar()
             self.setStatusBar(bar)
-            bar.showMessage("Pronto. Clique em um cartão para ver o comando exato antes de executar.")
+            bar.showMessage("Pronto. Clique em um cartão para ver o comando ou abrir a ferramenta.")
 
             # Atalhos
             QShortcut(QKeySequence("Ctrl+F"), self, activated=self.focus_search)
@@ -1401,6 +1447,11 @@ def run_gui():
                 return
             item = self.nav.item(row)
             self.current_cat = item.data(Qt.ItemDataRole.UserRole)
+            if self.search.text():
+                self.search.blockSignals(True)
+                self.search.clear()
+                self.search.blockSignals(False)
+                self.search_text = ""
             self.rebuild_cards()
 
         def on_search(self, text):
@@ -1412,25 +1463,27 @@ def run_gui():
             # No sistema instalado, acoes de Live (ex.: instalar) nao aparecem.
             if is_installed_system():
                 acts = [a for a in acts if not a.get("live_only")]
-            if self.current_cat == "inicio" and not self.search_text:
-                acts = [ACTIONS_BY_ID[i] for i in SHORTCUT_IDS if i in ACTIONS_BY_ID and not (is_installed_system() and ACTIONS_BY_ID[i].get("live_only"))]
-            elif self.current_cat != "inicio":
-                acts = [a for a in acts if a["cat"] == self.current_cat]
             if self.search_text:
+                # A busca procura em todas as categorias, mesmo estando em uma
+                # categoria ou na pagina inicial; clicar numa categoria limpa a busca.
                 def match(a):
                     hay = " ".join([
                         a["id"], a["title"], a["desc"], a["cat"],
                         a.get("badge", ""), cmd_for(a),
                     ]).lower()
                     return all(tok in hay for tok in self.search_text.split())
-                acts = [a for a in acts if match(a)]
+                return [a for a in acts if match(a)]
+            if self.current_cat == "inicio":
+                acts = [ACTIONS_BY_ID[i] for i in SHORTCUT_IDS if i in ACTIONS_BY_ID and not (is_installed_system() and ACTIONS_BY_ID[i].get("live_only"))]
+            else:
+                acts = [a for a in acts if a["cat"] == self.current_cat]
             return acts
 
         def update_header(self, count):
             if self.search_text:
                 self.page_title.setText("Busca")
                 self.page_desc.setText(
-                    f"{count} ação(ões) correspondem a “{self.search_text}”."
+                    f"{count} ação(ões) em todas as categorias correspondem a “{self.search_text}”."
                 )
             elif self.current_cat == "inicio":
                 self.page_title.setText("Olá! O que você quer fazer?")

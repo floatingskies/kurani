@@ -1,4 +1,4 @@
-# Kurani (kurani-next) - fundo do SDDM igual ao wallpaper do Plasma.
+# Kurani - fundo do SDDM igual ao wallpaper do Plasma.
 # O observador (kurani-wallpaper-watch) chama apenas o modo --auto, que aceita
 # imagens do proprio usuario ou de /usr/share/backgrounds/kurani e
 # /usr/share/wallpapers. A senha nao e pedida.

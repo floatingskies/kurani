@@ -10,7 +10,7 @@ Com a raiz em Btrfs (`@` e `@home`), o Kurani já configura o **Timeshift** para
 
 | Problema | Motivo provável | O que fazer |
 |----------|-----------------|-------------|
-| `apt update` dá 404 | A lista ainda aponta para `.../kurani/debian` | Corrija o endereço conforme [migracao-26.12.md](migracao-26.12.md) ou use a Central > Sistema > Repositório Kurani |
+| `apt update` dá 404 | A lista ainda aponta para o endereço antigo, com sufixo no caminho | Corrija o endereço conforme [migracao-26.12.md](migracao-26.12.md) ou use a Central > Sistema > Repositório Kurani |
 | `kurani-migrate` não existe | Está rodando na 13.4.1 antiga | Atualize primeiro com `sudo apt update && sudo apt full-upgrade -y`; o comando chega no pacote `kurani-magic` 26.12 |
 | O sistema ainda mostra 13.4.1 depois de atualizar | O DPkg manteve os arquivos de identidade antigos | Rode `sudo kurani-migrate` de novo; ele aplica `/etc/os-release.dpkg-dist` se existir |
 | A tela de login ficou sem fundo | O caminho do `background` não é legível pelo SDDM | `sudo kurani-wallpaper-sync --file /usr/share/backgrounds/kurani/kurani-christian-costa.jpg` |
@@ -25,6 +25,16 @@ Com a raiz em Btrfs (`@` e `@home`), o Kurani já configura o **Timeshift** para
 | Painel com lançador repetido ou relógio fora do padrão | Perfil antigo do Plasma | O Kurani não traz `appletsrc` customizado; remova o lançador extra pelo próprio Plasma e rode `kurani-doctor --text` |
 | Notificações, OSD, bloqueio ou energia falhando | `elogind`, D-Bus ou `pam_elogind` ausente/parado | `/etc/init.d/elogind start`, `/etc/init.d/dbus start`, confira `loginctl` e rode `kurani-doctor --text` |
 | Atalho "Instalar Kurani" aparece no sistema instalado | Um upgrade restaurou o arquivo do menu | O `kurani-desktop-sync` roda no login e oculta o item; para aplicar agora rode `kurani-desktop-sync` |
+
+## Programas extras, web, redes e jogos
+
+| Problema | Motivo provável | O que fazer |
+|----------|-----------------|-------------|
+| O RetroArch não acha jogos ou BIOS | O `kurani-retrogaming` não inclui ROMs nem BIOS | Coloque ROMs e BIOS nas pastas do RetroArch (`~/.config/retroarch/`) ou configure o diretório de ROMs; use a Central > Aplicativos > **Jogos retrô** |
+| O Wireshark não lista interfaces para capturar | O usuário não está no grupo `wireshark` | `sudo usermod -aG wireshark $USER`, saia da sessão e entre de novo |
+| O Nginx não responde | O serviço SysVinit está parado | `/etc/init.d/nginx start` e `update-rc.d nginx defaults` |
+| Falta um programa de web, redes ou multimídia | O metapacote não foi instalado | Central > Aplicativos > **Desenvolvimento web**, **Multimídia** ou **Jogos retrô**; ou Central > Rede > **Redes e infraestrutura** |
+| Vídeo sem som ou sem imagem em um app novo | Faltam plugins GStreamer/codecs | Instale `kurani-multimidia` pela Central > Aplicativos > **Multimídia** |
 
 ## Wi-Fi Broadcom
 

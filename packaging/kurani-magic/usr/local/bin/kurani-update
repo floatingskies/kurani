@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kurani (kurani-next) - kurani-update
+# Kurani - kurani-update
 # ---------------------------------------------------------------------------
 # Atualiza o sistema pelos repositorios oficiais (Devuan/Excalibur, backports
 # e o repositorio assinado do Kurani em /etc/apt/sources.list.d/kurani.list).
@@ -42,7 +42,7 @@ fi
 if [ "$DRY" -eq 1 ]; then
     echo "# Kurani: atualizacao pelos repositorios oficiais"
     echo "test -s /etc/apt/sources.list.d/kurani.list && echo 'Repositorio Kurani presente'"
-    echo "sed -i 's#floatingskies\\.github\\.io/kurani/debian#floatingskies.github.io/kurani-next/debian#g' /etc/apt/sources.list.d/kurani.list"
+    echo "sed -i 's#floatingskies\\.github\\.io/kurani-.*/debian#floatingskies.github.io/kurani/debian#g' /etc/apt/sources.list.d/kurani.list"
     echo "test -s /usr/share/keyrings/kurani-archive-keyring.gpg && echo 'Chave do Kurani presente'"
     for c in "${CMDS[@]}"; do echo "$c"; done
     exit 0
@@ -61,11 +61,11 @@ fi
 
 export DEBIAN_FRONTEND=noninteractive
 
-# Corrige o endereco antigo (404) em sistemas que ainda apontam para
-# https://floatingskies.github.io/kurani/debian.
+# Corrige o endereco antigo (com sufixo no caminho, 404) em sistemas que
+# ainda apontam para outra URL do repositorio Kurani.
 REPO_LIST=/etc/apt/sources.list.d/kurani.list
-if [ -f "$REPO_LIST" ] && grep -q 'floatingskies\.github\.io/kurani/debian' "$REPO_LIST" 2>/dev/null; then
-    sed -i 's#floatingskies\.github\.io/kurani/debian#floatingskies.github.io/kurani-next/debian#g' "$REPO_LIST"
+if [ -f "$REPO_LIST" ] && grep -q 'floatingskies\.github\.io/kurani-.*/debian' "$REPO_LIST" 2>/dev/null; then
+    sed -i 's#floatingskies\.github\.io/kurani-.*/debian#floatingskies.github.io/kurani/debian#g' "$REPO_LIST"
     echo "AVISO: corrigido o endereco antigo do repositorio Kurani em $REPO_LIST." >&2
 fi
 

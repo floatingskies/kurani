@@ -5,7 +5,7 @@
  ## as the line number to go to in that file.
  set colonparsing
 +
-## Kurani (kurani-next): padrões amigáveis para iniciantes
+## Kurani: padrões amigáveis para iniciantes
 +## (números de linha, mouse, autoindentação, softwrap e barra de status)
 +set linenumbers
 +set autoindent

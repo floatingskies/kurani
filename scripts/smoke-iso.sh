@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kurani (kurani-next) - smoke-iso.sh
+# Kurani - smoke-iso.sh
 # ---------------------------------------------------------------------------
 # Smoke test de boot da ISO em QEMU (opcional no CI; precisa de qemu e xorriso).
 #   - Extrai kernel e initrd da ISO

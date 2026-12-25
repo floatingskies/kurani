@@ -1,5 +1,5 @@
 #!/bin/sh
-# Kurani (kurani-next) - kurani-update-notify
+# Kurani - kurani-update-notify
 # ---------------------------------------------------------------------------
 # Le o estado gravado por kurani-updates-run e mostra uma notificacao no
 # Plasma quando ha atualizacoes disponiveis. Roda no login do usuario

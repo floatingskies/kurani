@@ -1,4 +1,4 @@
 # Kurani: logo e site na pagina "Sobre este sistema" do KDE (kinfocenter)
 [General]
 LogoPath=/usr/share/pixmaps/kurani-logo.png
-Website=https://github.com/floatingskies/kurani-next
+Website=https://github.com/floatingskies/kurani

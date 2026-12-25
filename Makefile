@@ -1,4 +1,4 @@
-# Kurani (kurani-next) - Makefile
+# Kurani - Makefile
 # Atalhos para validar, construir, testar, limpar e verificar a ISO.
 
 SHELL       := /bin/bash
@@ -73,5 +73,5 @@ clean:
 
 ## help: mostra os alvos disponíveis
 help:
-	@echo "Kurani (kurani-next) - alvos disponíveis:"
+	@echo "Kurani - alvos disponíveis:"
 	@grep -E '^## ' $(MAKEFILE_LIST) | sed 's/^## /  make /'

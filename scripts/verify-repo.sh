@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kurani (kurani-next) - verify-repo.sh
+# Kurani - verify-repo.sh
 # ---------------------------------------------------------------------------
 # Validações automáticas do repositório (rodam localmente e no CI):
 #   1. Lint estático: bash -n / sh -n, shellcheck (se instalado), YAML
@@ -20,7 +20,7 @@ set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-cd "$REPO_ROOT"
+cd "$REPO_ROOT" || exit 1
 
 ISO_PATH=""
 CHECK_ISO=1
@@ -55,7 +55,7 @@ sec "1. Lint estático"
 while IFS= read -r f; do
     if head -1 "$f" | grep -q 'python'; then continue; fi
     if bash -n "$f" 2>"$TMP/err"; then ok "bash -n: $f"; else fail "bash -n: $f ($(head -1 "$TMP/err"))"; fi
-done < <(find scripts packaging -type f \( -path '*/usr/local/bin/*' -o -name '*.sh' \) | sort)
+done < <(find scripts packaging -type f \( -path '*/usr/local/bin/*' -o -name '*.sh' \) ! -path '*/__pycache__/*' ! -name '*.pyc' | sort)
 
 # --- sintaxe Python (central-kurani e afins) ---
 while IFS= read -r f; do
@@ -66,7 +66,7 @@ while IFS= read -r f; do
             fail "python: $f ($(head -1 "$TMP/err"))"
         fi
     fi
-done < <(find scripts packaging -type f \( -path '*/usr/local/bin/*' -o -name '*.py' \) | sort)
+done < <(find scripts packaging -type f \( -path '*/usr/local/bin/*' -o -name '*.py' \) ! -path '*/__pycache__/*' ! -name '*.pyc' | sort)
 
 # --- sh -n (scripts SysVinit e maintainer scripts) ---
 while IFS= read -r f; do
@@ -75,7 +75,7 @@ done < <(find packaging -type f \( -path '*/etc/init.d/*' -o -path '*/usr/local/
 
 # --- shellcheck (se disponível) ---
 if command -v shellcheck >/dev/null 2>&1; then
-    SC_FILES=$(find scripts packaging -type f \( -path '*/usr/local/bin/*' -o -path '*/usr/local/sbin/*' -o -name '*.sh' -o -path '*/etc/init.d/*' \) ! -name 'verify-repo.sh' | sort | while IFS= read -r f; do head -1 "$f" | grep -q 'python' || printf '%s\n' "$f"; done)
+    SC_FILES=$(find scripts packaging -type f \( -path '*/usr/local/bin/*' -o -path '*/usr/local/sbin/*' -o -name '*.sh' -o -path '*/etc/init.d/*' \) ! -name 'verify-repo.sh' ! -path '*/__pycache__/*' ! -name '*.pyc' | sort | while IFS= read -r f; do head -1 "$f" | grep -q 'python' || printf '%s\n' "$f"; done)
     # shellcheck disable=SC2086
     if shellcheck -S error --shell=bash $SC_FILES >"$TMP/sc" 2>&1; then
         ok "shellcheck: sem erros"
@@ -841,7 +841,7 @@ if grep -q 'kurani-archive-keyring_\*\.deb /tmp/kurani-repo_\*\.deb' scripts/02-
     && grep -q 'for p in kurani-archive-keyring kurani-repo kurani-base-config kurani-magic kurani-calamares' scripts/02-chroot-setup.sh \
     && grep -q '/etc/apt/sources.list.d/kurani.list' scripts/02-chroot-setup.sh \
     && grep -q 'signed-by=/usr/share/keyrings/kurani-archive-keyring.gpg' scripts/02-chroot-setup.sh \
-    && grep -q 'floatingskies.github.io/kurani-next/debian' packaging/kurani-repo/etc/apt/sources.list.d/kurani.list \
+    && grep -q 'floatingskies.github.io/kurani/debian' packaging/kurani-repo/etc/apt/sources.list.d/kurani.list \
     && [ -s packaging/kurani-archive-keyring/usr/share/keyrings/kurani-archive-keyring.gpg ] \
     && [ -x packaging/kurani-repo/DEBIAN/postinst ] && grep -q 'apt-get update' packaging/kurani-repo/DEBIAN/postinst \
     && [ -s packaging/kurani-repo/DEBIAN/conffiles ] && grep -q '^/etc/apt/sources.list.d/kurani.list$' packaging/kurani-repo/DEBIAN/conffiles; then
@@ -851,13 +851,14 @@ else
 fi
 if [ -x packaging/kurani-magic/usr/local/bin/kurani-update ] \
     && grep -qF '/kurani/debian' packaging/kurani-repo/DEBIAN/postinst \
-    && grep -qF '/kurani-next/debian' packaging/kurani-repo/DEBIAN/postinst \
+    && grep -qF '/kurani-.*/debian' packaging/kurani-repo/DEBIAN/postinst \
     && grep -qF '/kurani/debian' packaging/kurani-magic/usr/local/bin/kurani-update \
-    && grep -qF '/kurani-next/debian' packaging/kurani-magic/usr/local/bin/kurani-update \
+    && grep -qF '/kurani-.*/debian' packaging/kurani-magic/usr/local/bin/kurani-update \
     && grep -qF '/kurani/debian' packaging/kurani-magic/usr/local/bin/central-kurani \
-    && grep -qF '/kurani-next/debian' packaging/kurani-magic/usr/local/bin/central-kurani \
+    && grep -qF '/kurani-.*/debian' packaging/kurani-magic/usr/local/bin/central-kurani \
     && grep -qF '/kurani/debian' packaging/kurani-magic/usr/local/bin/kurani-doctor \
-    && [ "$(printf '%s\n' 'deb https://floatingskies.github.io/kurani/debian excalibur main' | sed 's#floatingskies\.github\.io/kurani/debian#floatingskies.github.io/kurani-next/debian#g')" = 'deb https://floatingskies.github.io/kurani-next/debian excalibur main' ] \
+    && grep -qF '/kurani-.*/debian' packaging/kurani-magic/usr/local/bin/kurani-doctor \
+    && [ "$(printf '%s\n' 'deb https://floatingskies.github.io/kurani-old/debian excalibur main' | sed 's#floatingskies\.github\.io/kurani-.*/debian#floatingskies.github.io/kurani/debian#g')" = 'deb https://floatingskies.github.io/kurani/debian excalibur main' ] \
     && bash packaging/kurani-magic/usr/local/bin/kurani-update --dry-run 2>/dev/null | grep -q '^apt-get update$' \
     && bash packaging/kurani-magic/usr/local/bin/kurani-update --dry-run 2>/dev/null | grep -q '/etc/apt/sources.list.d/kurani.list' \
     && grep -q 'kurani-update' packaging/kurani-base-config/etc/motd \
@@ -1091,11 +1092,13 @@ else
     fail "kurani-wallpaper-watch nao detectou o login/mudanca do wallpaper (chamadas: $WPW_CALLS)"
 fi
 # kurani-migrate: guia a atualizacao 13.4.1 -> 26.12 sem reinstalar
+bash packaging/kurani-magic/usr/local/bin/kurani-migrate --help >"$TMP/migrate-help" 2>&1 || true
+bash packaging/kurani-magic/usr/local/bin/kurani-migrate --dry-run >"$TMP/migrate" 2>&1 || true
 if [ -x packaging/kurani-magic/usr/local/bin/kurani-migrate ] \
-    && bash packaging/kurani-magic/usr/local/bin/kurani-migrate --help 2>/dev/null | grep -q '26.12' \
-    && bash packaging/kurani-magic/usr/local/bin/kurani-migrate --dry-run 2>/dev/null | grep -q 'apt-get full-upgrade -y' \
-    && bash packaging/kurani-magic/usr/local/bin/kurani-migrate --dry-run 2>/dev/null | grep -q 'apt-get install -y kurani-wallpapers' \
-    && bash packaging/kurani-magic/usr/local/bin/kurani-migrate --dry-run 2>/dev/null | grep -q 'kurani-next/debian' \
+    && grep -q '26.12' "$TMP/migrate-help" \
+    && grep -q 'apt-get full-upgrade -y' "$TMP/migrate" \
+    && grep -q 'apt-get install -y kurani-wallpapers' "$TMP/migrate" \
+    && grep -qF 'kurani-.*/debian' "$TMP/migrate" \
     && grep -q 'kurani-migrate' packaging/kurani-magic/usr/local/bin/kurani-doctor \
     && grep -q 'sudo kurani-migrate' docs/migracao-26.12.md \
     && grep -q 'migracao-26.12.md' docs/README.md; then
@@ -1508,6 +1511,24 @@ for spec in \
     grep -q "^Depends:.*${dep}" "packaging/$pkg/DEBIAN/control" 2>/dev/null || { PROG_OK=0; fail "metapacote $pkg sem dependencia $dep"; }
 done
 [ "$PROG_OK" -eq 1 ] && ok "metapacotes de programacao/editores: compiladores, rust, node, go, java, python, vscodium, vscode, programacao e editores"
+# Metapacotes de web, redes/infra, retrogaming e multimidia + acoes na Central
+EXTRAS_OK=1
+for spec in \
+    "kurani-web:kurani-node" "kurani-web:php-cli" "kurani-web:composer" "kurani-web:nginx" \
+    "kurani-web:python3-django" "kurani-web:python3-flask" "kurani-web:httpie" \
+    "kurani-redes:wireshark" "kurani-redes:nmap" "kurani-redes:ansible" \
+    "kurani-redes:openssh-server" "kurani-redes:ufw" \
+    "kurani-retrogaming:retroarch" "kurani-retrogaming:libretro-nestopia" \
+    "kurani-retrogaming:mednafen" "kurani-retrogaming:scummvm" "kurani-retrogaming:dosbox" \
+    "kurani-multimidia:mpv" "kurani-multimidia:vlc" "kurani-multimidia:ffmpeg" \
+    "kurani-multimidia:audacity" "kurani-multimidia:handbrake" "kurani-multimidia:obs-studio"; do
+    pkg="${spec%%:*}"; dep="${spec#*:}"
+    grep -q "^Depends:.*${dep}" "packaging/$pkg/DEBIAN/control" 2>/dev/null || { EXTRAS_OK=0; fail "metapacote $pkg sem dependencia $dep"; }
+done
+for act in web redes retrogaming multimidia; do
+    grep -q "\"id\": \"$act\"" packaging/kurani-magic/usr/local/bin/central-kurani || { EXTRAS_OK=0; fail "Central sem acao $act"; }
+done
+[ "$EXTRAS_OK" -eq 1 ] && ok "metapacotes e acoes: kurani-web, kurani-redes, kurani-retrogaming e kurani-multimidia"
 REPO_EDITORS_OK=1
 for f in packaging/kurani-repo/usr/share/keyrings/vscodium.gpg \
     packaging/kurani-repo/usr/share/keyrings/microsoft-vscode.gpg \
@@ -1819,7 +1840,7 @@ if [ -n "$REPO_DIR" ]; then
         fi
     fi
     if [ -s "$RPACK" ]; then
-        for need in kurani-base-config kurani-magic kurani-calamares kurani-desktop kurani-devel kurani-design kurani-extras kurani-gaming kurani-rescue kurani-archive-keyring kurani-repo kurani-apt-guard kurani-brasil kurani-trabalho kurani-financas kurani-cidadao kurani-compiladores kurani-rust kurani-node kurani-go kurani-java kurani-python kurani-vscodium kurani-vscode kurani-programacao kurani-editores; do
+        for need in kurani-base-config kurani-magic kurani-calamares kurani-desktop kurani-devel kurani-design kurani-extras kurani-gaming kurani-rescue kurani-archive-keyring kurani-repo kurani-apt-guard kurani-brasil kurani-trabalho kurani-financas kurani-cidadao kurani-compiladores kurani-rust kurani-node kurani-go kurani-java kurani-python kurani-vscodium kurani-vscode kurani-programacao kurani-editores kurani-web kurani-redes kurani-retrogaming kurani-multimidia; do
             grep -qx "Package: $need" "$RPACK" && ok "repositório contém $need" || fail "repositório sem $need"
         done
         if grep -qE '^Version: .*\+kurani[0-9]+' "$RPACK"; then

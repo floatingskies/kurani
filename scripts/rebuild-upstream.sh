@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kurani (kurani-next) - rebuild-upstream.sh
+# Kurani - rebuild-upstream.sh
 # ---------------------------------------------------------------------------
 # Recompila um pacote upstream do Devuan Excalibur (base Trixie) com os
 # patches do Kurani, gerando <versão>+kurani1 e binários prontos para o

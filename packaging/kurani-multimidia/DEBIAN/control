@@ -1,0 +1,13 @@
+Package: kurani-multimidia
+Version: 26.12
+Architecture: all
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 1
+Depends: mpv, vlc, ffmpeg, gstreamer1.0-plugins-bad, gstreamer1.0-plugins-ugly, gstreamer1.0-plugins-good, gstreamer1.0-libav, gstreamer1.0-alsa, gstreamer1.0-pipewire, audacity, kdenlive, obs-studio, handbrake, yt-dlp, mkvtoolnix-gui, kid3, picard, easytag, openshot-qt
+Section: metapackages
+Priority: optional
+Description: Multimidia no Kurani: video, audio, edicao e streaming (metapacote)
+ Reune os programas de multimidia do upstream para tocar, converter,
+ editar, gravar e organizar arquivos: mpv, VLC, FFmpeg, codecs GStreamer
+ (bad, ugly, good, libav, alsa e PipeWire), Audacity, OpenShot, Kdenlive,
+ OBS Studio, HandBrake, yt-dlp, MKVToolNix, Kid3, Picard e EasyTAG.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kurani (kurani-next) - make-local-pkgs.sh
+# Kurani - make-local-pkgs.sh
 # ---------------------------------------------------------------------------
 # Constrói os pacotes .deb locais do Kurani a partir de packaging/:
 #   - kurani-base-config  (branding, sysctl, zram SysVinit, skel, wallpapers...)

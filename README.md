@@ -30,12 +30,15 @@ Pela Central Kurani, com um clique, você instala o que quiser sem deixar o sist
 - Para documentos e benefícios: app Serviços do Brasil, Chromium e Java (pacote `kurani-cidadao`).
 - Programas de escritório, imagem, vídeo e desenvolvimento (pacote `kurani-extras`).
 - Programação: VSCodium (`kurani-vscodium`), Visual Studio Code (`kurani-vscode`), compiladores GCC/Clang (`kurani-compiladores`), Rust (`kurani-rust`), Node.js com TypeScript (`kurani-node`), Go (`kurani-go`), Java (`kurani-java`), Python completo (`kurani-python`), editores (`kurani-editores`) e o conjunto completo (`kurani-programacao`). O VSCodium e o VS Code vêm dos repositórios oficiais configurados pelo `kurani-repo`, sem os `.deb` grandes no repositório do Kurani.
-- Recursos para jogos (pacote `kurani-gaming`).
+- Desenvolvimento web (`kurani-web`): Node.js, PHP 8 + Composer, Nginx, Python (Django/Flask), SQLite e ferramentas de API.
+- Redes e infraestrutura (`kurani-redes`): Wireshark, nmap, tcpdump, Ansible, OpenSSH, UFW e diagnósticos de rede.
+- Multimídia (`kurani-multimidia`): mpv, VLC, FFmpeg, Audacity, OpenShot, Kdenlive, OBS Studio, HandBrake e yt-dlp.
+- Jogos (`kurani-gaming`) e retrogaming (`kurani-retrogaming`): GameMode, MangoHud, Vulkan/Wine e emuladores RetroArch, Mednafen, ScummVM, DOSBox e MAME.
 - Flatpak e Flathub, com a aba Flatpak dentro da Loja (Discover) quando você quiser.
 - Driver NVIDIA e Wi-Fi Broadcom.
 - Codecs de mídia, LibreOffice, TRIM de SSD, wallpapers da comunidade (incluindo a coleção nova) e mais. O pacote `kurani-wallpapers` já vem instalado, com o wallpaper padrão do Kurani e os novos wallpapers no seletor do Plasma.
 
-Também há os metapacotes `kurani-desktop`, `kurani-devel`, `kurani-design`, `kurani-rescue`, `kurani-trabalho`, `kurani-financas`, `kurani-cidadao`, `kurani-compiladores`, `kurani-rust`, `kurani-node`, `kurani-go`, `kurani-java`, `kurani-python`, `kurani-vscodium`, `kurani-vscode`, `kurani-programacao`, `kurani-editores` e o app `kurani-brasil` no repositório.
+Também há os metapacotes `kurani-desktop`, `kurani-devel`, `kurani-design`, `kurani-rescue`, `kurani-trabalho`, `kurani-financas`, `kurani-cidadao`, `kurani-compiladores`, `kurani-rust`, `kurani-node`, `kurani-go`, `kurani-java`, `kurani-python`, `kurani-vscodium`, `kurani-vscode`, `kurani-programacao`, `kurani-editores`, `kurani-web`, `kurani-redes`, `kurani-retrogaming`, `kurani-multimidia` e o app `kurani-brasil` no repositório.
 
 ## Download e instalação
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kurani (kurani-next) - kurani-magic-cmd
+# Kurani - kurani-magic-cmd
 # ---------------------------------------------------------------------------
 # Wrapper didático dos "Ícones Mágicos".
 #
@@ -46,7 +46,7 @@ write_log() {
     # depois sudo sem senha (quando permitido) e, por fim, o log do usuario.
     local line
     line="$(date -Is 2>/dev/null || date) | ${1} | ${TITLE} | ${2} | ${CMD}"
-    if mkdir -p "$LOG_DIR" 2>/dev/null && [ -w "$LOG_DIR" ] && [ -w "$LOG_FILE" -o ! -e "$LOG_FILE" ] 2>/dev/null; then
+    if mkdir -p "$LOG_DIR" 2>/dev/null && [ -w "$LOG_DIR" ] && { [ -w "$LOG_FILE" ] || [ ! -e "$LOG_FILE" ]; } 2>/dev/null; then
         printf '%s\n' "$line" >> "$LOG_FILE" 2>/dev/null && return 0
     fi
     if command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
@@ -103,7 +103,6 @@ fi
 RUNNER="$(mktemp /tmp/kurani-cmd-XXXXXX.sh)"
 # Quoting seguro do comando para o runner.
 CMD_Q="$(printf '%q' "$CMD")"
-RUNNER_Q="$(printf '%q' "$RUNNER")"
 TITLE_Q="$(printf '%q' "$TITLE")"
 LOG_FILE_Q="$(printf '%q' "$LOG_FILE")"
 

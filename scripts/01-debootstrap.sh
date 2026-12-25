@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kurani (kurani-next) - 01-debootstrap.sh
+# Kurani - 01-debootstrap.sh
 # ---------------------------------------------------------------------------
 # Cria a raiz do sistema Devuan Excalibur (= Debian 13 Trixie sem systemd,
 # SysVinit por padrão) do zero com debootstrap --variant=minbase.

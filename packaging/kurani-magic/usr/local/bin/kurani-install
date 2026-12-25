@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kurani (kurani-next) - kurani-install
+# Kurani - kurani-install
 # ---------------------------------------------------------------------------
 # Instalador do Kurani no modo Live. Usa o Calamares (pacote kurani-calamares)
 # quando disponível; senão, cai no instalador simples em kdialog+rsync.
@@ -80,7 +80,6 @@ set -euo pipefail
 
 KD="kdialog"
 TARGET="/mnt/kurani-install"
-LIVE_ROOT="/run/live/rootfs/filesystem.squashfs"
 
 die() {
     $KD --error "$1" --title "Instalar Kurani" 2>/dev/null || echo "ERRO: $1" >&2

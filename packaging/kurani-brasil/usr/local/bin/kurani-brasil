@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Kurani (kurani-next) - Serviços do Brasil
+Kurani - Serviços do Brasil
 Atalhos para os sites oficiais que o brasileiro mais usa no dia a dia:
 contas, benefícios, documentos, impostos, trabalho, MEI e consumo.
 Abre tudo no navegador padrão; o programa não guarda senhas nem dados.

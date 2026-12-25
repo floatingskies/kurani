@@ -1,4 +1,4 @@
-# Kurani (kurani-next) - Pinning do Devuan Backports (Excalibur)
+# Kurani - Pinning do Devuan Backports (Excalibur)
 # Prioridade 100: o backports é "opt-in". Nada é puxado dele por padrão,
 # mas o usuário pode instalar um pacote sob demanda com:
 #   sudo apt -t excalibur-backports install <pacote>

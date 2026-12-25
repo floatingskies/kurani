@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kurani (kurani-next) - kurani-wallpaper-sync
+# Kurani - kurani-wallpaper-sync
 # ---------------------------------------------------------------------------
 # Copia o papel de parede atual do KDE Plasma para a tela de login (SDDM),
 # no tema Breeze, mantendo a logo do Kurani. O fundo fica legivel pelo
@@ -244,7 +244,7 @@ try:
     lines = open(path, encoding='utf-8', errors='replace').read().splitlines()
 except OSError:
     lines = [
-        '# Kurani (kurani-next) - tema Breeze do SDDM com a logo e o papel de parede do Plasma.',
+        '# Kurani - tema Breeze do SDDM com a logo e o papel de parede do Plasma.',
         '[General]',
         'logo=/usr/share/pixmaps/kurani-logo.png',
         'showlogo=true',

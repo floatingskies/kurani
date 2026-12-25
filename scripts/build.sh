@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kurani (kurani-next) - build.sh
+# Kurani - build.sh
 # ---------------------------------------------------------------------------
 # Orquestrador principal: executa as 3 etapas em ordem e garante que nenhuma
 # montagem fique presa (trap de desmontagem segura em EXIT/INT/TERM).

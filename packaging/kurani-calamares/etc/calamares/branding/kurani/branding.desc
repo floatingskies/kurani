@@ -15,11 +15,11 @@ strings:
     versionedName:       Kurani 26.12
     shortVersionedName:  Kurani 26.12
     bootloaderEntryName: Kurani
-    productUrl:          https://github.com/floatingskies/kurani-next
-    supportUrl:          https://github.com/floatingskies/kurani-next/issues
-    knownIssuesUrl:      https://github.com/floatingskies/kurani-next/issues
-    releaseNotesUrl:     https://github.com/floatingskies/kurani-next/releases
-    donateUrl:           https://github.com/floatingskies/kurani-next
+    productUrl:          https://github.com/floatingskies/kurani
+    supportUrl:          https://github.com/floatingskies/kurani/issues
+    knownIssuesUrl:      https://github.com/floatingskies/kurani/issues
+    releaseNotesUrl:     https://github.com/floatingskies/kurani/releases
+    donateUrl:           https://github.com/floatingskies/kurani
 
 sidebar: widget
 navigation: widget

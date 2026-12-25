@@ -1,0 +1,13 @@
+Package: kurani-retrogaming
+Version: 26.12
+Architecture: all
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 1
+Depends: retroarch, libretro-core-info, libretro-nestopia, libretro-bsnes-mercury-accuracy, libretro-mgba, libretro-gambatte, libretro-desmume, libretro-beetle-vb, libretro-beetle-wswan, dosbox, scummvm, mednafen, mame, joystick, jstest-gtk, qjoypad
+Section: metapackages
+Priority: optional
+Description: Retrogaming no Kurani: RetroArch, Mednafen, ScummVM e DOSBox (metapacote)
+ Instala os emuladores do upstream para jogos classicos: RetroArch com
+ nucleos libretro (NES, SNES, Game Boy/Color, GBA, NDS, Virtual Boy e
+ WonderSwan), Mednafen, ScummVM, DOSBox, MAME, alem de suporte a joystick
+ com joystick, jstest-gtk e qjoypad. Jogos, ROMs e BIOS nao acompanham.

@@ -41,13 +41,13 @@ Não há outro segredo. O `GITHUB_TOKEN`, com permissão de escrita, é usado pa
 
 ## GitHub Pages
 
-A branch `gh-pages` é a pasta publicada pelo GitHub Pages em `/kurani-next/`. A página inicial tem as instruções de uso e links para `kurani.list`, a chave e o `Packages`.
+A branch `gh-pages` é a pasta publicada pelo GitHub Pages em `/kurani/`. A página inicial tem as instruções de uso e links para `kurani.list`, a chave e o `Packages`.
 
 ## Rodar à mão
 
 ```bash
-gh workflow run build-iso.yml -f squash_comp=zstd -f zstd_level=19 --repo floatingskies/kurani-next
-gh workflow run build-repo.yml --repo floatingskies/kurani-next
-gh run list --repo floatingskies/kurani-next
-gh run watch <id> --repo floatingskies/kurani-next
+gh workflow run build-iso.yml -f squash_comp=zstd -f zstd_level=19 --repo floatingskies/kurani
+gh workflow run build-repo.yml --repo floatingskies/kurani
+gh run list --repo floatingskies/kurani
+gh run watch <id> --repo floatingskies/kurani
 ```

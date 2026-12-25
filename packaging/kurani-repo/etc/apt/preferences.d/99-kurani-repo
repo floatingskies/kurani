@@ -1,4 +1,4 @@
-# Kurani (kurani-next) - pinning do repositório oficial do Kurani
+# Kurani - pinning do repositório oficial do Kurani
 # Prioridade 600: pacotes do Kurani (e rebuilds +kuraniN) são preferidos
 # como atualização em relação aos mesmos pacotes da base (prioridade 500),
 # sem nunca passar na frente de nada além da base/updates.
