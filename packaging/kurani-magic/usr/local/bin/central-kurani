@@ -177,7 +177,7 @@ ACTIONS = [
     {
         "id": "rescue",
         "title": "Recuperação do Kurani",
-        "desc": "Abre o kurani-rescue: GParted, TestDisk, smartctl, ddrescue/fsarchiver, Timeshift e diagnóstico.",
+        "desc": "Abre a Recuperação do Kurani: 8 categorias, busca, triagem, discos, boot, rede, backup, clone com ddrescue e pacote de diagnóstico.",
         "cat": "diagnostico",
         "icon": "drive-harddisk",
         "badge": "Resgate",

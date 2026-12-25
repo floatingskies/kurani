@@ -1,384 +1,2497 @@
-#!/usr/bin/env bash
-# Kurani - kurani-rescue
-# ---------------------------------------------------------------------------
-# Central de ferramentas de recuperacao e manutencao do Kurani:
-#   GParted, TestDisk/PhotoRec, smartctl, ddrescue/partclone/fsarchiver,
-#   backup rapido (Timeshift), reparo do APT/dpkg, pacote de diagnostico e
-#   terminal de recuperacao. Cada acao diz se a ferramenta esta instalada e
-#   oferece instalar o pacote que falta.
-#
-# As ferramentas abrem direto: as graficas pedem a senha pelo polkit e as de
-# texto abrem no Konsole ja com sudo. Nada e executado como root dentro da
-# sessao grafica (o que quebraria tela/Wayland).
-#
-# Uso:
-#   kurani-rescue                 # abre o menu (kdialog)
-#   kurani-rescue --text          # lista as acoes e o estado das ferramentas
-#   kurani-rescue --diagnostico   # gera /tmp/kurani-diagnostico-*.tar.gz
-#   kurani-rescue --dry-run       # mostra os comandos sem executar
-#   kurani-rescue --version
-# ---------------------------------------------------------------------------
-set -u
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Kurani - Recuperacao do Kurani (Kurani Rescue)
+=====================================================================
+Central de recuperacao, manutencao e suporte tecnico do Kurani.
+Interface Qt6 (PyQt6) com categorias, busca, estado do sistema e
+cartoes de acao. Cada acao diz o que faz, se precisa de senha e
+oferece instalar o pacote que falta. As ferramentas abrem direto:
+as graficas pedem a senha pelo polkit e as de texto abrem no Konsole
+ja com sudo. Nada e executado como root dentro da sessao grafica
+(o que quebraria tela/Wayland).
 
-KD="kdialog"
-VERSION="26.12"
-APP_NAME="Kurani Rescue"
+Modos de linha de comando (nao precisam de PyQt6 nem de display):
+  kurani-rescue                  abre a janela (Qt6)
+  kurani-rescue --text           lista as acoes por categoria e o estado
+  kurani-rescue --dry-run        mostra o id e o comando de cada acao
+  kurani-rescue --diagnostico    gera o pacote de diagnostico (.tar.gz)
+  kurani-rescue --diagnostico --anonimo [--saida DIR]
+  kurani-rescue --relatorio      resumo rapido do estado (para copiar)
+  kurani-rescue --check-scripts  testa a sintaxe de todos os scripts (bash -n)
+  kurani-rescue --version
+"""
 
-have() {
-    command -v "$1" >/dev/null 2>&1
+import base64
+import glob
+import json
+import os
+import platform
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+from datetime import datetime
+from pathlib import Path
+
+APP_NAME = "Recuperacao do Kurani"
+APP_ID = "Kurani Rescue"
+VERSION = "26.12"
+
+# ===========================================================================
+# Utilidades sem interface (tambem usadas pelos modos de linha de comando)
+# ===========================================================================
+
+def have(name):
+    return shutil.which(name) is not None
+
+
+def run(argv, timeout=15):
+    """Roda um comando e devolve (codigo, saida combinada). Nunca levanta excecao."""
+    try:
+        p = subprocess.run(argv, capture_output=True, text=True, errors="replace", timeout=timeout)
+        return p.returncode, (p.stdout or "") + (p.stderr or "")
+    except Exception as exc:
+        return 127, str(exc)
+
+
+def read_file(path, limit=None):
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            data = fh.read()
+        return data if limit is None else data[:limit]
+    except OSError:
+        return ""
+
+
+def human_bytes(n):
+    try:
+        n = float(n)
+    except (TypeError, ValueError):
+        return "?"
+    for unit in ("B", "KiB", "MiB", "GiB", "TiB"):
+        if abs(n) < 1024 or unit == "TiB":
+            return ("%d %s" % (n, unit)) if unit == "B" else ("%.1f %s" % (n, unit))
+        n /= 1024.0
+    return "?"
+
+
+def human_duration(seconds):
+    try:
+        seconds = int(seconds)
+    except (TypeError, ValueError):
+        return "?"
+    if seconds < 60:
+        return "%d s" % seconds
+    minutes = seconds // 60
+    if minutes < 60:
+        return "%d min" % minutes
+    hours = minutes // 60
+    if hours < 24:
+        return "%d h %d min" % (hours, minutes % 60)
+    return "%d d %d h" % (hours // 24, hours % 24)
+
+
+def human_ago(seconds):
+    try:
+        seconds = max(0, int(seconds))
+    except (TypeError, ValueError):
+        return "?"
+    if seconds < 120:
+        return "agora ha pouco"
+    return "ha " + human_duration(seconds)
+
+
+_PKG_CACHE = {}
+
+
+def pkg_installed(name):
+    if name in _PKG_CACHE:
+        return _PKG_CACHE[name]
+    rc, out = run(["dpkg-query", "-W", "-f=${Status}", name], timeout=5)
+    ok = rc == 0 and "install ok installed" in out
+    _PKG_CACHE[name] = ok
+    return ok
+
+
+def missing_pkgs(pkgs):
+    return [p for p in pkgs if not pkg_installed(p)]
+
+
+def list_disks():
+    """Discos inteiros (sata, nvme, usb, mmc, virtio) via lsblk."""
+    disks = []
+    if have("lsblk"):
+        rc, out = run(["lsblk", "-dn", "-o", "NAME,SIZE,MODEL,TYPE,TRAN"], timeout=8)
+        for line in out.splitlines():
+            parts = line.split(None, 4)
+            if len(parts) >= 4 and parts[3] == "disk":
+                disks.append({
+                    "dev": "/dev/" + parts[0],
+                    "size": parts[1],
+                    "model": parts[2].strip(),
+                    "tran": parts[4].strip() if len(parts) > 4 else "",
+                })
+        if disks:
+            return disks
+    for pat in ("/dev/sd?", "/dev/vd?", "/dev/nvme?n1", "/dev/mmcblk?"):
+        for dev in sorted(glob.glob(pat)):
+            disks.append({"dev": dev, "size": "?", "model": "", "tran": ""})
+    return disks
+
+
+def root_usage():
+    try:
+        du = shutil.disk_usage("/")
+        return du.total, du.used, du.free
+    except OSError:
+        return 0, 0, 0
+
+
+def mem_info():
+    info = {}
+    for line in read_file("/proc/meminfo").splitlines():
+        if ":" in line:
+            k, v = line.split(":", 1)
+            parts = v.strip().split()
+            if parts:
+                try:
+                    info[k] = int(parts[0]) * 1024
+                except ValueError:
+                    pass
+    return info
+
+
+def backup_status():
+    """Estado do backup automatico (cron do Kurani) e da ultima execucao."""
+    if not os.path.isfile("/etc/cron.d/kurani-backup"):
+        return False, None, "nao configurado"
+    log = "/var/log/kurani/backup.log"
+    at = None
+    try:
+        at = os.path.getmtime(log)
+    except OSError:
+        at = None
+    if at:
+        return True, at, "diario - %s" % human_ago(time.time() - at)
+    return True, None, "diario - sem registro"
+
+
+def system_summary():
+    s = {}
+    osr = {}
+    for line in read_file("/etc/os-release").splitlines():
+        if "=" in line:
+            k, v = line.split("=", 1)
+            osr[k] = v.strip().strip('"')
+    s["os"] = osr.get("PRETTY_NAME", "Kurani")
+    s["kernel"] = platform.release()
+    s["hostname"] = socket.gethostname()
+    try:
+        s["uptime"] = float(read_file("/proc/uptime").split()[0])
+    except (ValueError, IndexError):
+        s["uptime"] = 0.0
+    try:
+        s["load"] = os.getloadavg()
+    except OSError:
+        s["load"] = (0.0, 0.0, 0.0)
+    total, used, free = root_usage()
+    s["disk_total"], s["disk_used"], s["disk_free"] = total, used, free
+    s["disk_pct"] = int(round(100.0 * used / total)) if total else 0
+    m = mem_info()
+    s["mem_total"] = m.get("MemTotal", 0)
+    s["mem_used"] = max(0, s["mem_total"] - m.get("MemAvailable", m.get("MemFree", 0)))
+    s["mem_pct"] = int(round(100.0 * s["mem_used"] / s["mem_total"])) if s["mem_total"] else 0
+    s["swap_total"] = m.get("SwapTotal", 0)
+    s["swap_used"] = max(0, s["swap_total"] - m.get("SwapFree", 0))
+    if os.environ.get("XDG_SESSION_TYPE"):
+        s["session"] = os.environ["XDG_SESSION_TYPE"].capitalize()
+    elif os.environ.get("WAYLAND_DISPLAY"):
+        s["session"] = "Wayland"
+    elif os.environ.get("DISPLAY"):
+        s["session"] = "X11"
+    else:
+        s["session"] = "texto/remota"
+    ok, at, text = backup_status()
+    s["backup_ok"], s["backup_at"], s["backup_text"] = ok, at, text
+    return s
+
+
+def recent_errors(limit=40):
+    """Linhas de erro recentes do syslog e do dmesg (tolerante a falta de permissao)."""
+    pat = re.compile(r"(error|fail|fatal|segfault|denied|timeout|i/o error|hardware error)", re.I)
+    out = []
+    for path in ("/var/log/syslog", "/var/log/kern.log"):
+        text = ""
+        if os.access(path, os.R_OK):
+            text = read_file(path)
+        elif have("sudo"):
+            text = run(["sudo", "-n", "tail", "-n", "400", path], timeout=8)[1]
+        lines = [l for l in text.splitlines() if pat.search(l) and not l.startswith("== ")]
+        out.extend(lines[-limit:])
+    rc, dm = run(["dmesg", "--level=err,crit,alert,emerg", "-T"], timeout=8)
+    if rc == 0:
+        lines = [l for l in dm.splitlines() if l.strip() and not l.startswith("dmesg:")]
+        out.extend(lines[-limit:])
+    return out[-limit:]
+
+
+SERVICES = ["elogind", "dbus", "cron", "cups", "ufw", "zramswap",
+            "kurani-updates", "network-manager", "sddm"]
+
+
+def service_state(name):
+    init = "/etc/init.d/" + name
+    if not os.path.exists(init):
+        return None
+    rc, _ = run([init, "status"], timeout=6)
+    return rc == 0
+
+
+def stopped_services():
+    return [s for s in SERVICES if service_state(s) is False]
+
+
+# ===========================================================================
+# ACOES (cada uma vira um cartao na janela e um comando no terminal)
+# ===========================================================================
+
+CATS = [
+    ("triagem", "Triagem", "Os problemas mais comuns, com teste e veredito."),
+    ("discos", "Discos e arquivos", "Particoes, saude dos discos, arquivos apagados e copias."),
+    ("sistema", "Sistema e boot", "Boot, GRUB, kernels, servicos, Plasma e limpeza."),
+    ("pacotes", "Pacotes e atualizacoes", "APT/dpkg, repositorios, orfaos e migracao."),
+    ("rede", "Rede e acesso remoto", "Interfaces, DNS, Wi-Fi, portas, firewall e SSH."),
+    ("usuarios", "Usuarios e sessao", "Sessoes, senhas, contas e perfil do KDE."),
+    ("backup", "Backup e clonagem", "Pontos de restauracao, arquivos pessoais e clonagem."),
+    ("suporte", "Suporte T.I", "Diagnostico, relatorio, logs e hardware."),
+]
+
+DANGER_TEXT = {
+    1: "Esta acao altera o sistema. Confira o que esta escrito antes de continuar.",
+    2: "Atencao: esta acao pode apagar dados ou encerrar a sua sessao. Leia com cuidado.",
 }
 
-notify() {
-    if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && have "$KD"; then
-        "$KD" --msgbox "$1" --title "$APP_NAME"
-    else
-        printf '%s\n' "$1" >&2
-    fi
-}
-
-# Abre um terminal grafico rodando um comando. O comando roda como usuario
-# normal; o sudo pede a senha dentro do proprio terminal.
-open_terminal() {
-    local title="$1"
-    shift
-    if have konsole; then
-        nohup konsole --title "Kurani - $title" --hold -e "$@" >/dev/null 2>&1 &
-    elif have x-terminal-emulator; then
-        nohup x-terminal-emulator -e "$@" >/dev/null 2>&1 &
-    else
-        notify "Nenhum terminal grafico encontrado (Konsole ou x-terminal-emulator)."
-        return 1
-    fi
-    disown 2>/dev/null || true
-    return 0
-}
-
-# Lista os discos reais (SATA, NVMe, USB, cartoes SD/MMC e virtio).
-list_disks() {
-    if have lsblk; then
-        lsblk -dn -o NAME,TYPE 2>/dev/null | awk '$2=="disk"{print "/dev/"$1}'
-    else
-        printf '%s\n' /dev/sd? /dev/nvme?n1 /dev/vd? /dev/mmcblk?
-    fi
-}
-
-# Pacotes que faltam para uma ferramenta (vazio = ferramenta pronta).
-missing_pkgs() {
-    case "$1" in
-        gparted)
-            if [ ! -x /usr/sbin/gparted ] && ! have gparted; then echo gparted; fi ;;
-        testdisk)
-            have testdisk || echo testdisk ;;
-        smart)
-            have smartctl || echo smartmontools ;;
-        clone)
-            have ddrescue || echo gddrescue
-            have fsarchiver || echo fsarchiver
-            have partclone.ext4 || echo partclone ;;
-        timeshift)
-            have timeshift-launcher || have timeshift-gtk || have timeshift || echo timeshift ;;
-        *) : ;;
-    esac
-}
-
-tool_state() {
-    local missing
-    missing="$(missing_pkgs "$1" | tr '\n' ' ' | sed 's/ *$//')"
-    if [ -n "$missing" ]; then
-        printf 'falta instalar: %s' "$missing"
-    else
-        printf 'instalado'
-    fi
-}
-
-# Garante a ferramenta. Se faltar, oferece instalar no terminal e pede para
-# repetir a acao depois. Retorna 1 quando ainda nao esta pronta.
-ensure_tool() {
-    local key="$1" label="$2" missing
-    missing="$(missing_pkgs "$key" | tr '\n' ' ' | sed 's/ *$//')"
-    [ -z "$missing" ] && return 0
-    if "$KD" --yesno "$label nao esta instalado.\n\nInstalar agora o pacote: $missing?\nO terminal vai pedir a senha de administrador. Depois escolha a acao de novo." \
-        --yes-label "Instalar" --no-label "Cancelar" \
-        --title "$APP_NAME"; then
-        open_terminal "Instalar $label" bash -c \
-            "sudo apt-get update && sudo apt-get install -y $missing; printf '\nInstalacao concluida. Volte ao Kurani Rescue.\n'"
-        return 1
-    fi
-    return 1
-}
-
-run_gparted() {
-    local bin=""
-    if [ -x /usr/sbin/gparted ]; then
-        bin="/usr/sbin/gparted"
-    elif have gparted; then
-        bin="$(command -v gparted)"
-    fi
-    [ -n "$bin" ] || return 1
-    # O GParted chama o pkexec e pede a senha pelo agente do polkit.
-    nohup "$bin" >/dev/null 2>&1 &
-    disown 2>/dev/null || true
-    return 0
-}
-
-run_testdisk() {
-    open_terminal "TestDisk / PhotoRec" sudo testdisk
-}
-
-run_smart() {
-    local disks
-    disks="$(list_disks | tr '\n' ' ')"
-    [ -n "$disks" ] || { notify "Nenhum disco encontrado."; return 1; }
-    open_terminal "Saude dos discos" sudo bash -c '
-        for d in $1; do
-            if [ -b "$d" ]; then
-                echo "===== $d ====="
-                smartctl -H -A "$d"
-                echo
-            fi
-        done
-        echo "Fim da verificacao."
-    ' _ "$disks"
-}
-
-run_clone() {
-    local msg
-    msg="Use ddrescue para clonar disco e fsarchiver/partclone para copiar particoes.
-Confira os nomes dos discos com lsblk antes.
-
-  sudo ddrescue -d -r3 /dev/ORIGEM /dev/DESTINO mapa.log
-  sudo fsarchiver savefs /caminho/backup.fsa /dev/PARTICAO
-  sudo fsarchiver restfs /caminho/backup.fsa id=0,dest=/dev/PARTICAO
-  sudo partclone.ext4 -c -s /dev/PARTICAO -o /caminho/particao.pcl
-
-Digite os comandos abaixo ou feche esta janela quando terminar."
-    open_terminal "Clonar disco / backup" bash -c 'printf "%s\n\n" "$1"; exec bash' _ "$msg"
-}
-
-run_backup() {
-    if [ ! -x /usr/local/bin/kurani-backup-now ]; then
-        notify "O kurani-backup-now nao foi encontrado.\n\nUse o Timeshift ou reinstale o kurani-base-config."
-        return 1
-    fi
-    open_terminal "Criar ponto de restauracao" sudo /usr/local/bin/kurani-backup-now
-}
-
-run_timeshift() {
-    if have timeshift-launcher; then
-        # O launcher do Timeshift usa o pkexec (e xhost no Wayland).
-        nohup timeshift-launcher >/dev/null 2>&1 &
-    elif have timeshift-gtk; then
-        nohup timeshift-gtk >/dev/null 2>&1 &
-    elif have timeshift; then
-        open_terminal "Timeshift" bash -c 'printf "%s\n\n" "Timeshift instalado sem interface grafica. Veja os backups:"; timeshift --list-snapshots; printf "\nCriar backup agora: sudo timeshift --create --comments \"Backup manual do Kurani\" --tags O --scripted\n"; exec bash'
-        return 0
-    else
-        return 1
-    fi
-    disown 2>/dev/null || true
-    return 0
-}
-
-run_aptfix() {
-    open_terminal "Reparar pacotes (APT/dpkg)" bash -c '
-        echo "Reparando pacotes e instalacoes interrompidas..."
-        sudo apt-get update
-        sudo dpkg --configure -a
-        sudo apt-get install -f -y
-        sudo apt-get autoremove --purge -y
-        echo
-        echo "Reparo concluido. Codigo de saida: $?"
-    '
-}
-
-run_terminal() {
-    if have konsole; then
-        nohup konsole >/dev/null 2>&1 &
-    elif have x-terminal-emulator; then
-        nohup x-terminal-emulator >/dev/null 2>&1 &
-    else
-        notify "Nenhum terminal grafico encontrado (Konsole ou x-terminal-emulator)."
-        return 1
-    fi
-    disown 2>/dev/null || true
-    return 0
-}
-
-run_install_all() {
-    local all="" key pkgs
-    for key in gparted testdisk smart clone timeshift; do
-        pkgs="$(missing_pkgs "$key" | tr '\n' ' ')"
-        all="$all $pkgs"
-    done
-    all="$(printf '%s\n' $all | sort -u | tr '\n' ' ' | sed 's/ *$//')"
-    if [ -z "$all" ]; then
-        notify "Todas as ferramentas de recuperacao ja estao instaladas."
-        return 0
-    fi
-    if "$KD" --yesno "Pacotes que faltam instalar:\n\n$all\n\nInstalar agora? O terminal vai pedir a senha de administrador." \
-        --yes-label "Instalar" --no-label "Cancelar" \
-        --title "$APP_NAME"; then
-        open_terminal "Instalar ferramentas de recuperacao" bash -c \
-            "sudo apt-get update && sudo apt-get install -y $all; printf '\nInstalacao concluida. Volte ao Kurani Rescue.\n'"
-    fi
-    return 0
-}
-
-make_diagnostico() {
-    local out ts tmp d
-    ts="$(date +%Y%m%d-%H%M%S)"
-    out="/tmp/kurani-diagnostico-$ts.tar.gz"
-    tmp="$(mktemp -d /tmp/kurani-diag-XXXXXX)"
+ACTIONS = [
+    # ---------------- Triagem ----------------
     {
-        echo "== data/uptime =="; date; uptime
-        echo "== uname =="; uname -a
-        echo "== os-release =="; cat /etc/os-release 2>/dev/null || true
-        echo "== pid 1 =="; ps -p 1 -o comm= 2>/dev/null || true
-        echo "== lsblk =="; lsblk -o NAME,SIZE,FSTYPE,MOUNTPOINTS,MODEL 2>/dev/null || true
-        echo "== blkid/lsblk -f =="; lsblk -f 2>/dev/null || true
-        echo "== df =="; df -hT 2>/dev/null || true
-        echo "== free =="; free -h 2>/dev/null || true
-        echo "== fstab =="; cat /etc/fstab 2>/dev/null || true
-        echo "== montagens =="; findmnt -no TARGET,SOURCE,FSTYPE,OPTIONS 2>/dev/null | head -60 || mount 2>/dev/null | head -60 || true
-        echo "== fontes APT =="; grep -Rhs . /etc/apt/sources.list /etc/apt/sources.list.d 2>/dev/null | head -50 || true
-        echo "== pacotes Kurani =="; dpkg-query -W -f='${Package} ${Version} ${Status}\n' 'kurani-*' 2>/dev/null || true
-        echo "== lspci =="; lspci -nnk 2>/dev/null || true
-        echo "== lsusb =="; lsusb 2>/dev/null || true
-        echo "== lsmod =="; lsmod 2>/dev/null | head -80 || true
-        echo "== dmesg (final) =="; { dmesg 2>/dev/null || sudo -n dmesg 2>/dev/null; } | tail -150 || true
-        echo "== kernel (/boot) =="; ls -l /boot 2>/dev/null || true
-    } > "$tmp/summary.txt" 2>&1
-    if [ -x /usr/local/bin/kurani-doctor ]; then
-        /usr/local/bin/kurani-doctor --text > "$tmp/doctor.txt" 2>&1 || true
-    fi
-    while IFS= read -r d; do
-        [ -n "$d" ] || continue
-        if [ -b "$d" ] && have smartctl; then
-            smartctl -H -A "$d" > "$tmp/smartctl-$(basename "$d").txt" 2>&1 || true
-        fi
-    done < <(list_disks)
-    if [ -f /var/log/syslog ]; then
-        tail -300 /var/log/syslog > "$tmp/syslog-tail.txt" 2>/dev/null || true
-    elif [ -f /var/log/messages ]; then
-        tail -300 /var/log/messages > "$tmp/messages-tail.txt" 2>/dev/null || true
-    fi
-    if ! command -v tar >/dev/null 2>&1; then
-        rm -rf "$tmp"
-        printf 'ERRO: tar nao encontrado (pacote tar).\n' >&2
-        return 1
-    fi
-    if ! tar czf "$out" -C "$tmp" . 2>/dev/null; then
-        rm -rf "$tmp"
-        printf 'ERRO: nao foi possivel gerar o pacote de diagnostico.\n' >&2
-        return 1
-    fi
-    rm -rf "$tmp"
-    printf '%s\n' "$out"
-}
-
-run_diagnose() {
-    local out
-    out="$(make_diagnostico)" || { notify "Nao foi possivel gerar o pacote de diagnostico."; return 1; }
-    if [ -s "$out" ]; then
-        notify "Pacote de diagnostico salvo em:\n\n$out\n\nAnexe este arquivo ao pedir ajuda. Ele traz kernel, discos, GPU, logs e o relatorio do kurani-doctor."
-    else
-        notify "Nao foi possivel gerar o pacote de diagnostico."
-        return 1
-    fi
-    return 0
-}
-
-MODE="${1:-gui}"
-case "$MODE" in
-    --version)
-        printf '%s %s\n' "$APP_NAME" "$VERSION"
-        exit 0 ;;
-    --diagnostico)
-        make_diagnostico || exit 1
-        exit 0 ;;
-    --dry-run)
-        printf '%-9s %s\n' gparted   '/usr/sbin/gparted'
-        printf '%-9s %s\n' testdisk  'sudo testdisk (no Konsole)'
-        printf '%-9s %s\n' smart     'sudo smartctl -H -A <discos> (no Konsole)'
-        printf '%-9s %s\n' clone     'instrucoes de ddrescue/fsarchiver/partclone (no Konsole)'
-        printf '%-9s %s\n' backup    'sudo kurani-backup-now (no Konsole)'
-        printf '%-9s %s\n' timeshift 'timeshift-launcher'
-        printf '%-9s %s\n' aptfix    'sudo apt-get update && sudo dpkg --configure -a && sudo apt-get install -f -y'
-        printf '%-9s %s\n' diagnose  '/usr/local/bin/kurani-rescue --diagnostico'
-        printf '%-9s %s\n' terminal  'konsole'
-        exit 0 ;;
-    --text)
-        echo "$APP_NAME $VERSION — ferramentas de recuperação e manutenção"
-        printf '  %-9s — %s (%s)\n' gparted   "editar partições (GParted)" "$(tool_state gparted)"
-        printf '  %-9s — %s (%s)\n' testdisk  "recuperar partições e arquivos (TestDisk/PhotoRec)" "$(tool_state testdisk)"
-        printf '  %-9s — %s (%s)\n' smart     "estado dos discos (smartctl)" "$(tool_state smart)"
-        printf '  %-9s — %s (%s)\n' clone     "duplicar disco com ddrescue/fsarchiver/partclone (instruções)" "$(tool_state clone)"
-        printf '  %-9s — %s\n' backup    "criar um ponto de restauração agora (Timeshift)"
-        printf '  %-9s — %s (%s)\n' timeshift "backups do sistema (Timeshift)" "$(tool_state timeshift)"
-        printf '  %-9s — %s\n' aptfix    "reparar pacotes e instalações interrompidas (APT/dpkg)"
-        printf '  %-9s — %s\n' diagnose  "gerar pacote de diagnóstico em /tmp"
-        printf '  %-9s — %s\n' tools     "instalar todas as ferramentas que faltam"
-        printf '  %-9s — %s\n' terminal  "abrir terminal de recuperação"
-        exit 0 ;;
-    gui|"") : ;;
-    -h|--help)
-        sed -n '2,19p' "$0"
-        exit 0 ;;
-    *)
-        echo "Uso: kurani-rescue [--text|--dry-run|--diagnostico|--version|--help]" >&2
-        exit 2 ;;
-esac
-
-if [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] || ! have "$KD"; then
-    echo "kurani-rescue precisa de um ambiente gráfico com kdialog (use --text no terminal)." >&2
-    exit 1
+        "id": "triagem-rede", "cat": "triagem", "icon": "network-wired", "kind": "term",
+        "title": "Sem internet? (teste rapido)",
+        "desc": "Testa cabo/Wi-Fi, gateway, DNS e HTTPS com veredito de onde esta o problema.",
+        "hint": "ip/rota/resolv.conf + ping gateway, 1.1.1.1, DNS e HTTPS",
+        "script": r'''
+sec "Interfaces e enderecos"
+if have ip; then ip -br addr; else ifconfig -a 2>/dev/null || true; fi
+sec "Rota padrao"
+GW="$(ip route 2>/dev/null | awk '/^default/ {print $3; exit}')"
+ip route 2>/dev/null | head -8
+[ -n "$GW" ] && ok "Gateway: $GW" || warn "Sem rota padrao (gateway)."
+sec "DNS configurado"
+grep -vE '^\s*(#|$)' /etc/resolv.conf 2>/dev/null || warn "Sem /etc/resolv.conf."
+section=1
+sec "Resultado dos testes"
+if ping -c1 -W2 127.0.0.1 >/dev/null 2>&1; then ok "Loopback responde"; else err "Loopback nao responde (problema no kernel/rede)"; fi
+if [ -n "$GW" ]; then
+  if ping -c2 -W2 "$GW" >/dev/null 2>&1; then ok "Gateway ($GW) responde: rede local OK"; else err "Gateway ($GW) nao responde: cabo, Wi-Fi ou roteador"; fi
+else
+  warn "Sem gateway para testar"
 fi
-
-while true; do
-    MENU=(
-        gparted   "Editar partições e discos (GParted) — $(tool_state gparted)"
-        testdisk  "Recuperar partições e arquivos (TestDisk / PhotoRec) — $(tool_state testdisk)"
-        smart     "Ver saúde dos discos (smartctl) — $(tool_state smart)"
-        clone     "Clonar disco ou particionar (ddrescue / fsarchiver / partclone) — $(tool_state clone)"
-        backup    "Criar um ponto de restauração agora (Timeshift)"
-        timeshift "Ver e restaurar backups (Timeshift) — $(tool_state timeshift)"
-        aptfix    "Reparar pacotes e instalações interrompidas (APT/dpkg)"
-        diagnose  "Gerar pacote de diagnóstico em /tmp"
-        tools     "Instalar todas as ferramentas que faltam"
-        terminal  "Abrir o Konsole"
-    )
-    ESCOLHA="$("$KD" --menu "Kurani — Recuperação e manutenção\nFerramentas para consertar, diagnosticar e fazer backup do sistema." \
-        --title "$APP_NAME" \
-        --cancel-label "Sair" \
-        "${MENU[@]}" 3>&1 1>&2 2>&3)" || exit 0
-
-    case "$ESCOLHA" in
-        gparted)
-            ensure_tool gparted "O GParted" || continue
-            run_gparted ;;
-        testdisk)
-            ensure_tool testdisk "O TestDisk" || continue
-            run_testdisk ;;
-        smart)
-            ensure_tool smart "O smartctl" || continue
-            run_smart ;;
-        clone)
-            ensure_tool clone "O ddrescue/fsarchiver/partclone" || continue
-            run_clone ;;
-        backup)
-            run_backup ;;
-        timeshift)
-            ensure_tool timeshift "O Timeshift" || continue
-            run_timeshift ;;
-        aptfix)
-            run_aptfix ;;
-        diagnose)
-            run_diagnose ;;
-        tools)
-            run_install_all ;;
-        terminal)
-            run_terminal ;;
-        *)
-            exit 0 ;;
-    esac
+if ping -c2 -W3 1.1.1.1 >/dev/null 2>&1; then ok "Internet (1.1.1.1) OK"; else err "Sem acesso a Internet (1.1.1.1)"; fi
+if getent hosts deb.debian.org >/dev/null 2>&1; then ok "DNS resolve nomes (deb.debian.org)"; else err "DNS nao resolve nomes: troque o servidor em /etc/resolv.conf"; fi
+if have curl; then
+  if curl -sI --max-time 6 https://floatingskies.github.io/kurani/ >/dev/null 2>&1; then ok "HTTPS para o site do Kurani OK"; else warn "HTTPS para o site do Kurani falhou (proxy ou bloqueio?)"; fi
+fi
+echo
+echo "Dicas:"
+echo "  - Wi-Fi: use 'Wi-Fi: status e redes proximas' na categoria Rede."
+echo "  - DNS: edite /etc/resolv.conf (ex.: nameserver 1.1.1.1) e teste de novo."
+echo "  - Proxy: confira /etc/apt/apt.conf.d/ e as variaveis http_proxy/https_proxy."
+''',
+    },
+    {
+        "id": "triagem-lentidao", "cat": "triagem", "icon": "utilities-system-monitor", "kind": "term",
+        "title": "Sistema lento? (processos e carga)",
+        "desc": "Carga, memoria, zram, top de CPU e RAM, E/S do disco e temperaturas.",
+        "hint": "uptime, free, ps top, iostat, df e sensors",
+        "script": r'''
+sec "Carga e tempo ligado"
+uptime
+sec "Memoria e swap"
+free -h
+if have zramctl; then zramctl 2>/dev/null || true; fi
+swapon --show 2>/dev/null || true
+sec "20 processos com mais CPU"
+ps -eo pid,ppid,user,%cpu,%mem,stat,comm --sort=-%cpu 2>/dev/null | head -21
+sec "15 processos com mais memoria"
+ps -eo pid,user,%mem,rss,comm --sort=-%mem 2>/dev/null | head -16
+sec "E/S do disco"
+if have iostat; then iostat -xz 1 2 2>/dev/null | tail -25; else warn "iostat nao instalado (pacote sysstat)."; fi
+sec "Espaco em disco"
+df -hT -x tmpfs -x devtmpfs 2>/dev/null | head -15
+sec "Temperaturas"
+if have sensors; then sensors 2>/dev/null | grep -E 'Core|Package|Tctl|edge|Composite|fan' | head -15; else warn "sensors nao instalado (pacote lm-sensors)."; fi
+echo
+echo "Se a carga estiver alta, veja o processo do topo da lista."
+echo "Processos em estado D (uninterruptible) indicam problema de disco: use 'Saude dos discos (SMART)'."
+''',
+    },
+    {
+        "id": "triagem-disco", "cat": "triagem", "icon": "drive-harddisk", "kind": "term",
+        "title": "Disco cheio? (onde esta o espaco)",
+        "desc": "Uso das particoes, maiores pastas, cache do APT, logs e lixeira.",
+        "hint": "df, du por pasta, cache do APT e maiores arquivos de /var/log",
+        "script": r'''
+sec "Uso das particoes"
+df -hT -x tmpfs -x devtmpfs 2>/dev/null
+sec "Maiores pastas em /home, /var e /tmp"
+du -x -h --max-depth=2 /home /var /var/log /var/cache /var/tmp /tmp 2>/dev/null | sort -rh | head -30
+sec "Cache do APT, logs e lixeira"
+du -sh /var/cache/apt/archives /var/log 2>/dev/null || true
+du -sh "$HOME/.cache" "$HOME/.local/share/Trash" 2>/dev/null || true
+sec "10 maiores arquivos em /var/log"
+find /var/log -type f -printf '%s %p\n' 2>/dev/null | sort -rn | head -10 | awk '{printf "%.1f MB\t%s\n", $1/1048576, $2}'
+echo
+echo "Dicas:"
+echo "  - 'Limpeza segura' (Sistema e boot) limpa caches do APT e temporarios antigos."
+echo "  - 'Limpar caches do usuario' (Usuarios e sessao) limpa miniaturas e caches do KDE."
+echo "  - Mova arquivos grandes para um pendrive ou drive externo."
+''',
+    },
+    {
+        "id": "triagem-plasma", "cat": "triagem", "icon": "video-display", "kind": "term",
+        "title": "Tela preta ou Plasma travado? (diagnostico)",
+        "desc": "Sessao grafica, processos do Plasma, erros do Xorg/SDDM e o que tentar.",
+        "hint": "sessao, ps do Plasma, ~/.xsession-errors, Xorg e sddm.log",
+        "script": r'''
+sec "Sessao grafica"
+echo "Tipo de sessao: ${XDG_SESSION_TYPE:-desconhecido}"
+if have loginctl; then echo "Sessoes (loginctl):"; loginctl list-sessions 2>/dev/null || true; fi
+echo "Processos graficos:"
+ps -eo pid,user,comm 2>/dev/null | grep -E 'sddm|Xorg|Xwayland|kwin|plasmashell|ksmserver|startplasma' | grep -v grep || echo "  (nenhum processo do Plasma/X em execucao agora)"
+sec "Erros da sessao do usuario"
+if [ -s "$HOME/.xsession-errors" ]; then echo "--- ~/.xsession-errors (final)"; tail -40 "$HOME/.xsession-errors"; else echo "  ~/.xsession-errors vazio ou ausente"; fi
+if [ -r /var/log/sddm.log ]; then echo "--- /var/log/sddm.log"; tail -30 /var/log/sddm.log; fi
+for f in /var/log/Xorg.0.log /var/log/Xorg.1.log; do
+  [ -r "$f" ] && { echo "--- $f (erros)"; grep -iE '\(EE\)|\(WW\)|fatal' "$f" | tail -25; }
 done
+sec "Espaco em /tmp e no home"
+df -h / /tmp "$HOME" 2>/dev/null | head -6
+sec "Caches do KDE"
+du -sh "$HOME/.cache" 2>/dev/null || true
+echo
+echo "O que tentar (do menos para o mais agressivo):"
+echo "  1. Alt+Shift+F12 desliga os efeitos; veja se o painel volta."
+echo "  2. 'Reiniciar o Plasma' (Sistema e boot) recria o painel e a area de trabalho."
+echo "  3. 'Restaurar configuracoes do KDE' (Usuarios e sessao) guarda backup do appletsrc."
+echo "  4. 'Reiniciar a tela de login (SDDM)' volta para o login (fecha a sessao)."
+''',
+    },
+    {
+        "id": "triagem-audio", "cat": "triagem", "icon": "audio-volume-high", "kind": "term",
+        "title": "Sem som? (audio)",
+        "desc": "PipeWire/PulseAudio, saidas, placas ALSA, volumes e mudo.",
+        "hint": "wpctl/pactl, aplay -l, amixer e pacotes de audio",
+        "script": r'''
+sec "Servidor de audio"
+if pgrep -a pipewire >/dev/null 2>&1; then ok "PipeWire em execucao"; elif pgrep -a pulseaudio >/dev/null 2>&1; then ok "PulseAudio em execucao"; else warn "PipeWire/PulseAudio nao estao rodando na sua sessao"; fi
+if have wpctl; then echo "--- wpctl status (PipeWire)"; wpctl status 2>/dev/null | head -40; fi
+if have pactl; then
+  echo "--- pactl"; pactl info 2>/dev/null | grep -E 'Server Name|Default Sink|Default Source|Server Version' || true
+  echo "Saidas:"; pactl list short sinks 2>/dev/null || true
+  echo "Volume padrao:"; pactl get-sink-volume @DEFAULT_SINK@ 2>/dev/null || true
+  echo "Mudo:"; pactl get-sink-mute @DEFAULT_SINK@ 2>/dev/null || true
+fi
+sec "Placas de som (ALSA)"
+if have aplay; then aplay -l 2>/dev/null || warn "Nenhuma placa de som encontrada pelo ALSA"; else warn "aplay nao instalado (pacote alsa-utils)."; fi
+if have amixer; then echo "--- volume Master:"; amixer -c 0 sget Master 2>/dev/null | grep -E 'Front|Mono|\[.*%\]' | head -5 || true; fi
+sec "Pacotes de audio"
+for p in pipewire pipewire-pulse wireplumber pulseaudio alsa-utils; do printf '  %-16s ' "$p"; dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q 'install ok installed' && echo instalado || echo "nao instalado"; done
+echo
+echo "Dicas:"
+echo "  - Confira a saida certa em Configuracoes do Sistema > Audio."
+echo "  - Teste com: speaker-test -t sine -f 1000 -l 1"
+echo "  - Se o PipeWire parar, saia e entre de novo na sessao."
+''',
+    },
+    {
+        "id": "triagem-impressora", "cat": "triagem", "icon": "printer", "kind": "term",
+        "title": "Impressora nao imprime?",
+        "desc": "CUPS, impressoras, filas com erro e o log do CUPS.",
+        "hint": "lpstat -r -p -d -o -a, lpinfo e /var/log/cups/error_log",
+        "script": r'''
+sec "Servico CUPS"
+if have lpstat; then lpstat -r 2>&1 || true; else warn "lpstat nao instalado (pacote cups-client)."; fi
+if have service; then service cups status 2>&1 | head -3 || true; fi
+if have lpstat; then
+  echo "--- Impressoras:"; lpstat -p -d 2>&1 || true
+  echo "--- Fila:"; lpstat -o 2>&1 | head -10 || true
+  echo "--- Aceitando trabalhos:"; lpstat -a 2>&1 | head -10 || true
+fi
+sec "Dispositivos e URIs"
+if have lpinfo; then lpinfo -v 2>/dev/null | head -15; fi
+if [ -r /var/log/cups/error_log ]; then echo "--- /var/log/cups/error_log"; tail -30 /var/log/cups/error_log; fi
+echo
+echo "Dicas:"
+echo "  - Limpar a fila: cancel -a; testar: echo teste | lp -d NOME_DA_FILA"
+echo "  - Reiniciar o CUPS: sudo service cups restart"
+echo "  - Driver/impressora: Configuracoes do Sistema > Impressoras."
+''',
+    },
+    {
+        "id": "triagem-temp", "cat": "triagem", "icon": "dialog-warning", "kind": "term", "root": True,
+        "title": "Esquenta ou desliga sozinho?",
+        "desc": "Temperaturas, SMART resumido, avisos termicos/ACPI do kernel e bateria.",
+        "hint": "sensors, zonas termicas, smartctl resumido, dmesg e bateria",
+        "script": r'''
+sec "Temperaturas"
+if have sensors; then sensors 2>/dev/null | head -40; else warn "sensors nao instalado (pacote lm-sensors)."; fi
+for z in /sys/class/thermal/thermal_zone*/temp; do [ -r "$z" ] && printf '  %s: %s C\n' "$(basename "$(dirname "$z")")" "$(($(cat "$z") / 1000))"; done 2>/dev/null | head -10
+sec "Discos (SMART resumido)"
+for d in $(lsblk -dn -o NAME,TYPE 2>/dev/null | awk '$2=="disk"{print "/dev/"$1}'); do
+  [ -b "$d" ] || continue
+  if have smartctl; then echo "--- $d"; smartctl -H -A "$d" 2>/dev/null | grep -E 'SMART overall|Temperature_|Airflow_Temperature|Reallocated_Sector|Current_Pending|Offline_Uncorrectable|Power_On_Hours|Media_Wearout' || true; fi
+done
+sec "Avisos do kernel (termico, ACPI, MCE, I/O)"
+dmesg -T 2>/dev/null | grep -iE 'thermal|throttl|overheat|mce|hardware error|ata[0-9]|i/o error|critical' | tail -30 || true
+sec "Bateria (notebooks)"
+for b in /sys/class/power_supply/BAT*; do [ -d "$b" ] && printf '  %s: %s%% (%s)\n' "$(basename "$b")" "$(cat "$b/capacity" 2>/dev/null)" "$(cat "$b/status" 2>/dev/null)"; done 2>/dev/null
+sec "Memoria e carga"
+free -h; uptime
+echo
+echo "Dicas:"
+echo "  - Acima de 85 C em uso leve: limpe as saidas de ar e troque a pasta termica."
+echo "  - Teste a memoria: no menu do GRUB do Kurani ha 'Teste de memoria (memtest86+)'."
+''',
+    },
+
+    # ---------------- Discos e arquivos ----------------
+    {
+        "id": "gparted", "cat": "discos", "icon": "drive-harddisk", "kind": "gui", "app": "gparted",
+        "pkgs": ["gparted"], "danger": 1,
+        "title": "Editar particoes e discos (GParted)",
+        "desc": "Criar, redimensionar, mover ou apagar particoes. Abre o GParted com pedido de senha pelo polkit.",
+        "hint": "/usr/sbin/gparted (pkexec)",
+    },
+    {
+        "id": "testdisk", "cat": "discos", "icon": "drive-harddisk", "kind": "term",
+        "pkgs": ["testdisk"],
+        "title": "Recuperar particoes e arquivos (TestDisk)",
+        "desc": "Recupera tabela de particoes e arquivos de discos danificados.",
+        "hint": "sudo testdisk",
+        "script": r'''
+echo "TestDisk recupera particoes; PhotoRec recupera arquivos sem depender do sistema de arquivos."
+echo "No menu: [Proceed] > escolha o disco > [Analyse] para procurar particoes."
+echo "Para arquivos: use a acao 'Recuperar arquivos apagados (PhotoRec)'."
+echo
+sudo testdisk
+''',
+    },
+    {
+        "id": "smart", "cat": "discos", "icon": "utilities-system-monitor", "kind": "term", "root": True,
+        "pkgs": ["smartmontools"],
+        "title": "Saude dos discos (SMART)",
+        "desc": "PASSED/FAILED, setores realocados/pendentes, temperatura, horas de uso e erros.",
+        "hint": "sudo smartctl -H -A -i -l error em cada disco",
+        "script": r'''
+sec "Saude dos discos (SMART)"
+if ! have smartctl; then echo "smartctl ausente."; exit 1; fi
+for d in $(lsblk -dn -o NAME,TYPE 2>/dev/null | awk '$2=="disk"{print "/dev/"$1}'); do
+  [ -b "$d" ] || continue
+  MODEL="$(lsblk -dn -o MODEL "$d" 2>/dev/null | sed 's/^ *//')"
+  echo
+  echo "======== $d  ${MODEL} ========"
+  smartctl -H -A -i -l error "$d" 2>&1 | grep -vE '^smartctl [0-9]|^Copyright|^$' | head -40
+done
+echo
+echo "O que olhar: 'SMART overall-health self-assessment test result: PASSED'."
+echo "Reallocated_Sector_Ct, Current_Pending_Sector e Offline_Uncorrectable devem ficar em 0."
+echo "Um disco USB pode nao informar SMART (ponte USB)."
+''',
+    },
+    {
+        "id": "particoes", "cat": "discos", "icon": "drive-removable-media", "kind": "term",
+        "title": "Particoes, UUIDs e montagens",
+        "desc": "lsblk com UUIDs, findmnt, /etc/fstab e espaco livre.",
+        "hint": "lsblk -o NAME,SIZE,TYPE,FSTYPE,UUID,MOUNTPOINTS + findmnt + fstab",
+        "script": r'''
+sec "Discos e particoes"
+lsblk -o NAME,SIZE,TYPE,FSTYPE,LABEL,UUID,MOUNTPOINTS,MODEL,TRAN 2>/dev/null || lsblk -f
+sec "Sistemas de arquivos montados"
+findmnt -t ext2,ext3,ext4,btrfs,xfs,vfat,exfat,ntfs,fuseblk -o TARGET,SOURCE,FSTYPE,OPTIONS 2>/dev/null | head -30
+sec "/etc/fstab"
+grep -vE '^\s*(#|$)' /etc/fstab 2>/dev/null
+sec "Espaco"
+df -hT -x tmpfs -x devtmpfs 2>/dev/null
+echo "Se uma particao nao monta, use 'Verificar sistemas de arquivos (fsck, leitura)'."
+''',
+    },
+    {
+        "id": "fsck", "cat": "discos", "icon": "emblem-checked", "kind": "term", "root": True, "danger": 1,
+        "title": "Verificar sistemas de arquivos (fsck, leitura)",
+        "desc": "Roda e2fsck -n nas particoes ext2/3/4 desmontadas. Nao altera nada.",
+        "hint": "e2fsck -n nas particoes ext desmontadas",
+        "script": r'''
+sec "Verificacao dos sistemas de arquivos (somente leitura)"
+found=0
+while read -r dev fstype mp; do
+  case "$dev" in /dev/*) ;; *) continue ;; esac
+  case "$fstype" in ext2|ext3|ext4) ;; *) continue ;; esac
+  [ -b "$dev" ] || continue
+  found=1
+  if [ -n "$mp" ]; then
+    warn "$dev esta montado em $mp: a verificacao completa so roda desmontado ou no proximo boot."
+  else
+    echo "--- $dev ($fstype, desmontado)"
+    e2fsck -n "$dev" 2>&1 | tail -20
+  fi
+done < <(lsblk -rno PATH,FSTYPE,MOUNTPOINTS 2>/dev/null)
+[ "$found" -eq 1 ] || echo "Nenhuma particao ext2/3/4 encontrada."
+echo
+echo "Para verificar o disco raiz no proximo boot: use 'Agendar fsck do disco raiz no proximo boot'."
+''',
+    },
+    {
+        "id": "fsck-agendar", "cat": "discos", "icon": "emblem-synchronizing", "kind": "term", "root": True, "danger": 1,
+        "title": "Agendar fsck do disco raiz no proximo boot",
+        "desc": "Cria /forcefsck. O proximo boot verifica o sistema de arquivos raiz antes do login.",
+        "hint": "sudo touch /forcefsck",
+        "warn": "O proximo boot pode demorar alguns minutos antes da tela de login.",
+        "script": r'''
+touch /forcefsck
+ok "Verificacao do disco raiz agendada para o proximo boot (/forcefsck)."
+ls -l /forcefsck
+echo "Reinicie quando puder esperar a verificacao. Para cancelar depois: sudo rm -f /forcefsck"
+''',
+    },
+    {
+        "id": "montar", "cat": "discos", "icon": "media-removable", "kind": "term", "root": True, "danger": 1,
+        "title": "Montar disco ou pendrive",
+        "desc": "Lista as particoes, pergunta o dispositivo e monta em /mnt/<nome>.",
+        "hint": "lsblk + sudo mount /dev/... /mnt/...",
+        "script": r'''
+sec "Particoes disponiveis"
+lsblk -o NAME,SIZE,FSTYPE,LABEL,MOUNTPOINTS 2>/dev/null
+echo
+read -rp "Particao para montar (ex.: /dev/sdb1): " dev
+[ -b "$dev" ] || { echo "Dispositivo invalido: $dev"; exit 1; }
+mnt="/mnt/$(basename "$dev")"
+mkdir -p "$mnt"
+if mount "$dev" "$mnt"; then
+  ok "Montado em $mnt"; df -hT "$mnt"
+  echo "Para desmontar depois: sudo umount $mnt"
+else
+  echo "Falhou. Para NTFS instale ntfs-3g; para exFAT, exfatprogs."
+  echo "Se o disco estiver danificado, use 'Verificar sistemas de arquivos (fsck, leitura)'."
+fi
+''',
+    },
+    {
+        "id": "photorec", "cat": "discos", "icon": "view-refresh", "kind": "term",
+        "pkgs": ["testdisk"],
+        "title": "Recuperar arquivos apagados (PhotoRec)",
+        "desc": "Recupera fotos, documentos e outros arquivos ignorando o sistema de arquivos.",
+        "hint": "sudo photorec",
+        "script": r'''
+echo "PhotoRec recupera arquivos de discos/particoes danificados. Grave em OUTRO disco (pendrive)."
+echo "Passos: escolha o disco > [Proceed] > tipo de tabela > particao > [Search] > Filesystem > destino."
+echo
+sudo photorec
+''',
+    },
+    {
+        "id": "clone-guia", "cat": "discos", "icon": "edit-copy", "kind": "term",
+        "title": "Clonar ou copiar particoes (guia)",
+        "desc": "Comandos prontos de ddrescue, fsarchiver e partclone, com checagem do que existe.",
+        "hint": "guia ddrescue/fsarchiver/partclone",
+        "script": r'''
+sec "Ferramentas instaladas"
+for c in ddrescue fsarchiver partclone.ext4 partclone.btrfs partclone.ntfs; do printf '  %-18s ' "$c"; have "$c" && echo ok || echo ausente; done
+sec "Clonar disco inteiro (use outro disco de tamanho igual ou maior)"
+echo "  sudo ddrescue -d -r3 /dev/ORIGEM /dev/DESTINO /caminho/mapa.log"
+echo "  ou use o assistente 'Clonar disco (assistente ddrescue)'."
+sec "Backup/restauracao de particao com fsarchiver"
+echo "  sudo fsarchiver savefs /caminho/backup.fsa /dev/PARTICAO -j4"
+echo "  sudo fsarchiver restfs /caminho/backup.fsa id=0,dest=/dev/PARTICAO"
+sec "Backup com partclone (ext4)"
+echo "  sudo partclone.ext4 -c -s /dev/PARTICAO -o /caminho/particao.pcl"
+echo "  sudo partclone.restore -s /caminho/particao.pcl -o /dev/PARTICAO"
+echo
+echo "Confira os nomes com: lsblk -o NAME,SIZE,MODEL,FSTYPE"
+echo "Nunca escolha como destino o disco que esta em uso."
+''',
+    },
+
+    # ---------------- Sistema e boot ----------------
+    {
+        "id": "doctor", "cat": "sistema", "icon": "emblem-checked", "kind": "term",
+        "title": "Verificar o sistema (Kurani Doctor)",
+        "desc": "Relatorio do Kurani Doctor com falhas, avisos e correcoes sugeridas.",
+        "hint": "/usr/local/bin/kurani-doctor --text",
+        "script": r'''
+if [ -x /usr/local/bin/kurani-doctor ]; then
+  /usr/local/bin/kurani-doctor --text
+else
+  echo "kurani-doctor nao encontrado (pacote kurani-magic)."
+fi
+''',
+    },
+    {
+        "id": "erros-boot", "cat": "sistema", "icon": "dialog-error", "kind": "term", "root": True,
+        "title": "Erros do boot e servicos com falha",
+        "desc": "dmesg de erro, servicos parados do SysVinit e erros recentes do syslog.",
+        "hint": "dmesg -T --level=err,crit,alert,emerg + service --status-all + syslog",
+        "script": r'''
+sec "Kernel: mensagens de erro do boot"
+dmesg -T --level=err,crit,alert,emerg 2>/dev/null | tail -50 || warn "Nao foi possivel ler o dmesg."
+sec "Servicos com falha (SysVinit)"
+if have service; then service --status-all 2>&1 | grep -v '\[ + \]' | head -30 || true; fi
+for svc in elogind dbus sddm network-manager cron cups zramswap smartmontools kurani-updates; do
+  if [ -x "/etc/init.d/$svc" ]; then printf '  %-18s ' "$svc"; /etc/init.d/"$svc" status >/dev/null 2>&1 && echo ativo || echo "PARADO/FALHA"; fi
+done
+sec "Erros recentes do syslog"
+for f in /var/log/syslog /var/log/kern.log; do
+  [ -r "$f" ] && { echo "--- $f"; grep -iE 'error|fail|segfault|denied|timeout' "$f" | tail -25; }
+done
+''',
+    },
+    {
+        "id": "servicos-status", "cat": "sistema", "icon": "preferences-system", "kind": "term",
+        "title": "Status dos servicos do sistema",
+        "desc": "Estado dos servicos essenciais (elogind, dbus, sddm, cron, CUPS, rede, zram).",
+        "hint": "status dos servicos em /etc/init.d",
+        "script": r'''
+sec "Servicos essenciais"
+for svc in elogind dbus sddm network-manager cron cups smartmontools ufw zramswap kurani-updates; do
+  if [ -x "/etc/init.d/$svc" ]; then
+    printf '  %-18s ' "$svc"; /etc/init.d/"$svc" status >/dev/null 2>&1 && echo ativo || echo "PARADO"
+  fi
+done
+sec "Servicos com falha (service --status-all)"
+if have service; then service --status-all 2>&1 | grep -v '\[ + \]' | head -20; fi
+echo
+echo "Para iniciar os servicos do Kurani parados use 'Ativar servicos do Kurani parados'."
+''',
+    },
+    {
+        "id": "servicos-iniciar", "cat": "sistema", "icon": "media-playback-start", "kind": "term", "root": True, "danger": 1,
+        "title": "Ativar servicos do Kurani parados",
+        "desc": "Inicia elogind, dbus, cron, CUPS, zram, ufw, kurani-updates e rede se estiverem parados.",
+        "hint": "sudo /etc/init.d/<servico> start nos servicos parados",
+        "script": r'''
+for svc in elogind dbus cron cups smartmontools ufw zramswap kurani-updates network-manager; do
+  [ -x "/etc/init.d/$svc" ] || continue
+  if /etc/init.d/"$svc" status >/dev/null 2>&1; then
+    printf '  %-18s ja esta ativo\n' "$svc"
+  else
+    echo "--- iniciando $svc"
+    /etc/init.d/"$svc" start 2>&1 | tail -3 || true
+    /etc/init.d/"$svc" status >/dev/null 2>&1 && ok "$svc iniciado" || warn "$svc nao iniciou"
+  fi
+done
+''',
+    },
+    {
+        "id": "grub", "cat": "sistema", "icon": "computer", "kind": "term", "root": True, "danger": 1,
+        "title": "Regenerar o menu do GRUB (update-grub)",
+        "desc": "Recria /boot/grub/grub.cfg com o tema do Kurani e as entradas atuais.",
+        "hint": "sudo update-grub",
+        "script": r'''
+sec "Regenerando o menu do GRUB"
+if have update-grub; then update-grub 2>&1; ok "grub.cfg atualizado."; else echo "update-grub ausente."; fi
+grep -m3 -E 'menuentry |theme=|set default' /boot/grub/grub.cfg 2>/dev/null || true
+''',
+    },
+    {
+        "id": "initramfs", "cat": "sistema", "icon": "view-refresh", "kind": "term", "root": True, "danger": 1,
+        "title": "Reconstruir o initramfs (todos os kernels)",
+        "desc": "Gera de novo as imagens de boot depois de mudar discos, criptografia ou drivers.",
+        "hint": "sudo update-initramfs -u -k all",
+        "script": r'''
+sec "Espaco em /boot"
+df -h /boot 2>/dev/null || df -h /
+sec "Reconstruindo o initramfs de todos os kernels"
+if have update-initramfs; then update-initramfs -u -k all 2>&1; ok "initramfs atualizado."; else echo "update-initramfs ausente."; fi
+ls -lh /boot/initrd.img-* 2>/dev/null || true
+''',
+    },
+    {
+        "id": "kernels", "cat": "sistema", "icon": "computer", "kind": "term", "root": True, "danger": 1,
+        "title": "Kernels instalados e limpeza dos antigos",
+        "desc": "Mostra o kernel em uso, as entradas do GRUB e remove os antigos (mantem o atual e o reserva).",
+        "hint": "kurani-kernels --text e --remove-old",
+        "script": r'''
+sec "Kernels instalados"
+uname -r | sed 's/^/  Em uso: /'
+if [ -x /usr/local/bin/kurani-kernels ]; then
+  /usr/local/bin/kurani-kernels --text 2>/dev/null | head -20 || true
+else
+  dpkg-query -W -f='${Package} ${Version}\n' 'linux-image-*' 2>/dev/null | grep -v '<none>' || true
+fi
+sec "Menu do GRUB"
+grep -E '^\s*menuentry ' /boot/grub/grub.cfg 2>/dev/null | head -12 || echo "  (nao foi possivel ler grub.cfg)"
+sec "Remover kernels antigos (mantem o atual e o reserva)"
+if [ -x /usr/local/bin/kurani-kernels ]; then
+  /usr/local/bin/kurani-kernels --remove-old 2>&1 | tail -20
+else
+  echo "  kurani-kernels nao encontrado."
+fi
+''',
+    },
+    {
+        "id": "boot-espaco", "cat": "sistema", "icon": "drive-harddisk", "kind": "term",
+        "title": "Espaco em /boot e initramfs do kernel atual",
+        "desc": "Confere se /boot esta cheio e se vmlinuz/initrd do kernel em uso existem.",
+        "hint": "df /boot, ls /boot e checagem de vmlinuz/initrd",
+        "script": r'''
+sec "Espaco em /boot"
+df -h /boot / 2>/dev/null
+ls -lh /boot 2>/dev/null | head -30
+ks="$(uname -r)"
+echo
+echo "Kernel em uso: $ks"
+for f in "/boot/vmlinuz-$ks" "/boot/initrd.img-$ks"; do [ -e "$f" ] && ok "$f presente" || err "$f AUSENTE (risco de nao iniciar; use 'Reconstruir o initramfs')"; done
+if df --output=pcent /boot 2>/dev/null | tail -1 | tr -dc '0-9' | awk '{exit !($1 >= 85)}'; then warn "/boot esta com 85% ou mais: remova kernels antigos."; fi
+''',
+    },
+    {
+        "id": "plasma-restart", "cat": "sistema", "icon": "view-refresh", "kind": "term", "danger": 1,
+        "title": "Reiniciar o Plasma (painel/area de trabalho travados)",
+        "desc": "Recria o plasmashell da sua sessao sem fechar os programas abertos.",
+        "hint": "kquitapp6/pkill plasmashell e relanca",
+        "warn": "O painel e a area de trabalho somem por alguns segundos e voltam. Janelas abertas continuam.",
+        "script": r'''
+if [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then echo "Sem sessao grafica ativa para reiniciar o Plasma."; exit 1; fi
+if ! pgrep -u "$(id -u)" -x plasmashell >/dev/null 2>&1; then echo "O plasmashell nao esta rodando na sua sessao."; exit 1; fi
+echo "Recriando o plasmashell (painel e area de trabalho)..."
+if have kquitapp6; then kquitapp6 plasmashell >/dev/null 2>&1 || true; elif have kquitapp5; then kquitapp5 plasmashell >/dev/null 2>&1 || true; fi
+for i in 1 2 3 4 5 6 7 8 9 10; do pgrep -u "$(id -u)" -x plasmashell >/dev/null 2>&1 || break; sleep 0.5; done
+pkill -u "$(id -u)" -x plasmashell 2>/dev/null || true
+sleep 1
+setsid plasmashell >/dev/null 2>&1 < /dev/null &
+sleep 3
+if pgrep -u "$(id -u)" -x plasmashell >/dev/null 2>&1; then ok "Plasma reiniciado (painel e area de trabalho)."; else warn "O plasmashell nao voltou; saia e entre na sessao ou use 'Reiniciar a tela de login'."; fi
+echo "Se o compositor (kwin) travou, faca logout ou use 'Reiniciar a tela de login (SDDM)'."
+''',
+    },
+    {
+        "id": "sddm-restart", "cat": "sistema", "icon": "system-reboot", "kind": "term", "root": True, "danger": 2,
+        "title": "Reiniciar a tela de login (SDDM)",
+        "desc": "Reinicia o SDDM. Util quando a tela de login congela ou o login falha.",
+        "hint": "sudo /etc/init.d/sddm restart",
+        "warn": "Isto encerra a sessao grafica de todos os usuarios agora. Salve o que estiver aberto. Por SSH, a conexao nao cai.",
+        "script": r'''
+if [ -x /etc/init.d/sddm ]; then /etc/init.d/sddm restart 2>&1 | tail -8; elif have service; then service sddm restart 2>&1 | tail -8; else echo "SDDM nao encontrado."; exit 1; fi
+sleep 2
+if pgrep -a sddm >/dev/null 2>&1; then ok "SDDM reiniciado (a tela de login deve aparecer)."; else warn "SDDM nao esta rodando; use 'Ativar servicos do Kurani parados'."; fi
+''',
+    },
+    {
+        "id": "relogio", "cat": "sistema", "icon": "chronometer", "kind": "term", "root": True,
+        "title": "Data, hora e fuso horario",
+        "desc": "Relogio do sistema e do hardware, fuso, NTP instalado e servidores de hora.",
+        "hint": "date, hwclock, /etc/timezone, ntpq/chronyc",
+        "script": r'''
+sec "Data e hora"
+date
+cat /etc/timezone 2>/dev/null | sed 's/^/  Fuso: /'
+ls -l /etc/localtime 2>/dev/null || true
+if have hwclock; then hwclock -r 2>&1 | sed 's/^/  Relogio do hardware: /' || true; fi
+sec "Sincronizacao (NTP)"
+for p in ntpsec chrony ntp openntpd; do dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q 'install ok installed' && echo "  Pacote $p instalado"; done
+for s in ntpsec chrony ntp openntpd; do [ -x "/etc/init.d/$s" ] && { printf '  Servico %-10s ' "$s"; /etc/init.d/"$s" status >/dev/null 2>&1 && echo ativo || echo parado; }; done
+if have ntpq; then ntpq -p 2>/dev/null | head -6; fi
+if have chronyc; then chronyc tracking 2>/dev/null | head -6; fi
+echo
+echo "Ajustar na mao: sudo date -s '2026-12-25 12:00:00' && sudo hwclock -w"
+echo "Ativar o NTP: sudo apt-get install ntpsec e inicie o servico."
+''',
+    },
+    {
+        "id": "memoria", "cat": "sistema", "icon": "utilities-system-monitor", "kind": "term",
+        "title": "Memoria, swap e zram",
+        "desc": "Uso de RAM, swap, zram, swappiness, pressao de memoria e top por RSS.",
+        "hint": "free -h, swapon, zramctl, /proc/meminfo, ps por memoria",
+        "script": r'''
+sec "Memoria e swap"
+free -h
+echo "--- swapon:"; swapon --show 2>/dev/null || echo "  (sem swap ativo)"
+if have zramctl; then echo "--- zram:"; zramctl 2>/dev/null || true; fi
+echo "--- /proc/meminfo (resumo):"; grep -E '^(MemTotal|MemFree|MemAvailable|SwapTotal|SwapFree|Dirty|Writeback):' /proc/meminfo
+echo "--- swappiness e pressao:"; cat /proc/sys/vm/swappiness 2>/dev/null; cat /proc/pressure/memory 2>/dev/null || true
+if have ps; then echo "--- 10 processos por memoria (RSS):"; ps -eo pid,user,rss,%mem,comm --sort=-%mem | head -11; fi
+echo
+echo "Com swap em 100% ou pressao alta: use 'Sistema lento?' para ver os processos."
+''',
+    },
+    {
+        "id": "limpeza", "cat": "sistema", "icon": "edit-clear", "kind": "term", "root": True, "danger": 1,
+        "title": "Limpeza segura (caches do APT e temporarios)",
+        "desc": "apt clean/autoclean e remove arquivos antigos de /var/tmp. Mostra o espaco liberado.",
+        "hint": "sudo apt-get clean && autoclean; limpeza de /var/tmp antigo",
+        "warn": "Apaga caches do APT e temporarios com mais de 10 dias. Nao apaga documentos nem configuracoes.",
+        "script": r'''
+sec "Antes"
+df -h / | tail -1
+before="$(du -sm /var/cache/apt/archives /var/tmp 2>/dev/null | awk '{s+=$1} END{print s+0}')"
+if have apt-get; then apt-get clean 2>&1 | tail -2; apt-get autoclean -y 2>&1 | tail -3; fi
+find /var/tmp -xdev -type f -atime +10 -delete 2>/dev/null || true
+rm -rf /var/cache/apt/archives/partial/* 2>/dev/null || true
+after="$(du -sm /var/cache/apt/archives /var/tmp 2>/dev/null | awk '{s+=$1} END{print s+0}')"
+sec "Depois"
+df -h / | tail -1
+echo "Espaco liberado nessas pastas: $((before - after)) MB (aproximado)."
+echo "Se o disco continuar cheio, use 'Disco cheio? (onde esta o espaco)'."
+''',
+    },
+    {
+        "id": "hardware", "cat": "sistema", "icon": "computer", "kind": "term",
+        "title": "Resumo do hardware (CPU, GPU, bateria)",
+        "desc": "Processador, memoria, GPU/driver, armazenamento, bateria e firmware.",
+        "hint": "lscpu, free, lspci, nvidia-smi, lsblk, bateria e mokutil",
+        "script": r'''
+sec "Processador"
+if have lscpu; then lscpu | grep -E 'Model name|^CPU\(s\)|Thread|Core|Socket|MHz' | head -8; else grep -m1 'model name' /proc/cpuinfo; fi
+sec "Memoria"
+free -h
+sec "GPU e video"
+if have lspci; then lspci -nnk 2>/dev/null | grep -A3 -iE 'vga|3d controller|display' | head -20; else echo "lspci nao instalado (pciutils)."; fi
+if have nvidia-smi; then nvidia-smi --query-gpu=name,driver_version,temperature.gpu,memory.used,memory.total --format=csv 2>/dev/null || true; fi
+sec "Armazenamento"
+lsblk -o NAME,SIZE,TYPE,TRAN,MODEL 2>/dev/null | head -20
+sec "Bateria"
+for b in /sys/class/power_supply/BAT*; do [ -d "$b" ] && printf '  %s: %s%% — %s\n' "$(basename "$b")" "$(cat "$b/capacity" 2>/dev/null)" "$(cat "$b/status" 2>/dev/null)"; done 2>/dev/null || true
+sec "Firmware"
+[ -d /sys/firmware/efi ] && echo "  Firmware: UEFI" || echo "  Firmware: BIOS legado (ou UEFI nao detectado)"
+if have mokutil; then mokutil --sb-state 2>/dev/null || true; fi
+''',
+    },
+
+    # ---------------- Pacotes e atualizacoes ----------------
+    {
+        "id": "aptfix", "cat": "pacotes", "icon": "system-software-update", "kind": "term", "root": True, "danger": 1,
+        "title": "Reparar pacotes (APT/dpkg)",
+        "desc": "apt update, dpkg --configure -a, apt-get install -f e apt-get check.",
+        "hint": "sudo apt-get update && dpkg --configure -a && apt-get install -f -y",
+        "script": r'''
+sec "Reparando pacotes e instalacoes interrompidas"
+echo "--- apt-get update"; apt-get update 2>&1 | tail -6
+echo "--- dpkg --configure -a"; dpkg --configure -a 2>&1 | tail -6
+echo "--- apt-get install -f -y"; apt-get install -f -y 2>&1 | tail -8
+echo "--- apt-get check"; apt-get check 2>&1 | tail -4
+echo
+ok "Reparo concluido."
+echo "Se ainda houver erro, use 'Revisar repositorios (APT e Kurani)'."
+''',
+    },
+    {
+        "id": "repos", "cat": "pacotes", "icon": "folder", "kind": "term",
+        "title": "Revisar repositorios (APT e Kurani)",
+        "desc": "Fontes do APT, URL e chave do Kurani, politica de prioridades e data dos indices.",
+        "hint": "sources.list*, kurani.list, chave, apt-cache policy e /var/lib/apt/lists",
+        "script": r'''
+sec "Fontes do APT"
+for f in /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
+  [ -f "$f" ] && { echo "--- $f"; grep -vE '^\s*(#|$)' "$f"; }
+done
+sec "Repositorio do Kurani"
+if [ -f /etc/apt/sources.list.d/kurani.list ]; then grep -vE '^\s*(#|$)' /etc/apt/sources.list.d/kurani.list; else warn "kurani.list ausente."; fi
+if [ -s /usr/share/keyrings/kurani-archive-keyring.gpg ]; then ok "Chave do Kurani presente."; else warn "Chave do Kurani ausente (pacote kurani-archive-keyring)."; fi
+if have curl; then
+  curl -sI --max-time 6 https://floatingskies.github.io/kurani/debian/dists/excalibur/InRelease >/dev/null 2>&1 && ok "Repositorio Kurani acessivel (InRelease ok)." || err "Repositorio Kurani inacessivel (rede/DNS)."
+fi
+sec "Politica e indices"
+apt-cache policy kurani-base-config 2>/dev/null | head -8 || true
+ls -ld /var/lib/apt/lists 2>/dev/null || true
+stat -c '  Ultimo apt update: %y' /var/lib/apt/lists 2>/dev/null || true
+echo
+echo "Para atualizar os indices e o sistema: use a Central Kurani (Atualizar) ou 'sudo apt-get update'."
+echo "Se o APT reclamar da URL antiga, rode o fix-old-repo-url.sh da documentacao."
+''',
+    },
+    {
+        "id": "upgradable", "cat": "pacotes", "icon": "system-software-update", "kind": "term",
+        "title": "Atualizacoes pendentes e historico",
+        "desc": "Lista atualizacoes pendentes, ultimas mudancas do APT e a versao do kernel.",
+        "hint": "apt list --upgradable, /var/log/apt/history.log, apt-cache policy",
+        "script": r'''
+sec "Atualizacoes pendentes (cache local)"
+apt list --upgradable 2>/dev/null | head -30 || true
+echo "Se a lista estiver vazia, rode: sudo apt-get update"
+sec "Ultimas mudancas (history.log)"
+for f in /var/log/apt/history.log; do [ -r "$f" ] && tail -40 "$f"; done
+sec "Kernel e seguranca"
+apt-cache policy linux-image-amd64 2>/dev/null | head -6 || true
+grep -rhE 'security|excalibur-backports' /etc/apt/sources.list /etc/apt/sources.list.d/*.list 2>/dev/null | grep -vE '^\s*#' | head -6 || true
+''',
+    },
+    {
+        "id": "orfaos", "cat": "pacotes", "icon": "edit-delete", "kind": "term", "root": True, "danger": 1,
+        "title": "Remover pacotes orfaos (autoremove)",
+        "desc": "Mostra o que sera removido e pede confirmacao antes de apagar.",
+        "hint": "sudo apt-get autoremove --purge (com confirmacao)",
+        "warn": "Pacotes instalados como dependencia e nao mais usados serao removidos. A lista aparece antes da confirmacao.",
+        "script": r'''
+sec "Pacotes orfaos (simulacao)"
+apt-get autoremove --purge -s 2>/dev/null | grep -E '^Remv ' | head -30 || true
+echo
+read -rp "Remover esses pacotes? [s/N] " r
+case "$r" in
+  s|S|y|Y) apt-get autoremove --purge -y 2>&1 | tail -15 ;;
+  *) echo "Nada foi removido." ;;
+esac
+''',
+    },
+    {
+        "id": "reinstalar", "cat": "pacotes", "icon": "view-refresh", "kind": "term", "root": True, "danger": 1,
+        "title": "Reinstalar os pacotes do Kurani",
+        "desc": "Reinstala base-config, magic, wallpapers, repo e chave a partir do repositorio oficial.",
+        "hint": "sudo apt-get install --reinstall kurani-base-config kurani-magic ...",
+        "script": r'''
+sec "Reinstalando os pacotes do Kurani"
+apt-get update 2>&1 | tail -4
+apt-get install --reinstall -y kurani-archive-keyring kurani-repo kurani-base-config kurani-magic kurani-wallpapers 2>&1 | tail -15
+echo
+echo "Se algum arquivo de configuracao perguntar, escolha manter o atual (padrao) para nao perder ajustes."
+''',
+    },
+    {
+        "id": "migrate", "cat": "pacotes", "icon": "system-software-install", "kind": "term", "root": True, "danger": 1,
+        "title": "Migrar a instalacao para o Kurani 26.12",
+        "desc": "Mostra o que sera mudado e roda kurani-migrate para atualizar uma instalacao antiga.",
+        "hint": "kurani-migrate --dry-run e sudo kurani-migrate",
+        "warn": "Atualiza a identidade (os-release), repositorios e papeis do sistema para o Kurani 26.12.",
+        "script": r'''
+if [ ! -x /usr/local/bin/kurani-migrate ]; then echo "kurani-migrate nao encontrado (pacote kurani-magic)."; exit 1; fi
+sec "Simulacao"
+/usr/local/bin/kurani-migrate --dry-run 2>&1 | tail -30
+echo
+read -rp "Aplicar a migracao agora? [s/N] " r
+case "$r" in
+  s|S|y|Y) /usr/local/bin/kurani-migrate 2>&1 | tail -30 ;;
+  *) echo "Migracao cancelada." ;;
+esac
+''',
+    },
+    {
+        "id": "loja", "cat": "pacotes", "icon": "system-software-install", "kind": "term", "root": True,
+        "title": "Atualizar o catalogo da Loja (AppStream)",
+        "desc": "Baixa metadados e icones do AppStream e reconstroi o cache da Loja (Discover).",
+        "hint": "sudo /usr/local/bin/kurani-appstream-sync",
+        "script": r'''
+if [ -x /usr/local/bin/kurani-appstream-sync ]; then
+  /usr/local/bin/kurani-appstream-sync
+else
+  echo "kurani-appstream-sync nao encontrado (pacote kurani-magic)."
+fi
+''',
+    },
+
+    # ---------------- Rede e acesso remoto ----------------
+    {
+        "id": "rede-diag", "cat": "rede", "icon": "network-wired", "kind": "term", "root": True,
+        "title": "Diagnostico de rede completo",
+        "desc": "Interfaces, rotas, DNS, NetworkManager, portas em escuta, conexoes e testes.",
+        "hint": "ip, resolv.conf, nmcli, ss -tulpn, ping e curl",
+        "script": r'''
+sec "Interfaces"
+ip -br addr 2>/dev/null || ifconfig -a 2>/dev/null
+sec "Rotas"
+ip route 2>/dev/null | head -10
+sec "DNS"
+grep -vE '^\s*(#|$)' /etc/resolv.conf 2>/dev/null
+sec "Conexoes (NetworkManager)"
+if have nmcli; then
+  nmcli -t -f DEVICE,TYPE,STATE,CONNECTION device status 2>/dev/null
+  nmcli -t -f NAME,TYPE,DEVICE con show --active 2>/dev/null | head -8
+fi
+sec "Portas em escuta (TCP/UDP)"
+ss -tulpn 2>/dev/null | head -35 || netstat -tulpn 2>/dev/null | head -35
+sec "Conexoes estabelecidas (20 primeiras)"
+ss -tnp state established 2>/dev/null | head -20
+sec "Testes"
+GW="$(ip route 2>/dev/null | awk '/^default/ {print $3; exit}')"
+if [ -n "$GW" ]; then ping -c1 -W2 "$GW" >/dev/null 2>&1 && ok "Gateway $GW responde" || err "Gateway $GW nao responde"; fi
+ping -c1 -W3 1.1.1.1 >/dev/null 2>&1 && ok "Internet OK (1.1.1.1)" || err "Sem ping para 1.1.1.1"
+getent hosts deb.debian.org >/dev/null 2>&1 && ok "DNS resolve nomes" || err "DNS nao resolve nomes"
+if have curl; then
+  curl -sI --max-time 6 https://deb.debian.org/ >/dev/null 2>&1 && ok "HTTPS deb.debian.org OK" || warn "HTTPS deb.debian.org falhou"
+  curl -sI --max-time 6 https://floatingskies.github.io/kurani/ >/dev/null 2>&1 && ok "HTTPS site do Kurani OK" || warn "HTTPS site do Kurani falhou"
+fi
+''',
+    },
+    {
+        "id": "wifi", "cat": "rede", "icon": "network-wireless", "kind": "term",
+        "title": "Wi-Fi: status e redes proximas",
+        "desc": "Radio, interfaces, redes visiveis (SSID/sinal/seguranca) e comando para conectar.",
+        "hint": "nmcli radio/device/wifi list, iwconfig e syslog",
+        "script": r'''
+sec "Wi-Fi"
+if have nmcli; then
+  nmcli radio wifi 2>/dev/null | sed 's/^/  Radio Wi-Fi: /'
+  nmcli -t -f DEVICE,TYPE,STATE,CONNECTION device status 2>/dev/null | grep -E 'wifi|802-11' || echo "  (nenhuma interface Wi-Fi ativa)"
+  echo "--- Redes proximas:"
+  nmcli -t -f SSID,SIGNAL,SECURITY,CHAN device wifi list 2>/dev/null | head -15
+  echo
+  echo "Conectar pelo terminal: nmcli device wifi connect \"NOME_DA_REDE\" password \"SENHA\""
+  echo "Ligar/desligar o radio: nmcli radio wifi off; nmcli radio wifi on"
+else
+  echo "nmcli (NetworkManager) nao encontrado."
+fi
+if have iwconfig; then iwconfig 2>/dev/null | head -10; fi
+if [ -r /var/log/syslog ]; then grep -iE 'wlan|wifi|firmware' /var/log/syslog | tail -10; fi
+if have rfkill; then echo "--- rfkill:"; rfkill list 2>/dev/null | head -10; fi
+''',
+    },
+    {
+        "id": "reiniciar-rede", "cat": "rede", "icon": "network-wired", "kind": "term", "root": True, "danger": 2,
+        "title": "Reiniciar a rede (NetworkManager)",
+        "desc": "Reinicia o servico de rede e mostra os enderecos IP logo depois.",
+        "hint": "sudo /etc/init.d/network-manager restart",
+        "warn": "A conexao de rede cai por alguns segundos. Por SSH/VNC, a sessao pode congelar ate a rede voltar.",
+        "script": r'''
+sec "Reiniciando o NetworkManager"
+if [ -x /etc/init.d/network-manager ]; then /etc/init.d/network-manager restart 2>&1 | tail -5; elif have service; then service network-manager restart 2>&1 | tail -5; else echo "NetworkManager nao encontrado."; exit 1; fi
+sleep 3
+ip -br addr 2>/dev/null | grep -v ' lo ' | head -6
+echo "Se a rede nao voltar, use 'Wi-Fi: status e redes proximas' e 'Sem internet?'."
+''',
+    },
+    {
+        "id": "ssh", "cat": "rede", "icon": "network-wired", "kind": "term", "root": True,
+        "title": "SSH: servidor, chaves e ultimos acessos",
+        "desc": "Estado do sshd, porta 22, configuracao, chaves autorizadas e tentativas no auth.log.",
+        "hint": "sshd, ss -tlnp :22, sshd_config, authorized_keys e auth.log",
+        "script": r'''
+sec "Servidor SSH"
+if pgrep -a sshd >/dev/null 2>&1; then ok "sshd em execucao"; else warn "sshd parado (instale openssh-server e inicie o servico)"; fi
+[ -x /etc/init.d/ssh ] && /etc/init.d/ssh status 2>&1 | head -2 || true
+ss -tlnp 2>/dev/null | grep -E ':22\b' || echo "  Nenhuma porta 22 em escuta"
+sec "Configuracao (sem comentarios)"
+grep -vE '^\s*(#|$)' /etc/ssh/sshd_config 2>/dev/null | head -25
+grep -rhE '^\s*(Port|PermitRootLogin|PasswordAuthentication|AllowUsers|PubkeyAuthentication)' /etc/ssh/sshd_config.d/*.conf 2>/dev/null || true
+sec "Chaves e acessos"
+ls -la /root/.ssh /home/*/.ssh 2>/dev/null | grep -E 'authorized_keys|\.pub|^/' | head -12
+if [ -r /var/log/auth.log ]; then echo "--- Ultimos acessos SSH:"; grep -E 'Accepted|Failed password|Invalid user' /var/log/auth.log | tail -20; fi
+echo "Instalar o servidor: sudo apt-get install openssh-server (o metapacote kurani-redes traz o cliente)."
+''',
+    },
+    {
+        "id": "firewall", "cat": "rede", "icon": "security-high", "kind": "term", "root": True,
+        "title": "Firewall (UFW, nftables, iptables)",
+        "desc": "Mostra as regras ativas do UFW, nftables e iptables e o estado do servico.",
+        "hint": "ufw status verbose, nft list ruleset, iptables -S",
+        "script": r'''
+sec "UFW"
+if have ufw; then ufw status verbose 2>&1 | head -20; [ -x /etc/init.d/ufw ] && /etc/init.d/ufw status 2>&1 | head -2; else echo "ufw nao instalado."; fi
+sec "nftables / iptables"
+if have nft; then nft list ruleset 2>/dev/null | head -30; fi
+if have iptables; then iptables -S 2>/dev/null | head -20; fi
+''',
+    },
+    {
+        "id": "latencia", "cat": "rede", "icon": "network-wired", "kind": "term",
+        "title": "Latencia, perda e rota (ping/mtr)",
+        "desc": "Ping no gateway, DNS publico e alvo, e a rota ate 1.1.1.1.",
+        "hint": "ping, mtr/traceroute/tracepath",
+        "script": r'''
+sec "Latencia e perda"
+GW="$(ip route 2>/dev/null | awk '/^default/ {print $3; exit}')"
+for h in "$GW" 1.1.1.1 8.8.8.8 deb.debian.org; do
+  [ -n "$h" ] || continue
+  echo "--- $h"
+  ping -c 4 -W 2 "$h" 2>&1 | tail -3
+done
+sec "Rota ate 1.1.1.1"
+if have mtr; then mtr -rwc 3 1.1.1.1 2>/dev/null | tail -15; elif have traceroute; then traceroute -n -w 2 1.1.1.1 2>/dev/null | head -15; elif have tracepath; then tracepath -n 1.1.1.1 2>/dev/null | head -15; else echo "Instale mtr-tiny ou traceroute para ver a rota."; fi
+''',
+    },
+
+    # ---------------- Usuarios e sessao ----------------
+    {
+        "id": "sessoes", "cat": "usuarios", "icon": "system-users", "kind": "term",
+        "title": "Sessoes ativas e ultimos logins",
+        "desc": "Quem esta logado, sessoes do elogind, ultimos logins e tempo ligado.",
+        "hint": "who, w, loginctl list-sessions, last -a",
+        "script": r'''
+sec "Sessoes ativas"
+who 2>/dev/null; echo "---"; w 2>/dev/null | head -8
+if have loginctl; then echo "--- loginctl:"; loginctl list-sessions 2>/dev/null || true; fi
+sec "Ultimos logins"
+last -a 2>/dev/null | head -15 || true
+sec "Tempo ligado e carga"
+uptime
+''',
+    },
+    {
+        "id": "senha", "cat": "usuarios", "icon": "dialog-password", "kind": "term", "root": True, "danger": 1,
+        "title": "Redefinir a senha de um usuario",
+        "desc": "Lista os usuarios, pergunta qual e pede a nova senha sem mostrar na tela.",
+        "hint": "sudo passwd USUARIO",
+        "warn": "A senha do usuario escolhido sera trocada. Avise a pessoa antes.",
+        "script": r'''
+sec "Usuarios humanos"
+awk -F: '$3>=1000 && $1!="nobody" {printf "  %s (%s) — %s\n", $1, $3, ($7 ~ /(nologin|false)/ ? "sem login" : $7)}' /etc/passwd
+echo
+read -rp "Usuario para redefinir a senha: " u
+id "$u" >/dev/null 2>&1 || { echo "Usuario nao existe: $u"; exit 1; }
+passwd -S "$u" 2>/dev/null | awk '{print "  Status da senha: " $2}'
+echo "Digite a nova senha duas vezes (nao aparece na tela)."
+passwd "$u" || echo "Senha nao alterada."
+echo "Para desbloquear uma conta: passwd -u $u"
+''',
+    },
+    {
+        "id": "criar-usuario", "cat": "usuarios", "icon": "list-add-user", "kind": "term", "root": True, "danger": 1,
+        "title": "Criar um usuario novo",
+        "desc": "Pergunta o nome, cria com adduser e adiciona aos grupos do Kurani (sudo, audio, video, impressora).",
+        "hint": "sudo adduser USUARIO + usermod -aG sudo,audio,video,...",
+        "warn": "Cria uma conta nova com poder de sudo. Confira o nome antes de continuar.",
+        "script": r'''
+read -rp "Nome do novo usuario (minusculas, sem espacos): " u
+[ -n "$u" ] || exit 1
+if id "$u" >/dev/null 2>&1; then echo "Usuario ja existe: $u"; exit 1; fi
+if have adduser; then adduser "$u"; else useradd -m -s /bin/bash "$u" && passwd "$u"; fi
+for g in sudo audio video plugdev netdev lpadmin scanner bluetooth; do getent group "$g" >/dev/null 2>&1 && usermod -aG "$g" "$u"; done
+ok "Usuario $u criado e adicionado aos grupos (sudo, audio, video, impressora, etc.)."
+''',
+    },
+    {
+        "id": "resetar-kde", "cat": "usuarios", "icon": "preferences-desktop", "kind": "term", "root": True, "danger": 2,
+        "title": "Restaurar configuracoes do KDE de um usuario",
+        "desc": "Move appletsrc, kwinrc, kdeglobals e caches para um backup e o Plasma volta ao padrao do Kurani.",
+        "hint": "backup e remocao de ~/.config/plasma*, kwinrc, kdeglobals e ~/.cache/plasma*",
+        "warn": "O usuario perde o visual/painel personalizado (tudo vai para uma pasta de backup no home). O proximo login usa o padrao.",
+        "script": r'''
+read -rp "Usuario (ex.: float): " u
+id "$u" >/dev/null 2>&1 || { echo "Usuario nao existe."; exit 1; }
+home="$(getent passwd "$u" | cut -d: -f6)"
+[ -d "$home" ] || { echo "Home nao encontrado: $home"; exit 1; }
+bkp="$home/config-backup-kde-$(date +%Y%m%d-%H%M%S)"
+mkdir -p "$bkp"
+for f in plasma-org.kde.plasma.desktop-appletsrc plasmarc kwinrc kdeglobals ksplashrc kscreenlockerrc konsolerc; do
+  [ -e "$home/.config/$f" ] && { mv "$home/.config/$f" "$bkp/"; echo "  movido: .config/$f"; }
+done
+rm -rf "$home/.cache/plasma" "$home/.cache/kbuildsycoca"* "$home/.cache/thumbnails" 2>/dev/null || true
+chown -R "$u": "$bkp"
+ok "Configuracoes do KDE movidas para $bkp"
+echo "O usuario precisa sair e entrar de novo na sessao."
+echo "Para reaplicar o perfil do Kurani: su - $u -c /usr/local/bin/kurani-desktop-sync"
+''',
+    },
+    {
+        "id": "caches-usuario", "cat": "usuarios", "icon": "edit-clear", "kind": "term", "danger": 1,
+        "title": "Limpar caches do usuario (KDE, miniaturas)",
+        "desc": "Apaga miniaturas, cache do Plasma/KDE, shaders e fontes do usuario atual. Tudo e recriado.",
+        "hint": "rm de ~/.cache (thumbnails, plasma*, kbuildsycoca*, mesa_shader_cache)",
+        "warn": "Apaga caches do usuario atual. Nao apaga documentos nem configuracoes.",
+        "script": r'''
+[ -n "${HOME:-}" ] || exit 1
+before="$(du -sm "$HOME/.cache" 2>/dev/null | awk '{print $1}')"
+echo "Caches em $HOME/.cache antes: ${before:-?} MB"
+rm -rf "$HOME/.cache/thumbnails" "$HOME/.cache/plasma"* "$HOME/.cache/kbuildsycoca"* "$HOME/.cache/ksycoca"* "$HOME/.cache/mesa_shader_cache"* "$HOME/.cache/fontconfig" "$HOME/.cache/qmlcache" 2>/dev/null || true
+if have fc-cache; then fc-cache -f >/dev/null 2>&1 || true; fi
+if have kbuildsycoca6; then kbuildsycoca6 --noincremental >/dev/null 2>&1 || true; fi
+after="$(du -sm "$HOME/.cache" 2>/dev/null | awk '{print $1}')"
+ok "Caches limpos. Tamanho agora: ${after:-?} MB (liberado cerca de $(( ${before:-0} - ${after:-0} )) MB)."
+echo "Saia e entre de novo na sessao se o visual nao atualizar."
+''',
+    },
+    {
+        "id": "perfil-kurani", "cat": "usuarios", "icon": "preferences-desktop", "kind": "term",
+        "title": "Reaplicar perfil do Kurani (Konsole e pastas XDG)",
+        "desc": "Roda kurani-desktop-sync no usuario atual (perfil do Konsole, pastas XDG e tipografia).",
+        "hint": "/usr/local/bin/kurani-desktop-sync",
+        "script": r'''
+if [ -x /usr/local/bin/kurani-desktop-sync ]; then
+  /usr/local/bin/kurani-desktop-sync
+else
+  echo "kurani-desktop-sync nao encontrado (pacote kurani-magic)."
+fi
+''',
+    },
+
+    # ---------------- Backup e clonagem ----------------
+    {
+        "id": "backup-agora", "cat": "backup", "icon": "document-save", "kind": "term", "root": True,
+        "title": "Criar ponto de restauracao agora (Timeshift)",
+        "desc": "Cria um snapshot do sistema com o Timeshift e mostra os pontos existentes.",
+        "hint": "sudo /usr/local/bin/kurani-backup-now",
+        "script": r'''
+if [ ! -x /usr/local/bin/kurani-backup-now ]; then echo "kurani-backup-now nao encontrado."; exit 1; fi
+/usr/local/bin/kurani-backup-now 2>&1 | tail -30
+echo
+if have timeshift; then timeshift --list-snapshots 2>&1 | tail -12 || true; fi
+''',
+    },
+    {
+        "id": "timeshift", "cat": "backup", "icon": "document-save", "kind": "gui", "app": "timeshift",
+        "pkgs": ["timeshift"],
+        "title": "Ver e restaurar backups (Timeshift)",
+        "desc": "Abre o Timeshift para restaurar o sistema a um ponto anterior.",
+        "hint": "timeshift-launcher / timeshift-gtk",
+    },
+    {
+        "id": "listar-backups", "cat": "backup", "icon": "document-open-recent", "kind": "term", "root": True,
+        "title": "Listar pontos de restauracao e status do Timeshift",
+        "desc": "Snapshots do Timeshift, ultimas linhas do log de backup e espaco do disco.",
+        "hint": "timeshift --list-snapshots e /var/log/kurani/backup.log",
+        "script": r'''
+sec "Pontos de restauracao"
+if have timeshift; then timeshift --list-snapshots 2>&1 | head -30; else echo "Timeshift nao instalado."; fi
+sec "Log do backup automatico"
+[ -r /var/log/kurani/backup.log ] && tail -15 /var/log/kurani/backup.log || echo "  sem /var/log/kurani/backup.log"
+sec "Espaco em disco"
+df -hT -x tmpfs -x devtmpfs 2>/dev/null | head -8
+''',
+    },
+    {
+        "id": "backup-config", "cat": "backup", "icon": "preferences-system", "kind": "term",
+        "title": "Backup automatico (cron e configuracao)",
+        "desc": "Agendamento no cron, modo do Timeshift (Btrfs/RSYNC), retencao e ultimo backup.",
+        "hint": "/etc/cron.d/kurani-backup, /etc/timeshift/timeshift.json e backup.log",
+        "script": r'''
+sec "Agendamento (cron)"
+[ -r /etc/cron.d/kurani-backup ] && grep -vE '^\s*(#|$)' /etc/cron.d/kurani-backup || warn "cron do backup ausente."
+[ -x /etc/init.d/cron ] && { printf '  Servico cron: '; /etc/init.d/cron status >/dev/null 2>&1 && echo ativo || echo PARADO; }
+sec "Configuracao do Timeshift"
+grep -E 'btrfs_mode|backup_device_uuid|schedule_|count_' /etc/timeshift/timeshift.json 2>/dev/null | tr -d ' ,' | sed 's/^/  /' || true
+sec "Ultimo backup"
+if [ -r /var/log/kurani/backup.log ]; then tail -8 /var/log/kurani/backup.log; else echo "  sem registro em /var/log/kurani/backup.log"; fi
+echo
+echo "Para criar um ponto agora use 'Criar ponto de restauracao agora (Timeshift)'."
+''',
+    },
+    {
+        "id": "backup-pessoal", "cat": "backup", "icon": "folder", "kind": "dialog_backup",
+        "pkgs": ["rsync"],
+        "title": "Backup de arquivos pessoais (rsync)",
+        "desc": "Escolhe uma pasta e um destino e copia com progresso, com opcao de excluir caches.",
+        "hint": "rsync -aHAX --info=progress2 ORIGEM/ DESTINO/",
+    },
+    {
+        "id": "clone", "cat": "backup", "icon": "edit-copy", "kind": "dialog_clone", "danger": 2,
+        "pkgs": ["gddrescue"],
+        "title": "Clonar disco (assistente ddrescue)",
+        "desc": "Escolhe origem e destino e roda ddrescue com mapa de log para retomar se falhar.",
+        "hint": "sudo ddrescue -d -r3 -f /dev/ORIGEM /dev/DESTINO /caminho/mapa.log",
+    },
+
+    # ---------------- Suporte T.I ----------------
+    {
+        "id": "diag", "cat": "suporte", "icon": "document-save", "kind": "diag",
+        "title": "Gerar pacote de diagnostico",
+        "desc": "Junta sistema, discos, rede, hardware, servicos, pacotes, logs e SMART em um .tar.gz para anexar no chamado.",
+        "hint": "/usr/local/bin/kurani-rescue --diagnostico [--anonimo]",
+    },
+    {
+        "id": "relatorio", "cat": "suporte", "icon": "text-x-generic", "kind": "report",
+        "title": "Relatorio rapido para copiar",
+        "desc": "Resumo do estado (disco, memoria, backup, Doctor e erros recentes) para colar no chamado ou no WhatsApp.",
+        "hint": "/usr/local/bin/kurani-rescue --relatorio",
+    },
+    {
+        "id": "logs-kurani", "cat": "suporte", "icon": "text-x-generic", "kind": "term",
+        "title": "Logs do Kurani (Central, atualizacoes)",
+        "desc": "Lista /var/log/kurani e mostra o fim de cada log do Kurani.",
+        "hint": "ls e tail de /var/log/kurani/*.log",
+        "script": r'''
+sec "Logs do Kurani em /var/log/kurani"
+if [ -d /var/log/kurani ]; then
+  ls -lh /var/log/kurani 2>/dev/null | head -20
+  for f in /var/log/kurani/*.log; do
+    [ -f "$f" ] || continue
+    echo; echo "--- $(basename "$f") (final)"; tail -40 "$f" 2>/dev/null || true
+  done
+else
+  echo "Pasta /var/log/kurani nao encontrada (pode exigir sudo)."
+fi
+''',
+    },
+    {
+        "id": "logs-sistema", "cat": "suporte", "icon": "text-x-generic", "kind": "term", "root": True,
+        "title": "Logs recentes do sistema (erros)",
+        "desc": "Erros e avisos do syslog, kern.log, dmesg e Xorg das ultimas linhas.",
+        "hint": "tail e grep de erro em /var/log/syslog, kern.log, dmesg e Xorg",
+        "script": r'''
+sec "Erros e avisos recentes"
+for f in /var/log/syslog /var/log/kern.log; do
+  [ -r "$f" ] || continue
+  echo "--- $f (ultimas 25 linhas com erro/aviso)"
+  grep -iE 'error|fail|warn|cannot|denied|timeout' "$f" | tail -25
+done
+sec "dmesg (erros e avisos)"
+dmesg -T --level=err,warn 2>/dev/null | tail -40 || true
+sec "Xorg / Wayland"
+for f in /var/log/Xorg.0.log; do
+  [ -r "$f" ] && { echo "--- $f"; grep -iE '\(EE\)|\(WW\)' "$f" | tail -20; }
+done
+[ -s "$HOME/.xsession-errors" ] && { echo "--- ~/.xsession-errors"; tail -20 "$HOME/.xsession-errors"; }
+''',
+    },
+    {
+        "id": "ajuda", "cat": "suporte", "icon": "help-browser", "kind": "app", "app": "help",
+        "title": "Abrir a Ajuda do Kurani",
+        "desc": "Abre o guia local do Kurani (atalhos, sistema, recuperacao e suporte).",
+        "hint": "/usr/local/bin/kurani-help",
+    },
+    {
+        "id": "terminal", "cat": "suporte", "icon": "utilities-terminal", "kind": "terminal",
+        "title": "Abrir o Konsole (terminal)",
+        "desc": "Abre um terminal para comandos manuais de recuperacao.",
+        "hint": "konsole",
+    },
+]
+
+# Preambulo comum dos scripts de terminal (funcoes de saida e checagem de binarios)
+PRE = r'''#!/bin/bash
+# Kurani Rescue - %%TITLE%%
+set -u
+have() { command -v "$1" >/dev/null 2>&1; }
+sec() { printf '\n\033[1;34m== %s ==\033[0m\n' "$*"; }
+ok() { printf '\033[1;32m  OK:\033[0m %s\n' "$*"; }
+warn() { printf '\033[1;33m  ATENCAO:\033[0m %s\n' "$*"; }
+err() { printf '\033[1;31m  ERRO:\033[0m %s\n' "$*"; }
+'''
+
+
+def build_term_script(action):
+    return PRE.replace("%%TITLE%%", action["title"]) + (action.get("script", "").lstrip("\n")) + "\n"
+
+
+def launch_terminal(title, body, root=False):
+    """Abre o Konsole rodando o script. Devolve (ok, mensagem)."""
+    script = body
+    b64 = base64.b64encode(script.encode("utf-8")).decode("ascii")
+    if root:
+        inner = "sudo -v || exit 1; echo %s | base64 -d | sudo bash" % b64
+    else:
+        inner = "echo %s | base64 -d | bash" % b64
+    if have("konsole"):
+        cmd = ["konsole", "--title", "Kurani - " + title, "--hold", "-e", "bash", "-c", inner]
+    elif have("x-terminal-emulator"):
+        cmd = ["x-terminal-emulator", "-e", "bash", "-c", inner]
+    else:
+        return False, "Nenhum terminal grafico encontrado (Konsole ou x-terminal-emulator)."
+    try:
+        subprocess.Popen(cmd, start_new_session=True, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, close_fds=True)
+    except OSError as exc:
+        return False, str(exc)
+    return True, ""
+
+
+def terminal_install(pkgs, title="Instalar ferramentas"):
+    pkgs = sorted(set(pkgs))
+    script = (
+        "#!/bin/bash\n"
+        "echo \"Instalando: %s\"\n"
+        "sudo -v || exit 1\n"
+        "sudo apt-get update && sudo apt-get install -y %s\n"
+        "echo\n"
+        "echo \"Instalacao concluida. Volte a Recuperacao do Kurani e escolha a acao de novo.\"\n"
+        % (" ".join(pkgs), " ".join(pkgs))
+    )
+    return launch_terminal(title, script, root=False)
+
+
+def open_gui_tool(action):
+    name = action.get("app", "")
+    if name == "gparted":
+        for cand in ("/usr/sbin/gparted", shutil.which("gparted")):
+            if cand and os.path.exists(cand):
+                subprocess.Popen([cand], start_new_session=True, stdout=subprocess.DEVNULL,
+                                 stderr=subprocess.DEVNULL, close_fds=True)
+                return True, ""
+        return False, "GParted nao encontrado."
+    if name == "timeshift":
+        for cand in ("timeshift-launcher", "timeshift-gtk"):
+            if have(cand):
+                subprocess.Popen([cand], start_new_session=True, stdout=subprocess.DEVNULL,
+                                 stderr=subprocess.DEVNULL, close_fds=True)
+                return True, ""
+        if have("timeshift"):
+            body = build_term_script({
+                "title": "Timeshift",
+                "script": r'''
+timeshift --list-snapshots
+echo
+echo "Criar backup agora: sudo timeshift --create --comments \"Backup manual do Kurani\" --tags O --scripted"
+''',
+            })
+            return launch_terminal("Timeshift", body, root=True)
+        return False, "Timeshift nao encontrado."
+    if name == "help":
+        if os.access("/usr/local/bin/kurani-help", os.X_OK):
+            subprocess.Popen(["/usr/local/bin/kurani-help"], start_new_session=True,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, close_fds=True)
+            return True, ""
+        return False, "Ajuda do Kurani nao encontrada (kurani-help)."
+    return False, "Ferramenta desconhecida."
+
+
+def open_terminal():
+    if have("konsole"):
+        subprocess.Popen(["konsole"], start_new_session=True, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, close_fds=True)
+        return True, ""
+    if have("x-terminal-emulator"):
+        subprocess.Popen(["x-terminal-emulator"], start_new_session=True, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, close_fds=True)
+        return True, ""
+    return False, "Nenhum terminal grafico encontrado."
+
+
+# ===========================================================================
+# Diagnostico (pacote .tar.gz) e relatorio rapido
+# ===========================================================================
+
+SUDO_N = ["sudo", "-n"] if have("sudo") else []
+
+
+def capture(argv, timeout=15):
+    rc, out = run(argv, timeout=timeout)
+    if rc != 0 and SUDO_N and argv and argv[0] != "sudo":
+        rc2, out2 = run(SUDO_N + argv, timeout=timeout)
+        if rc2 == 0 and out2.strip():
+            return out2
+    return out
+
+
+def _anon_patterns():
+    names = []
+    try:
+        import pwd
+        for p in pwd.getpwall():
+            if p.pw_uid >= 1000 and p.pw_name not in ("nobody", "float"):
+                pass
+            if p.pw_uid >= 1000 and p.pw_name != "nobody":
+                names.append(p.pw_name)
+    except Exception:
+        pass
+    lines = []
+    host = socket.gethostname()
+    if host:
+        lines.append((re.compile(r"\b%s\b" % re.escape(host)), "hostname-oculto"))
+    for n in sorted(set(names), key=len, reverse=True):
+        lines.append((re.compile(r"\b%s\b" % re.escape(n)), "usuario"))
+        lines.append((re.compile(r"/home/%s\b" % re.escape(n)), "/home/usuario"))
+    lines.append((re.compile(r"\b(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}\b"), "xx:xx:xx:xx:xx:xx"))
+    lines.append((re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b"), "x.x.x.x"))
+    lines.append((re.compile(r"\b(?:[0-9a-fA-F]{0,4}:){2,7}[0-9a-fA-F]{0,4}\b"), "xxxx::xxxx"))
+    return lines
+
+
+def anonimize(text):
+    for pat, rep in _anon_patterns():
+        text = pat.sub(rep, text)
+    return text
+
+
+def collect_diagnostic(anon=False, outdir=None):
+    """Gera o pacote de diagnostico e devolve o caminho do .tar.gz."""
+    ts = time.strftime("%Y%m%d-%H%M%S")
+    if not outdir:
+        docs = os.path.expanduser("~/Documentos")
+        outdir = docs if os.path.isdir(docs) and os.access(docs, os.W_OK) else "/tmp"
+    os.makedirs(outdir, exist_ok=True)
+    out = os.path.join(outdir, "kurani-diagnostico-%s.tar.gz" % ts)
+    tmp = tempfile.mkdtemp(prefix="kurani-diag-")
+    files = {}
+
+    s = system_summary()
+    blocks = []
+    blocks.append("== data ==\n" + time.strftime("%d/%m/%Y %H:%M:%S"))
+    blocks.append("== hostname ==\n" + s["hostname"])
+    blocks.append("== uptime ==\n" + human_duration(s["uptime"]))
+    blocks.append("== uname ==\n" + capture(["uname", "-a"]))
+    blocks.append("== os-release ==\n" + read_file("/etc/os-release"))
+    blocks.append("== kernel cmdline ==\n" + read_file("/proc/cmdline"))
+    blocks.append("== pid 1 ==\n" + capture(["ps", "-p", "1", "-o", "comm="]))
+    blocks.append("== sessao ==\n" + s["session"] + " | " + read_file("/etc/timezone").strip())
+    blocks.append("== lscpu ==\n" + capture(["lscpu"]))
+    blocks.append("== memoria ==\n" + capture(["free", "-h"]) + "\n" + capture(["swapon", "--show"]))
+    blocks.append("== zram ==\n" + capture(["zramctl"]))
+    blocks.append("== carga e processos ==\n" + capture(["sh", "-c", "uptime; echo; ps -eo pid,user,%cpu,%mem,stat,comm --sort=-%cpu | head -20"]))
+    files["info.txt"] = "\n\n".join(blocks)
+
+    blocks = []
+    blocks.append("== lsblk ==\n" + capture(["lsblk", "-o", "NAME,SIZE,TYPE,FSTYPE,LABEL,UUID,MOUNTPOINTS,MODEL,TRAN"]))
+    blocks.append("== lsblk -f ==\n" + capture(["lsblk", "-f"]))
+    blocks.append("== blkid ==\n" + capture(["blkid"]))
+    blocks.append("== df ==\n" + capture(["df", "-hT", "-x", "tmpfs", "-x", "devtmpfs"]))
+    blocks.append("== findmnt ==\n" + capture(["findmnt", "-t", "ext2,ext3,ext4,btrfs,xfs,vfat,exfat,ntfs,fuseblk", "-o", "TARGET,SOURCE,FSTYPE,OPTIONS"]))
+    blocks.append("== fstab ==\n" + read_file("/etc/fstab"))
+    files["discos.txt"] = "\n\n".join(blocks)
+
+    blocks = []
+    blocks.append("== ip addr ==\n" + capture(["ip", "-br", "addr"]))
+    blocks.append("== ip route ==\n" + capture(["ip", "route"]))
+    blocks.append("== resolv.conf ==\n" + read_file("/etc/resolv.conf"))
+    blocks.append("== /etc/hosts ==\n" + read_file("/etc/hosts"))
+    blocks.append("== nmcli ==\n" + capture(["nmcli", "-t", "-f", "DEVICE,TYPE,STATE,CONNECTION", "device", "status"]) + "\n" + capture(["nmcli", "-t", "-f", "NAME,TYPE,DEVICE", "con", "show", "--active"]))
+    blocks.append("== ss -tuln ==\n" + capture(["ss", "-tuln"]))
+    files["rede.txt"] = "\n\n".join(blocks)
+
+    blocks = []
+    blocks.append("== lspci ==\n" + capture(["lspci", "-nnk"]))
+    blocks.append("== lsusb ==\n" + capture(["lsusb"]))
+    blocks.append("== dmidecode ==\n" + capture(["dmidecode"]))
+    blocks.append("== lsmod ==\n" + capture(["sh", "-c", "lsmod | head -100"]))
+    blocks.append("== sensores ==\n" + capture(["sensors"]))
+    blocks.append("== bateria ==\n" + capture(["sh", "-c", "for b in /sys/class/power_supply/BAT*; do [ -d \"$b\" ] && printf '%s: %s%% (%s)\\n' \"$(basename \"$b\")\" \"$(cat \"$b/capacity\" 2>/dev/null)\" \"$(cat \"$b/status\" 2>/dev/null)\"; done"]))
+    files["hardware.txt"] = "\n\n".join(blocks)
+
+    blocks = []
+    blocks.append("== servicos (service --status-all) ==\n" + capture(["service", "--status-all"]))
+    blocks.append("== servicos Kurani ==\n")
+    for svc in SERVICES:
+        st = service_state(svc)
+        if st is not None:
+            blocks.append("  %-18s %s" % (svc, "ativo" if st else "PARADO"))
+    blocks.append("== cron.d ==\n" + capture(["sh", "-c", "for f in /etc/cron.d/*; do [ -f \"$f\" ] && { echo \"--- $f\"; grep -vE '^\\s*(#|$)' \"$f\"; }; done"]))
+    files["servicos.txt"] = "\n\n".join(blocks)
+
+    blocks = []
+    blocks.append("== pacotes Kurani ==\n" + capture(["dpkg-query", "-W", "-f=${Package} ${Version} ${Status}\n", "kurani-*"]))
+    blocks.append("== dpkg -C ==\n" + capture(["dpkg", "-C"]))
+    blocks.append("== sources ==\n" + capture(["sh", "-c", "grep -Rhs . /etc/apt/sources.list /etc/apt/sources.list.d 2>/dev/null | head -60"]))
+    blocks.append("== apt policy kernel ==\n" + capture(["apt-cache", "policy", "linux-image-amd64"]))
+    blocks.append("== upgrades pendentes ==\n" + capture(["apt", "list", "--upgradable"]))
+    blocks.append("== historico APT ==\n" + capture(["sh", "-c", "tail -80 /var/log/apt/history.log 2>/dev/null"]))
+    blocks.append("== kernels ==\n" + capture(["/usr/local/bin/kurani-kernels", "--text"]))
+    files["pacotes.txt"] = "\n\n".join(blocks)
+
+    blocks = []
+    blocks.append("== /boot ==\n" + capture(["ls", "-lh", "/boot"]))
+    ks = platform.release()
+    for f in ("/boot/vmlinuz-%s" % ks, "/boot/initrd.img-%s" % ks, "/boot/grub/grub.cfg"):
+        blocks.append("  %s: %s" % (f, "presente" if os.path.exists(f) else "AUSENTE"))
+    blocks.append("== entradas do GRUB ==\n" + capture(["sh", "-c", "grep -E '^\\s*menuentry ' /boot/grub/grub.cfg 2>/dev/null | head -20"]))
+    files["boot.txt"] = "\n\n".join(blocks)
+
+    blocks = []
+    blocks.append("== dmesg (final) ==\n" + capture(["sh", "-c", "dmesg -T 2>/dev/null | tail -400"]))
+    blocks.append("== syslog (final) ==\n" + capture(["sh", "-c", "tail -400 /var/log/syslog 2>/dev/null || tail -400 /var/log/messages 2>/dev/null"]))
+    blocks.append("== kern.log (final) ==\n" + capture(["sh", "-c", "tail -150 /var/log/kern.log 2>/dev/null"]))
+    blocks.append("== auth.log (final) ==\n" + capture(["sh", "-c", "tail -120 /var/log/auth.log 2>/dev/null"]))
+    blocks.append("== Xorg ==\n" + capture(["sh", "-c", "tail -150 /var/log/Xorg.0.log 2>/dev/null"]))
+    blocks.append("== sddm ==\n" + capture(["sh", "-c", "tail -80 /var/log/sddm.log 2>/dev/null"]))
+    blocks.append("== ~/.xsession-errors ==\n" + read_file(os.path.expanduser("~/.xsession-errors"), 8000))
+    blocks.append("== /var/log/kurani ==\n" + capture(["sh", "-c", "for f in /var/log/kurani/*.log; do [ -f \"$f\" ] && { echo \"--- $f\"; tail -100 \"$f\"; }; done 2>/dev/null"]))
+    files["logs.txt"] = "\n\n".join(blocks)
+
+    doctor = "/usr/local/bin/kurani-doctor"
+    if os.access(doctor, os.X_OK):
+        files["doctor.txt"] = capture([doctor, "--text"], timeout=40)
+
+    if have("smartctl"):
+        for disk in list_disks():
+            dev = disk["dev"].split("/")[-1]
+            txt = capture(["smartctl", "-H", "-A", "-i", "-l", "error", disk["dev"]], timeout=20)
+            if txt.strip():
+                files["smartctl-%s.txt" % dev] = txt
+
+    files["LEIA-ME.txt"] = (
+        "Pacote de diagnostico do Kurani (%s)\n"
+        "Gerado em %s\n\n"
+        "Conteudo: info, discos, rede, hardware, servicos, pacotes, boot, logs,\n"
+        "relatorio do kurani-doctor e SMART dos discos.\n"
+        "Anexe este arquivo ao chamado de suporte.\n"
+        "%s"
+        % (VERSION, time.strftime("%d/%m/%Y %H:%M:%S"),
+           "Os dados pessoais foram anonimizados (--anonimo).\n" if anon else "")
+    )
+
+    try:
+        for name, text in files.items():
+            data = anonimize(text) if anon else text
+            with open(os.path.join(tmp, name), "w", encoding="utf-8", errors="replace") as fh:
+                fh.write(data)
+        if not have("tar"):
+            raise RuntimeError("tar nao encontrado (pacote tar).")
+        rc, o = run(["tar", "czf", out, "-C", tmp, "."], timeout=120)
+        if rc != 0:
+            raise RuntimeError("nao foi possivel gerar o pacote (%s)" % o.strip())
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return out
+
+
+def build_report():
+    """Resumo curto e legivel do estado, para copiar e colar."""
+    s = system_summary()
+    lines = []
+    lines.append("Kurani %s - relatorio rapido (%s)" % (VERSION, time.strftime("%d/%m/%Y %H:%M")))
+    lines.append("")
+    lines.append("Sistema: %s | kernel %s | sessao %s" % (s["os"], s["kernel"], s["session"]))
+    lines.append("Tempo ligado: %s | carga: %.2f %.2f %.2f" % (human_duration(s["uptime"]), *s["load"]))
+    lines.append("Disco raiz: %d%% usado (%s livres de %s)" % (s["disk_pct"], human_bytes(s["disk_free"]), human_bytes(s["disk_total"])))
+    lines.append("Memoria: %d%% usada (%s de %s) | swap: %s de %s" % (
+        s["mem_pct"], human_bytes(s["mem_used"]), human_bytes(s["mem_total"]),
+        human_bytes(s["swap_used"]), human_bytes(s["swap_total"])))
+    lines.append("Backup: %s" % s["backup_text"])
+    stopped = stopped_services()
+    lines.append("Servicos parados: %s" % (", ".join(stopped) if stopped else "nenhum"))
+    doctor = "/usr/local/bin/kurani-doctor"
+    if os.access(doctor, os.X_OK):
+        rc, out = run([doctor, "--text"], timeout=40)
+        m = re.search(r"FALHAS:\s*(\d+)\s*\|\s*AVISOS:\s*(\d+)", out)
+        if m:
+            lines.append("Kurani Doctor: %s falha(s), %s aviso(s)" % (m.group(1), m.group(2)))
+        for l in out.splitlines():
+            if "[ FALHA ]" in l or "[ AVISO ]" in l:
+                lines.append("  " + l.replace("[ FALHA ]", "FALHA:").replace("[ AVISO ]", "AVISO:").strip())
+    errs = recent_errors(12)
+    lines.append("Erros recentes (syslog/dmesg): %d linha(s)" % len(errs))
+    for l in errs[-8:]:
+        lines.append("  " + l[:180])
+    lines.append("")
+    lines.append("Pacote completo para o chamado: kurani-rescue --diagnostico")
+    return "\n".join(lines)
+
+
+# ===========================================================================
+# Interface grafica (Qt6 / PyQt6)
+# ===========================================================================
+
+def build_qss(dark):
+    if dark:
+        bg, card, border, text, muted = "#121c24", "#1a2732", "#2a3a48", "#eef4f9", "#b9ccd9"
+        hover = "#213442"
+        side_a, side_b, side_fg, side_muted, side_sec = "#0b1620", "#123349", "#e8f3fb", "#bfe0f4", "#8fc3e0"
+        nav_h, nav_c, nav_cfg, accent = "rgba(255,255,255,0.13)", "rgba(255,255,255,0.24)", "#ffffff", "#7cc4ef"
+        chip_bg, chip_border = "#182733", "#2a3a48"
+        danger_bg, danger_fg = "rgba(231,76,60,0.22)", "#ff9c94"
+        warn_bg, warn_fg = "rgba(243,156,18,0.22)", "#ffc56e"
+        neutral_bg, neutral_fg = "rgba(255,255,255,0.10)", "#d5e6f2"
+        btn_hover = "#1f6f9e"
+    else:
+        bg, card, border, text, muted = "#f2f6fa", "#ffffff", "#dbe5ee", "#16242f", "#3d5163"
+        hover = "#eef5fb"
+        side_a, side_b, side_fg, side_muted, side_sec = "#e8f1f8", "#d3e3f1", "#16242f", "#34506a", "#1f6f9e"
+        nav_h, nav_c, nav_cfg, accent = "rgba(31,111,158,0.14)", "rgba(31,111,158,0.24)", "#0f2c44", "#1f6f9e"
+        chip_bg, chip_border = "#ffffff", "#dbe5ee"
+        danger_bg, danger_fg = "rgba(192,57,43,0.12)", "#a3271b"
+        warn_bg, warn_fg = "rgba(160,90,20,0.14)", "#8a4b10"
+        neutral_bg, neutral_fg = "rgba(31,111,158,0.10)", "#1f6f9e"
+        btn_hover = "#185c85"
+    return """
+    QMainWindow, QWidget#root, QDialog, QMessageBox { background: %(bg)s; }
+    QWidget { color: %(text)s; font-size: 10pt; }
+    QScrollArea, QScrollArea > QWidget > QWidget { background: transparent; border: none; }
+    QFrame#sidebar { background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 %(side_a)s, stop:1 %(side_b)s); border: none; }
+    QLabel#brand { color: %(side_fg)s; font-size: 14pt; font-weight: 700; }
+    QLabel#brandsub { color: %(side_muted)s; font-size: 8.5pt; }
+    QLabel#sideSec { color: %(side_sec)s; font-size: 7.5pt; font-weight: 700; letter-spacing: 1px; padding: 12px 6px 4px 6px; }
+    QPushButton#nav { text-align: left; padding: 8px 12px; border-radius: 8px; border: none; color: %(side_fg)s; background: transparent; font-weight: 600; }
+    QPushButton#nav:hover { background: %(nav_h)s; }
+    QPushButton#nav:checked { background: %(nav_c)s; color: %(nav_cfg)s; }
+    QPushButton#tool { text-align: left; padding: 6px 10px; border-radius: 7px; border: 1px solid transparent; color: %(side_fg)s; background: transparent; }
+    QPushButton#tool:hover { background: %(nav_h)s; border-color: %(accent)s; }
+    QLabel#pageTitle { font-size: 17pt; font-weight: 700; }
+    QLabel#pageDesc { color: %(muted)s; }
+    QFrame#chip { background: %(chip_bg)s; border: 1px solid %(chip_border)s; border-radius: 9px; }
+    QLabel#chipLbl { color: %(muted)s; font-size: 8pt; font-weight: 600; }
+    QLabel#chipVal { font-size: 9.5pt; font-weight: 700; }
+    QLineEdit#search { background: %(card)s; border: 1px solid %(border)s; border-radius: 9px; padding: 8px 12px; }
+    QLineEdit#search:focus { border: 1.5px solid %(accent)s; }
+    QFrame#card { background: %(card)s; border: 1px solid %(border)s; border-radius: 12px; }
+    QFrame#card:hover { border: 1.5px solid %(accent)s; background: %(hover)s; }
+    QLabel#cardTitle { font-size: 10.5pt; font-weight: 700; }
+    QLabel#cardDesc { color: %(muted)s; font-size: 9pt; }
+    QLabel#cardKind { color: %(muted)s; font-size: 8pt; }
+    QLabel#badgeDanger { background: %(danger_bg)s; color: %(danger_fg)s; border-radius: 7px; padding: 2px 7px; font-size: 7.5pt; font-weight: 700; }
+    QLabel#badgeWarn { background: %(warn_bg)s; color: %(warn_fg)s; border-radius: 7px; padding: 2px 7px; font-size: 7.5pt; font-weight: 700; }
+    QLabel#badgeNeutral { background: %(neutral_bg)s; color: %(neutral_fg)s; border-radius: 7px; padding: 2px 7px; font-size: 7.5pt; font-weight: 700; }
+    QPushButton#openBtn { background: transparent; color: %(accent)s; border: 1px solid %(border)s; border-radius: 8px; padding: 5px 14px; font-weight: 700; }
+    QPushButton#openBtn:hover { background: %(nav_h)s; border-color: %(accent)s; }
+    QPushButton#primary { background: %(accent)s; color: #ffffff; border: none; border-radius: 8px; padding: 8px 16px; font-weight: 700; }
+    QPushButton#primary:hover { background: %(btn_hover)s; }
+    QPushButton#secondary { background: %(card)s; color: %(text)s; border: 1px solid %(border)s; border-radius: 8px; padding: 7px 14px; font-weight: 600; }
+    QPushButton#secondary:hover { border-color: %(accent)s; }
+    QLabel#empty { color: %(muted)s; font-size: 11pt; padding: 40px; }
+    QLabel#countLbl { color: %(muted)s; font-size: 9pt; }
+    QPlainTextEdit { background: %(card)s; color: %(text)s; border: 1px solid %(border)s; border-radius: 9px; font-family: "Hack", "DejaVu Sans Mono", monospace; font-size: 9pt; }
+    """ % dict(bg=bg, card=card, border=border, text=text, muted=muted, hover=hover,
+               side_a=side_a, side_b=side_b, side_fg=side_fg, side_muted=side_muted, side_sec=side_sec,
+               nav_h=nav_h, nav_c=nav_c, nav_cfg=nav_cfg, accent=accent, chip_bg=chip_bg,
+               chip_border=chip_border, danger_bg=danger_bg, danger_fg=danger_fg, warn_bg=warn_bg,
+               warn_fg=warn_fg, neutral_bg=neutral_bg, neutral_fg=neutral_fg, btn_hover=btn_hover)
+
+
+def run_gui():
+    try:
+        import shlex
+        from PyQt6.QtCore import Qt, QThread, QUrl, QSize, pyqtSignal
+        from PyQt6.QtGui import QDesktopServices, QGuiApplication, QIcon
+        from PyQt6.QtWidgets import (
+            QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog,
+            QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMainWindow,
+            QMessageBox, QPlainTextEdit, QProgressDialog, QPushButton, QScrollArea,
+            QVBoxLayout, QWidget,
+        )
+    except ImportError:
+        print("ERRO: PyQt6 nao encontrado (instale python3-pyqt6) ou use --text no terminal.", file=sys.stderr)
+        return 1
+    if not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY") or os.environ.get("QT_QPA_PLATFORM")):
+        print("kurani-rescue precisa de um ambiente grafico (use --text no terminal).", file=sys.stderr)
+        return 1
+
+    def is_dark():
+        try:
+            hints = QGuiApplication.styleHints()
+            if hasattr(hints, "colorScheme"):
+                scheme = hints.colorScheme()
+                if scheme == Qt.ColorScheme.Dark:
+                    return True
+                if scheme == Qt.ColorScheme.Light:
+                    return False
+        except Exception:
+            pass
+        try:
+            section = ""
+            for line in read_file(os.path.expanduser("~/.config/kdeglobals")).splitlines():
+                line = line.strip()
+                if line.startswith("["):
+                    section = line
+                elif section == "[Colors:Window]" and line.startswith("BackgroundNormal="):
+                    r, g, b = (int(x) for x in line.split("=", 1)[1].split(",")[:3])
+                    return (0.299 * r + 0.587 * g + 0.114 * b) < 128
+        except Exception:
+            pass
+        return False
+
+    DARK = is_dark()
+    CAT_ICON = {
+        "triagem": "security-high", "discos": "drive-harddisk", "sistema": "computer",
+        "pacotes": "system-software-update", "rede": "network-wired", "usuarios": "system-users",
+        "backup": "document-save", "suporte": "utilities-system-monitor",
+    }
+    KIND_TEXT = {
+        "gui": "abre o aplicativo", "diag": "roda aqui mesmo", "report": "roda aqui mesmo",
+        "dialog_clone": "assistente", "dialog_backup": "assistente", "app": "abre o aplicativo",
+        "terminal": "abre o terminal",
+    }
+
+    class ClickableFrame(QFrame):
+        clicked = pyqtSignal()
+
+        def mouseReleaseEvent(self, ev):
+            if ev.button() == Qt.MouseButton.LeftButton:
+                self.clicked.emit()
+            super().mouseReleaseEvent(ev)
+
+    class Worker(QThread):
+        done = pyqtSignal(object)
+        failed = pyqtSignal(str)
+
+        def __init__(self, fn, parent=None):
+            super().__init__(parent)
+            self.fn = fn
+
+        def run(self):
+            try:
+                self.done.emit(self.fn())
+            except Exception as exc:
+                self.failed.emit(str(exc))
+
+    class MainWindow(QMainWindow):
+        def __init__(self):
+            super().__init__()
+            self.setWindowTitle("Recuperacao do Kurani")
+            self.resize(1200, 790)
+            self.setMinimumSize(980, 640)
+            self.cat = "all"
+            self._worker = None
+            self.chip_vals = []
+            self.card_count = 0
+
+            root = QWidget(objectName="root")
+            self.setCentralWidget(root)
+            outer = QHBoxLayout(root)
+            outer.setContentsMargins(0, 0, 0, 0)
+            outer.setSpacing(0)
+
+            # ---- barra lateral ----
+            side = QFrame(objectName="sidebar")
+            side.setFixedWidth(232)
+            sv = QVBoxLayout(side)
+            sv.setContentsMargins(14, 18, 14, 14)
+            sv.setSpacing(4)
+            brand = QLabel("Recuperacao")
+            brand.setObjectName("brand")
+            sv.addWidget(brand)
+            sub = QLabel("%s %s do Kurani" % (APP_ID, VERSION))
+            sub.setObjectName("brandsub")
+            sv.addWidget(sub)
+            sv.addSpacing(8)
+            sec = QLabel("CATEGORIAS")
+            sec.setObjectName("sideSec")
+            sv.addWidget(sec)
+            self.nav_group = []
+            nav_defs = [("all", "Todas", "view-grid")] + [(c[0], c[1], CAT_ICON.get(c[0], "")) for c in CATS]
+            for cid, name, icon in nav_defs:
+                b = QPushButton("  " + name)
+                b.setObjectName("nav")
+                b.setCheckable(True)
+                b.setCursor(Qt.CursorShape.PointingHandCursor)
+                ic = QIcon.fromTheme(icon)
+                if not ic.isNull():
+                    b.setIcon(ic)
+                b.clicked.connect(lambda checked=False, c=cid: self.set_category(c))
+                if cid == "all":
+                    b.setChecked(True)
+                self.nav_group.append((cid, b))
+                sv.addWidget(b)
+            sv.addStretch(1)
+            sec2 = QLabel("ATALHOS")
+            sec2.setObjectName("sideSec")
+            sv.addWidget(sec2)
+            for name, slot, icon in (
+                ("Pacote de diagnostico", self.run_diag, "document-save"),
+                ("Relatorio rapido", self.run_report, "text-x-generic"),
+                ("Abrir terminal", self.open_terminal, "utilities-terminal"),
+                ("Ajuda do Kurani", self.open_help, "help-browser"),
+            ):
+                b = QPushButton("  " + name)
+                b.setObjectName("tool")
+                b.setCursor(Qt.CursorShape.PointingHandCursor)
+                ic = QIcon.fromTheme(icon)
+                if not ic.isNull():
+                    b.setIcon(ic)
+                if name == "Abrir terminal":
+                    b.clicked.connect(self.open_terminal)
+                else:
+                    b.clicked.connect(slot)
+                sv.addWidget(b)
+            outer.addWidget(side)
+
+            # ---- conteudo ----
+            content = QWidget()
+            cv = QVBoxLayout(content)
+            cv.setContentsMargins(22, 18, 22, 14)
+            cv.setSpacing(10)
+
+            self.title = QLabel("Recuperacao do Kurani")
+            self.title.setObjectName("pageTitle")
+            cv.addWidget(self.title)
+            self.pagedesc = QLabel("Ferramentas de recuperacao, manutencao e suporte tecnico. Escolha uma categoria ou busque pelo problema.")
+            self.pagedesc.setObjectName("pageDesc")
+            self.pagedesc.setWordWrap(True)
+            cv.addWidget(self.pagedesc)
+
+            chips = QGridLayout()
+            chips.setHorizontalSpacing(8)
+            chips.setVerticalSpacing(6)
+            for i, name in enumerate(("Sistema", "Disco raiz", "Memoria", "Carga", "Backup", "Sessao")):
+                frame = QFrame(objectName="chip")
+                hv = QHBoxLayout(frame)
+                hv.setContentsMargins(10, 6, 10, 6)
+                hv.setSpacing(6)
+                lbl = QLabel(name)
+                lbl.setObjectName("chipLbl")
+                val = QLabel("-")
+                val.setObjectName("chipVal")
+                hv.addWidget(lbl)
+                hv.addStretch(1)
+                hv.addWidget(val)
+                chips.addWidget(frame, i // 3, i % 3)
+                self.chip_vals.append(val)
+            cv.addLayout(chips)
+
+            self.search = QLineEdit()
+            self.search.setObjectName("search")
+            self.search.setPlaceholderText("Buscar ferramenta (ex.: rede, disco, senha, backup, impressora...)")
+            self.search.setClearButtonEnabled(True)
+            ic = QIcon.fromTheme("edit-find")
+            if not ic.isNull():
+                self.search.addAction(ic, QLineEdit.ActionPosition.LeadingPosition)
+            self.search.textChanged.connect(self.refresh)
+            cv.addWidget(self.search)
+
+            self.scroll = QScrollArea()
+            self.scroll.setWidgetResizable(True)
+            self.scroll.setFrameShape(QFrame.Shape.NoFrame)
+            self.host = QWidget()
+            self.grid = QGridLayout(self.host)
+            self.grid.setContentsMargins(0, 4, 4, 4)
+            self.grid.setHorizontalSpacing(12)
+            self.grid.setVerticalSpacing(12)
+            self.grid.setAlignment(Qt.AlignmentFlag.AlignTop)
+            self.grid.setColumnStretch(0, 1)
+            self.grid.setColumnStretch(1, 1)
+            self.scroll.setWidget(self.host)
+            cv.addWidget(self.scroll, 1)
+
+            foot = QHBoxLayout()
+            self.count_lbl = QLabel("")
+            self.count_lbl.setObjectName("countLbl")
+            foot.addWidget(self.count_lbl)
+            foot.addStretch(1)
+            b1 = QPushButton("Relatorio rapido")
+            b1.setObjectName("secondary")
+            b1.setCursor(Qt.CursorShape.PointingHandCursor)
+            b1.clicked.connect(self.run_report)
+            foot.addWidget(b1)
+            b2 = QPushButton("Pacote de diagnostico")
+            b2.setObjectName("primary")
+            b2.setCursor(Qt.CursorShape.PointingHandCursor)
+            b2.clicked.connect(self.run_diag)
+            foot.addWidget(b2)
+            cv.addLayout(foot)
+            outer.addWidget(content, 1)
+
+            self.update_chips()
+            self.refresh()
+
+        # ---- estado e filtro ----
+        def update_chips(self):
+            s = system_summary()
+            bad = "#c0392b" if not DARK else "#ff9c94"
+            warn = "#a05a14" if not DARK else "#ffc56e"
+            vals = [
+                (s["os"].replace("Kurani ", "Kurani ") + " - " + s["kernel"], None),
+                ("%d%% usado - %s livres" % (s["disk_pct"], human_bytes(s["disk_free"])),
+                 bad if s["disk_pct"] >= 90 else (warn if s["disk_pct"] >= 80 else None)),
+                ("%d%% - %s de %s" % (s["mem_pct"], human_bytes(s["mem_used"]), human_bytes(s["mem_total"])),
+                 warn if s["mem_pct"] >= 90 else None),
+                ("%.2f  %.2f  %.2f" % s["load"], None),
+                (s["backup_text"], None if s["backup_ok"] else warn),
+                (s["session"], None),
+            ]
+            for lbl, (text, color) in zip(self.chip_vals, vals):
+                lbl.setText(text)
+                lbl.setStyleSheet(("color: %s;" % color) if color else "")
+            self.count_lbl.setText("%d acoes disponiveis" % len(ACTIONS))
+
+        def set_category(self, cid):
+            self.cat = cid
+            for c, b in self.nav_group:
+                b.setChecked(c == cid)
+            cname, cdesc = "Recuperacao do Kurani", "Ferramentas de recuperacao, manutencao e suporte tecnico. Escolha uma categoria ou busque pelo problema."
+            for c in CATS:
+                if c[0] == cid:
+                    cname, cdesc = c[1], c[2]
+            self.title.setText(cname)
+            self.pagedesc.setText(cdesc)
+            self.scroll.verticalScrollBar().setValue(0)
+            self.refresh()
+
+        def visible_actions(self):
+            q = self.search.text().strip().casefold()
+            cat_name = {c[0]: c[1] for c in CATS}
+            out = []
+            for a in ACTIONS:
+                if self.cat != "all" and a["cat"] != self.cat:
+                    continue
+                if q and not any(q in x.casefold() for x in (a["title"], a["desc"], a["id"], cat_name.get(a["cat"], ""))):
+                    continue
+                out.append(a)
+            return out
+
+        def make_card(self, a):
+            card = ClickableFrame(objectName="card")
+            card.setCursor(Qt.CursorShape.PointingHandCursor)
+            lay = QHBoxLayout(card)
+            lay.setContentsMargins(14, 12, 14, 12)
+            lay.setSpacing(12)
+            icl = QLabel()
+            icl.setFixedSize(38, 38)
+            icl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            icon = QIcon.fromTheme(a.get("icon", ""))
+            if icon.isNull():
+                icon = QIcon.fromTheme("application-x-executable")
+            icl.setPixmap(icon.pixmap(QSize(28, 28)))
+            lay.addWidget(icl, 0, Qt.AlignmentFlag.AlignTop)
+            col = QVBoxLayout()
+            col.setSpacing(4)
+            top = QHBoxLayout()
+            top.setSpacing(6)
+            t = QLabel(a["title"])
+            t.setObjectName("cardTitle")
+            t.setWordWrap(True)
+            top.addWidget(t, 1)
+            miss = missing_pkgs(a.get("pkgs", []))
+            if miss:
+                b = QLabel("FALTA: " + " ".join(miss))
+                b.setObjectName("badgeWarn")
+                top.addWidget(b, 0, Qt.AlignmentFlag.AlignTop)
+            if a.get("danger"):
+                b = QLabel("CUIDADO" if a["danger"] == 2 else "ALTERA O SISTEMA")
+                b.setObjectName("badgeDanger")
+                top.addWidget(b, 0, Qt.AlignmentFlag.AlignTop)
+            elif a.get("root"):
+                b = QLabel("PEDE SENHA")
+                b.setObjectName("badgeNeutral")
+                top.addWidget(b, 0, Qt.AlignmentFlag.AlignTop)
+            col.addLayout(top)
+            d = QLabel(a["desc"])
+            d.setObjectName("cardDesc")
+            d.setWordWrap(True)
+            col.addWidget(d)
+            bot = QHBoxLayout()
+            k = QLabel(KIND_TEXT.get(a.get("kind"), "abre no terminal"))
+            k.setObjectName("cardKind")
+            bot.addWidget(k)
+            bot.addStretch(1)
+            btn = QPushButton("Abrir")
+            btn.setObjectName("openBtn")
+            btn.setCursor(Qt.CursorShape.PointingHandCursor)
+            btn.clicked.connect(card.clicked.emit)
+            bot.addWidget(btn)
+            col.addLayout(bot)
+            lay.addLayout(col, 1)
+            card.clicked.connect(lambda a=a: self.run_action(a))
+            return card
+
+        def refresh(self, *_):
+            while self.grid.count():
+                item = self.grid.takeAt(0)
+                w = item.widget()
+                if w is not None:
+                    w.deleteLater()
+            acts = self.visible_actions()
+            self.card_count = len(acts)
+            if not acts:
+                lbl = QLabel("Nenhuma acao encontrada. Tente outra palavra ou a categoria Todas.")
+                lbl.setObjectName("empty")
+                lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                self.grid.addWidget(lbl, 0, 0, 1, 2)
+            else:
+                for i, a in enumerate(acts):
+                    self.grid.addWidget(self.make_card(a), i // 2, i % 2)
+            if self.cat == "all" and not self.search.text().strip():
+                self.count_lbl.setText("%d acoes disponiveis" % len(ACTIONS))
+            else:
+                self.count_lbl.setText("%d de %d acoes" % (len(acts), len(ACTIONS)))
+
+        # ---- mensagens e confirmacoes ----
+        def error(self, msg):
+            QMessageBox.warning(self, "Recuperacao do Kurani", str(msg))
+
+        def confirm_danger(self, a):
+            box = QMessageBox(self)
+            box.setIcon(QMessageBox.Icon.Warning)
+            box.setWindowTitle("Confirmar acao")
+            box.setText(a["title"])
+            txt = a.get("warn") or DANGER_TEXT.get(a.get("danger", 1), "")
+            box.setInformativeText(txt + "\n\nDeseja continuar?")
+            cont = box.addButton("Continuar", QMessageBox.ButtonRole.DestructiveRole)
+            canc = box.addButton("Cancelar", QMessageBox.ButtonRole.RejectRole)
+            box.setDefaultButton(canc)
+            box.exec()
+            return box.clickedButton() is cont
+
+        def confirm_text(self, title, text):
+            box = QMessageBox(self)
+            box.setIcon(QMessageBox.Icon.Warning)
+            box.setWindowTitle(title)
+            box.setText(text)
+            cont = box.addButton("Continuar", QMessageBox.ButtonRole.DestructiveRole)
+            canc = box.addButton("Cancelar", QMessageBox.ButtonRole.RejectRole)
+            box.setDefaultButton(canc)
+            box.exec()
+            return box.clickedButton() is cont
+
+        # ---- execucao das acoes ----
+        def run_action(self, a):
+            miss = missing_pkgs(a.get("pkgs", []))
+            if miss:
+                r = QMessageBox.question(
+                    self, "Falta instalar",
+                    "%s\n\nPacote(s) que faltam: %s\n\nInstalar agora no terminal? (o terminal pede a senha)" % (a["title"], " ".join(miss)),
+                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                )
+                if r == QMessageBox.StandardButton.Yes:
+                    ok_, msg = terminal_install(miss, "Instalar - " + a["title"])
+                    if not ok_:
+                        self.error(msg)
+                return
+            if a.get("danger") and not self.confirm_danger(a):
+                return
+            kind = a.get("kind")
+            if kind == "term":
+                ok_, msg = launch_terminal(a["title"], build_term_script(a), root=bool(a.get("root")))
+                if not ok_:
+                    self.error(msg)
+            elif kind in ("gui", "app"):
+                ok_, msg = open_gui_tool(a)
+                if not ok_:
+                    self.error(msg)
+            elif kind == "terminal":
+                self.open_terminal()
+            elif kind == "diag":
+                self.run_diag()
+            elif kind == "report":
+                self.run_report()
+            elif kind == "dialog_clone":
+                self.run_clone()
+            elif kind == "dialog_backup":
+                self.run_backup()
+
+        def open_terminal(self):
+            ok_, msg = open_terminal()
+            if not ok_:
+                self.error(msg)
+
+        def open_help(self):
+            ok_, msg = open_gui_tool({"app": "help"})
+            if not ok_:
+                self.error(msg)
+
+        def run_worker(self, fn, label, on_done):
+            pd = QProgressDialog(label, "", 0, 0, self)
+            pd.setWindowTitle("Recuperacao do Kurani")
+            pd.setCancelButton(None)
+            pd.setMinimumDuration(0)
+            pd.setWindowModality(Qt.WindowModality.WindowModal)
+            pd.show()
+            w = Worker(fn, self)
+
+            def done(res):
+                pd.close()
+                self._worker = None
+                on_done(res)
+
+            def fail(msg):
+                pd.close()
+                self._worker = None
+                self.error(msg)
+
+            w.done.connect(done)
+            w.failed.connect(fail)
+            self._worker = w
+            w.start()
+
+        def run_diag(self):
+            dlg = QDialog(self)
+            dlg.setWindowTitle("Pacote de diagnostico")
+            dlg.setMinimumWidth(480)
+            v = QVBoxLayout(dlg)
+            info = QLabel("Gera um .tar.gz com sistema, discos, rede, hardware, servicos, pacotes, logs, Doctor e SMART dos discos.\nSalvo em ~/Documentos (ou /tmp) para anexar ao chamado.")
+            info.setWordWrap(True)
+            v.addWidget(info)
+            chk = QCheckBox("Anonimizar dados pessoais (hostname, usuarios, IP e MAC)")
+            v.addWidget(chk)
+            bb = QDialogButtonBox()
+            okb = bb.addButton("Gerar", QDialogButtonBox.ButtonRole.AcceptRole)
+            okb.setObjectName("primary")
+            bb.addButton("Cancelar", QDialogButtonBox.ButtonRole.RejectRole)
+            v.addWidget(bb)
+            okb.clicked.connect(dlg.accept)
+            bb.rejected.connect(dlg.reject)
+            if not dlg.exec():
+                return
+            anon = chk.isChecked()
+            self.run_worker(lambda: collect_diagnostic(anon=anon), "Coletando dados do sistema...", self.after_diag)
+
+        def after_diag(self, out):
+            box = QMessageBox(self)
+            box.setIcon(QMessageBox.Icon.Information)
+            box.setWindowTitle("Pacote de diagnostico")
+            box.setText("Pacote salvo em:")
+            box.setInformativeText(str(out))
+            b1 = box.addButton("Abrir pasta", QMessageBox.ButtonRole.ActionRole)
+            b2 = box.addButton("Copiar caminho", QMessageBox.ButtonRole.ActionRole)
+            box.addButton("Fechar", QMessageBox.ButtonRole.RejectRole)
+            box.exec()
+            if box.clickedButton() is b1:
+                QDesktopServices.openUrl(QUrl.fromLocalFile(os.path.dirname(str(out))))
+            elif box.clickedButton() is b2:
+                QApplication.clipboard().setText(str(out))
+
+        def run_report(self):
+            try:
+                text = build_report()
+            except Exception as exc:
+                self.error(str(exc))
+                return
+            dlg = QDialog(self)
+            dlg.setWindowTitle("Relatorio rapido")
+            dlg.resize(780, 540)
+            v = QVBoxLayout(dlg)
+            te = QPlainTextEdit()
+            te.setReadOnly(True)
+            te.setPlainText(text)
+            v.addWidget(te)
+            row = QHBoxLayout()
+            row.addStretch(1)
+            bc = QPushButton("Copiar")
+            bc.setObjectName("primary")
+            bf = QPushButton("Fechar")
+            bf.setObjectName("secondary")
+            row.addWidget(bc)
+            row.addWidget(bf)
+            v.addLayout(row)
+
+            def copiar():
+                QApplication.clipboard().setText(text)
+                bc.setText("Copiado!")
+
+            bc.clicked.connect(copiar)
+            bf.clicked.connect(dlg.accept)
+            dlg.exec()
+
+        def run_clone(self):
+            disks = list_disks()
+            if len(disks) < 2:
+                QMessageBox.information(self, "Clonar disco", "Sao necessarios pelo menos dois discos (origem e destino).\nDiscos encontrados: %d." % len(disks))
+                return
+            dlg = QDialog(self)
+            dlg.setWindowTitle("Clonar disco (ddrescue)")
+            dlg.setMinimumWidth(560)
+            v = QVBoxLayout(dlg)
+            warn = QLabel("O disco de destino sera SOBRESCRITO por inteiro. Confira o tamanho e o modelo antes de continuar.")
+            warn.setWordWrap(True)
+            v.addWidget(warn)
+
+            def lbl(d):
+                return "%s - %s %s %s" % (d["dev"], d["size"], d["model"], ("(" + d["tran"] + ")") if d["tran"] else "")
+
+            v.addWidget(QLabel("Origem (disco a copiar):"))
+            src = QComboBox()
+            for d in disks:
+                src.addItem(lbl(d), d["dev"])
+            v.addWidget(src)
+            v.addWidget(QLabel("Destino (disco vazio ou que pode ser apagado):"))
+            dst = QComboBox()
+            for d in disks:
+                dst.addItem(lbl(d), d["dev"])
+            if len(disks) > 1:
+                dst.setCurrentIndex(1)
+            v.addWidget(dst)
+            row = QHBoxLayout()
+            row.addWidget(QLabel("Arquivo de mapa:"))
+            default_map = os.path.expanduser("~/Documentos/ddrescue-%s.log" % time.strftime("%Y%m%d-%H%M%S"))
+            ml = QLineEdit(default_map)
+            row.addWidget(ml, 1)
+            bmap = QPushButton("Escolher...")
+            row.addWidget(bmap)
+            v.addLayout(row)
+
+            def escolher_mapa():
+                path, _ = QFileDialog.getSaveFileName(dlg, "Mapa do ddrescue", ml.text(), "Log (*.log)")
+                if path:
+                    ml.setText(path)
+
+            bmap.clicked.connect(escolher_mapa)
+            bb = QDialogButtonBox()
+            okb = bb.addButton("Clonar", QDialogButtonBox.ButtonRole.AcceptRole)
+            okb.setObjectName("primary")
+            bb.addButton("Cancelar", QDialogButtonBox.ButtonRole.RejectRole)
+            v.addWidget(bb)
+            okb.clicked.connect(dlg.accept)
+            bb.rejected.connect(dlg.reject)
+            if not dlg.exec():
+                return
+            s, d, m = src.currentData(), dst.currentData(), ml.text().strip()
+            if s == d:
+                QMessageBox.warning(self, "Clonar disco", "A origem e o destino precisam ser discos diferentes.")
+                return
+            if not m:
+                QMessageBox.warning(self, "Clonar disco", "Informe o arquivo de mapa.")
+                return
+            if not self.confirm_text("Clonar disco", "Origem: %s\nDestino: %s\nMapa: %s\n\nTODOS os dados de %s serao apagados.\nSe algum deles estiver em uso, desmonte antes. Continuar?" % (s, d, m, d)):
+                return
+            q = shlex.quote
+            body = (PRE.replace("%%TITLE%%", "Clonar disco")
+                    + "echo \"Clonando %s -> %s (ddrescue)\"\n" % (s, d)
+                    + "ddrescue -d -r3 -f %s %s %s\n" % (q(s), q(d), q(m))
+                    + "echo\necho \"Mapa: %s\"\nlsblk -f\n" % m)
+            ok_, msg = launch_terminal("Clonar disco", body, root=True)
+            if not ok_:
+                self.error(msg)
+
+        def run_backup(self):
+            dlg = QDialog(self)
+            dlg.setWindowTitle("Backup de arquivos pessoais (rsync)")
+            dlg.setMinimumWidth(560)
+            v = QVBoxLayout(dlg)
+            info = QLabel("Copia uma pasta para outro disco ou pasta. Use um pendrive ou drive externo como destino.")
+            info.setWordWrap(True)
+            v.addWidget(info)
+            ro = QHBoxLayout()
+            ro.addWidget(QLabel("Origem:"))
+            so = QLineEdit(os.path.expanduser("~/"))
+            bo = QPushButton("Escolher...")
+            ro.addWidget(so, 1)
+            ro.addWidget(bo)
+            v.addLayout(ro)
+            rd = QHBoxLayout()
+            rd.addWidget(QLabel("Destino:"))
+            sd = QLineEdit()
+            bd = QPushButton("Escolher...")
+            rd.addWidget(sd, 1)
+            rd.addWidget(bd)
+            v.addLayout(rd)
+            chk = QCheckBox("Excluir caches (~/.cache e lixeira) — recomendado")
+            chk.setChecked(True)
+            v.addWidget(chk)
+
+            def pick_o():
+                path = QFileDialog.getExistingDirectory(dlg, "Pasta de origem", so.text())
+                if path:
+                    so.setText(path)
+
+            def pick_d():
+                path = QFileDialog.getExistingDirectory(dlg, "Pasta de destino", sd.text())
+                if path:
+                    sd.setText(path)
+
+            bo.clicked.connect(pick_o)
+            bd.clicked.connect(pick_d)
+            bb = QDialogButtonBox()
+            okb = bb.addButton("Copiar", QDialogButtonBox.ButtonRole.AcceptRole)
+            okb.setObjectName("primary")
+            bb.addButton("Cancelar", QDialogButtonBox.ButtonRole.RejectRole)
+            v.addWidget(bb)
+            okb.clicked.connect(dlg.accept)
+            bb.rejected.connect(dlg.reject)
+            if not dlg.exec():
+                return
+            o, d = so.text().strip(), sd.text().strip()
+            if not o or not d or not os.path.isdir(o):
+                QMessageBox.warning(self, "Backup", "Escolha uma pasta de origem e uma de destino validas.")
+                return
+            ro_ = os.path.realpath(o)
+            rd_ = os.path.realpath(d) if os.path.exists(d) else os.path.abspath(d)
+            if rd_ == ro_ or rd_ == ro_ or rd_.startswith(ro_.rstrip("/") + "/"):
+                QMessageBox.warning(self, "Backup", "O destino nao pode ficar dentro da origem.")
+                return
+            q = shlex.quote
+            excl = ""
+            if chk.isChecked():
+                excl = "--exclude='.cache' --exclude='.thumbnails' --exclude='.local/share/Trash' "
+            body = (PRE.replace("%%TITLE%%", "Backup de arquivos pessoais")
+                    + "mkdir -p %s\n" % q(d)
+                    + "rsync -aHAX --info=progress2 --human-readable %s%s/ %s/\n" % (excl, q(o), q(d))
+                    + "echo\nok \"Backup concluido em %s\"\n" % d)
+            ok_, msg = launch_terminal("Backup de arquivos pessoais", body, root=False)
+            if not ok_:
+                self.error(msg)
+
+    app = QApplication(sys.argv[:1])
+    app.setApplicationName("Kurani Rescue")
+    app.setApplicationDisplayName("Recuperacao do Kurani")
+    app.setDesktopFileName("kurani-rescue")
+    app.setStyleSheet(build_qss(DARK))
+    win = MainWindow()
+    win.show()
+    return app.exec()
+
+
+# ===========================================================================
+# Modos de linha de comando
+# ===========================================================================
+
+HELP = """Recuperacao do Kurani (Kurani Rescue) %s
+Central de recuperacao, manutencao e suporte tecnico do Kurani.
+
+Uso:
+  kurani-rescue                  abre a janela (Qt6/PyQt6)
+  kurani-rescue --text           lista as acoes por categoria e o estado das ferramentas
+  kurani-rescue --dry-run        mostra o id e o comando de cada acao
+  kurani-rescue --diagnostico    gera o pacote de diagnostico (.tar.gz)
+  kurani-rescue --diagnostico --anonimo [--saida DIR]
+  kurani-rescue --relatorio      resumo do estado para copiar
+  kurani-rescue --check-scripts  testa a sintaxe (bash -n) dos scripts das acoes
+  kurani-rescue --version
+  kurani-rescue --help
+
+A janela precisa de sessao grafica e PyQt6. Os outros modos funcionam no terminal.
+""" % VERSION
+
+
+def action_status_text(a):
+    miss = missing_pkgs(a.get("pkgs", []))
+    if miss:
+        return "falta: " + " ".join(miss)
+    if a.get("kind") == "gui":
+        return "aplicativo grafico"
+    if a.get("kind") in ("diag", "report"):
+        return "integrado"
+    return "instalado"
+
+
+def print_text():
+    print("%s %s — recuperação e suporte técnico" % (APP_ID, VERSION))
+    for cid, cname, cdesc in CATS:
+        print("\n[%s]" % cname)
+        for a in ACTIONS:
+            if a["cat"] != cid:
+                continue
+            extra = ""
+            if a.get("danger") == 2:
+                extra = " (cuidado)"
+            elif a.get("root"):
+                extra = " (pede senha)"
+            print("  %-18s %s — %s%s" % (a["id"], a["title"], action_status_text(a), extra))
+    return 0
+
+
+def print_dry():
+    for a in ACTIONS:
+        print("%-18s %s" % (a["id"], a.get("hint", a["title"])))
+    return 0
+
+
+def check_scripts():
+    bad = 0
+    for a in ACTIONS:
+        if a.get("kind") != "term":
+            continue
+        script = build_term_script(a)
+        p = subprocess.run(["bash", "-n"], input=script, text=True, capture_output=True)
+        if p.returncode != 0:
+            bad += 1
+            print("ERRO em %s: %s" % (a["id"], (p.stderr or "").strip()))
+    if bad:
+        print("%d script(s) com erro de sintaxe." % bad)
+        return 1
+    print("OK: scripts das acoes de terminal passam no bash -n.")
+    return 0
+
+
+def main(argv):
+    if not argv:
+        return run_gui()
+    a = argv[0]
+    if a in ("--version", "-V"):
+        print("%s %s" % (APP_NAME, VERSION))
+        return 0
+    if a in ("--help", "-h"):
+        print(HELP)
+        return 0
+    if a == "--text":
+        return print_text()
+    if a == "--dry-run":
+        return print_dry()
+    if a == "--check-scripts":
+        return check_scripts()
+    if a == "--relatorio":
+        print(build_report())
+        return 0
+    if a == "--diagnostico":
+        anon = "--anonimo" in argv
+        outdir = None
+        if "--saida" in argv:
+            i = argv.index("--saida")
+            if i + 1 >= len(argv):
+                print("ERRO: --saida precisa de uma pasta.", file=sys.stderr)
+                return 2
+            outdir = argv[i + 1]
+        try:
+            print(collect_diagnostic(anon=anon, outdir=outdir))
+        except Exception as exc:
+            print("ERRO: %s" % exc, file=sys.stderr)
+            return 1
+        return 0
+    print("Opcao desconhecida: %s (use --help)." % a, file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

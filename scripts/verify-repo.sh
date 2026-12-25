@@ -685,26 +685,39 @@ else
 fi
 
 # kurani-rescue: modos texto e dry-run funcionam sem executar nada
-if bash packaging/kurani-magic/usr/local/bin/kurani-rescue --text >"$TMP/rescue" 2>&1 && bash packaging/kurani-magic/usr/local/bin/kurani-rescue --dry-run >"$TMP/rescuedry" 2>&1; then
-    if grep -q 'testdisk' "$TMP/rescue" && grep -q 'gparted' "$TMP/rescuedry" && ! grep -qE 'systemctl|snap ' "$TMP/rescuedry"; then
-        ok "kurani-rescue --text/--dry-run lista ferramentas de recuperação"
+if python3 packaging/kurani-magic/usr/local/bin/kurani-rescue --text >"$TMP/rescue" 2>&1 && python3 packaging/kurani-magic/usr/local/bin/kurani-rescue --dry-run >"$TMP/rescuedry" 2>&1 && python3 packaging/kurani-magic/usr/local/bin/kurani-rescue --check-scripts >"$TMP/rescuechk" 2>&1; then
+    if grep -q 'testdisk' "$TMP/rescue" && grep -q 'gparted' "$TMP/rescuedry" && ! grep -qE 'systemctl|snap ' "$TMP/rescuedry" \
+        && grep -q '^OK: scripts' "$TMP/rescuechk"; then
+        ok "kurani-rescue --text/--dry-run lista ferramentas de recuperação e --check-scripts valida os scripts"
     else
         fail "kurani-rescue não listou as ferramentas esperadas"
     fi
 else
-    fail "kurani-rescue --text/--dry-run falhou"
+    fail "kurani-rescue --text/--dry-run/--check-scripts falhou"
 fi
-# kurani-rescue abre as ferramentas direto (sem o wrapper de comandos):
-# GParted/Timeshift pelo polkit e TestDisk/smartctl no Konsole com sudo.
+# kurani-rescue (Python 3 + PyQt6) abre as ferramentas direto (sem o wrapper
+# de comandos): GParted/Timeshift pelo polkit e TestDisk/smartctl no Konsole
+# com sudo.
 if grep -q '/usr/sbin/gparted' packaging/kurani-magic/usr/local/bin/kurani-rescue \
     && grep -q 'timeshift-launcher' packaging/kurani-magic/usr/local/bin/kurani-rescue \
     && grep -q 'sudo testdisk' packaging/kurani-magic/usr/local/bin/kurani-rescue \
-    && grep -q 'konsole --title' packaging/kurani-magic/usr/local/bin/kurani-rescue \
+    && grep -q '"konsole", "--title"' packaging/kurani-magic/usr/local/bin/kurani-rescue \
+    && grep -q 'PyQt6' packaging/kurani-magic/usr/local/bin/kurani-rescue \
+    && grep -q 'def run_gui' packaging/kurani-magic/usr/local/bin/kurani-rescue \
     && ! grep -q 'kurani-magic-cmd' packaging/kurani-magic/usr/local/bin/kurani-rescue; then
-    ok "kurani-rescue: abre GParted/Timeshift pelo polkit e TestDisk/smartctl no Konsole com sudo"
+    ok "kurani-rescue: janela PyQt6 e ferramentas diretas (GParted/Timeshift pelo polkit, TestDisk/smartctl no Konsole com sudo)"
 else
     fail "kurani-rescue ainda depende do kurani-magic-cmd ou nao abre as ferramentas direto"
 fi
+# Sem kdialog no atalho: a propria janela confirma as acoes de perigo.
+for entrada in packaging/kurani-magic/usr/share/applications/kurani-rescue.desktop \
+    packaging/kurani-base-config/etc/skel/Desktop/kurani-rescue.desktop; do
+    if grep -qx 'Exec=/usr/local/bin/kurani-rescue' "$entrada" && ! grep -q 'kdialog' "$entrada"; then
+        ok "atalho kurani-rescue abre a janela direto ($(basename "$(dirname "$entrada")")/$(basename "$entrada"))"
+    else
+        fail "atalho kurani-rescue ainda usa kdialog ou nao chama o binario: $entrada"
+    fi
+done
 
 # branding sem Debian: issue/motd/lsb-release/GRUB do Kurani presentes
 for f in etc/issue etc/motd etc/lsb-release etc/default/grub.d/99-kurani-branding.cfg; do

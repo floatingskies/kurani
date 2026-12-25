@@ -27,7 +27,7 @@ O **Kurani** é uma distribuição Linux brasileira, leve e sem complicação, f
 
 ## Destaques da 26.12
 
-- **Identidade visual:** 46 papéis de parede no pacote `kurani-wallpapers`, com um único pacote por imagem no seletor do KDE (sem duplicatas), tipografia/hinting/DPI alinhados entre Qt6, GTK3/4 e Konsole, e perfil *Kurani Low Contrast* no Konsole.
+- **Identidade visual:** 47 papéis de parede no pacote `kurani-wallpapers`, com um único pacote por imagem no seletor do KDE (sem duplicatas), tipografia/hinting/DPI alinhados entre Qt6, GTK3/4 e Konsole, e perfil *Kurani Low Contrast* no Konsole.
 - **Sincronização da tela de login:** `kurani-wallpaper-sync` e `kurani-wallpaper-watch` levam o fundo atual do Plasma para o SDDM (tema Breeze), preservando o emblema do Kurani.
 - **Segurança automatizada:** serviço SysVinit `kurani-updates` com instalação automática de `excalibur-security` e notificação no Plasma via `kurani-update-notify`.
 - **Diagnóstico sanitizado:** `kurani-doctor` mascara MAC, IPv4, caminhos de `/home` e e-mails antes de exibir/copiar o relatório, sugerindo comandos de correção com confirmação.
@@ -62,6 +62,7 @@ O **Kurani** é uma distribuição Linux brasileira, leve e sem complicação, f
    - **Backups (`Timeshift`):** snapshots Btrfs (`@` fora de `@home`) ou RSYNC; agendamento diário às 12:15 via `/etc/cron.d/kurani-backup` e botão *Fazer backup agora* (`kurani-backup-now`).
    - **Kernels e boot:** dual-kernel no GRUB (Backports padrão + LTS `6.12`), gestão e entrada de reserva via `kurani-kernels`.
    - **Impressoras, serviços e ajuda:** `kurani-impressoras`, `kurani-services`, `kurani-welcome`, `kurani-help`, `kurani-magic-cmd` e `kurani-rescue` (GParted, TestDisk, PhotoRec, `smartmontools`, `ddrescue`, `partclone`, `fsarchiver`, `memtest86+`).
+   - **Recuperação (`kurani-rescue`):** janela PyQt6 com 8 categorias (Triagem, Discos e arquivos, Sistema e boot, Pacotes e atualizações, Rede e acesso remoto, Usuários e sessão, Backup e clonagem, Suporte T.I), busca, 6 indicadores de estado (sistema, disco, memória, carga, backup e sessão) e 61 ações em cartões, com a cor da Central Kurani (claro/escuro). Cada ação que altera ou apaga dados pede confirmação; scripts bash rodam no Konsole (root com `sudo -v`; GParted e Timeshift pelo polkit). Inclui triagens (rede, lentidão, disco, Plasma, áudio, impressora, temperatura), GParted/TestDisk/PhotoRec, `smartctl`, `fsck`, montagem, GRUB/initramfs/kernels, serviços SysVinit, doctor, APT, Wi-Fi/SSH/firewall, senha e perfil, backup com Timeshift e assistente de rsync, clone com ddrescue, relatório e pacote de diagnóstico anonimizável. Modos CLI: `--text`, `--dry-run`, `--check-scripts`, `--diagnostico [--anonimo] [--saida DIR]`, `--relatorio`, `--version` e `--help`.
    - **Atualizações automáticas:** serviço SysVinit `kurani-updates` (`/etc/default/kurani-updates`), instalando `excalibur-security` e notificando via `kurani-update-notify`.
 
 ---

@@ -1,5 +1,9 @@
 # Solução de problemas
 
+## Recuperação do Kurani (`kurani-rescue`)
+
+Abra pela Central Kurani (Diagnóstico > **Recuperação do Kurani**), pelo ícone na Área de Trabalho ou com `kurani-rescue`. A janela tem categorias, busca e cartões que indicam o que já está instalado. Para começar, use **Triagem** (sem internet, sistema lento, disco cheio, tela preta, sem som, impressora, temperatura). Para anexar dados a um chamado, use **Pacote de diagnóstico**, com a opção de anonimizar hostname, usuários, IP e MAC. Sem interface gráfica: `kurani-rescue --text` lista as ações, `--dry-run` mostra os comandos, `--diagnostico` gera o `.tar.gz` em `~/Documentos` (ou `--saida DIR`) e `--relatorio` resume o sistema. Ações que apagam dados (GParted, TestDisk, fsck, clonagem com ddrescue, reset do Plasma) pedem confirmação e rodam no Konsole.
+
 ## Dois kernels no GRUB e rollback com Btrfs/Timeshift
 
 O Kurani instala o kernel atual do `excalibur-backports` e mantém o kernel LTS 6.12 da base. O `update-grub` gera uma entrada para cada kernel; se o kernel novo falhar, escolha o LTS no menu do GRUB. Para regenerar o menu, use a ação **Regenerar o GRUB** na Central ou `sudo update-grub`.

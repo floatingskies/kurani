@@ -46,7 +46,7 @@ remove os resíduos do modo live.</li>
 (kurani-christian-costa.jpg), também usado na tela de login (SDDM).
 Para mudar o visual, use o próprio KDE:
 <b>Configurações do Sistema &gt; Cores e temas</b>.</p>
-<p>O pacote <b>kurani-wallpapers</b> já vem instalado, com os 46 wallpapers da
+<p>O pacote <b>kurani-wallpapers</b> já vem instalado, com os 47 wallpapers da
 comunidade e os créditos no nome de cada pacote.
 Clique com o botão direito na Área de Trabalho &gt;
 <b>Configurar Área de Trabalho</b> &gt; <b>Papel de parede</b>. As imagens
@@ -319,17 +319,26 @@ kurani-doctor            # mostra o relatório e oferece corrigir com confirmaç
     ("resgate", "Recuperação, resgate e backup", """\
 <h2>Recuperação do Kurani (Kurani Rescue)</h2>
 <p>Abra pela Central Kurani &gt; Diagnóstico &gt; <b>Recuperação do Kurani</b>,
-pelo ícone na Área de Trabalho ou com <code>kurani-rescue</code>. O menu mostra
-o que já está instalado e oferece instalar o pacote que faltar.</p>
+pelo ícone na Área de Trabalho ou com <code>kurani-rescue</code>. A janela tem
+8 categorias (Triagem, Discos e arquivos, Sistema e boot, Pacotes e
+atualizações, Rede e acesso remoto, Usuários e sessão, Backup e clonagem,
+Suporte T.I), busca e cartões que mostram o estado do sistema e se o pacote
+da ferramenta já está instalado. Se faltar um pacote, a janela oferece
+instalar no Konsole.</p>
 <ul>
+<li><b>Triagem:</b> sem internet, sistema lento, disco cheio, tela preta, sem som, impressora e superaquecimento.</li>
 <li><b>Editar partições:</b> GParted (pede a senha pelo polkit).</li>
 <li><b>Recuperar arquivos e partições:</b> TestDisk e PhotoRec no Konsole.</li>
-<li><b>Saúde dos discos:</b> smartctl em todos os discos (SATA, NVMe, USB e cartões).</li>
-<li><b>Backup e restauração:</b> criar um ponto agora (<code>kurani-backup-now</code>) ou abrir o Timeshift.</li>
-<li><b>Clonar disco:</b> instruções de ddrescue, fsarchiver e partclone prontas para copiar.</li>
+<li><b>Saúde dos discos:</b> smartctl em todos os discos (SATA, NVMe, USB e cartões), fsck e montagem de partições.</li>
+<li><b>Sistema e boot:</b> Doctor, logs de boot, status dos serviços SysVinit, GRUB, initramfs, kernels, espaço em /boot e reinício do Plasma/SDDM.</li>
+<li><b>Backup e restauração:</b> criar um ponto agora (<code>kurani-backup-now</code>), abrir o Timeshift, listar pontos e fazer backup de arquivos pessoais com rsync.</li>
+<li><b>Clonar disco:</b> assistente com ddrescue (origem, destino e arquivo de mapa) executado no Konsole; o mapa permite retomar a cópia.</li>
 <li><b>Reparar pacotes:</b> <code>dpkg --configure -a</code> e <code>apt-get install -f</code> no terminal.</li>
-<li><b>Pacote de diagnóstico:</b> gera <code>/tmp/kurani-diagnostico-AAAAMMDD-HHMMSS.tar.gz</code> com kernel, discos, GPU, logs, smartctl e relatório do <code>kurani-doctor</code>.</li>
+<li><b>Pacote de diagnóstico:</b> gera <code>kurani-diagnostico-AAAAMMDD-HHMMSS.tar.gz</code> em <code>~/Documentos</code> (ou <code>/tmp</code>) com kernel, discos, rede, GPU, logs, smartctl e relatório do <code>kurani-doctor</code>. Tem a opção de anonimizar hostname, usuários, IP e MAC.</li>
+<li><b>Sem interface gráfica:</b> <code>kurani-rescue --text</code> lista as ações, <code>--dry-run</code> mostra os comandos, <code>--diagnostico [--anonimo] [--saida DIR]</code> gera o pacote, <code>--check-scripts</code> valida os scripts e <code>--relatorio</code> resume o sistema.</li>
 </ul>
+<p>Toda ação que altera ou apaga dados pede confirmação antes de abrir o
+Konsole. O Konsole só fecha quando você fecha.</p>
 <p>Antes de mexer em partições, faça backup dos seus arquivos. No sistema ao
 vivo (pendrive), GParted, TestDisk e o diagnóstico também funcionam; o backup
 do sistema instalado só existe fora do modo live.</p>

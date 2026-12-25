@@ -7,7 +7,7 @@ Recommends: kurani-base-config
 Section: graphics
 Priority: optional
 Description: Wallpapers da comunidade Kurani
- Colecao de 46 papeis de parede da comunidade no seletor nativo do KDE Plasma
+ Colecao de 47 papeis de parede da comunidade no seletor nativo do KDE Plasma
  (/usr/share/wallpapers/Kurani-*), com creditos no nome de cada pacote e a
  imagem real dentro do proprio pacote. Nao ha copia solta em
  /usr/share/backgrounds, entao o seletor nao mostra a mesma imagem duas
